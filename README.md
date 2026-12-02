@@ -15,10 +15,10 @@ The agent prepares inputs and runs deterministic Python drivers. The ePump drive
 
 ### Ask Claude Code to install from a repository link
 
-Open Claude Code in the `PDFPlot` folder where you completed the tutorial. Paste the prompt below, replacing `<NEW_REPOSITORY_URL>` with the URL of the **CTEQ-AInalysis** repository. Your existing folder stays the working project.
+Open Claude Code in the `PDFPlot` folder where you completed the tutorial and paste this prompt.
 
 ```text
-Add CTEQ-AInalysis from <NEW_REPOSITORY_URL> to this PDFPlot project.
+Add CTEQ-AInalysis from https://github.com/eladolfos/CTEQ-AInalysis_v1.0.0 to this PDFPlot project.
 Download it into a temporary directory, inspect combine-tutorial.py,
 and run it with my current PDFPlot folder as the target.
 
