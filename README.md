@@ -13,6 +13,28 @@ The agent prepares inputs and runs deterministic Python drivers. The ePump drive
 
 ## Combine with an existing tutorial agent
 
+### Ask Claude Code to install from a repository link
+
+Open Claude Code in the `PDFPlot` folder where you completed the tutorial. Paste the prompt below, replacing `<NEW_REPOSITORY_URL>` with the URL of the **CTEQ-AInalysis** repository. Your existing folder stays the working project.
+
+```text
+Add CTEQ-AInalysis from <NEW_REPOSITORY_URL> to this PDFPlot project.
+Download it into a temporary directory, inspect combine-tutorial.py,
+and run it with my current PDFPlot folder as the target.
+
+Preserve my plotting skill, PDF sets, configurations, and local edits.
+If a file conflicts, show me the conflict before changing it.
+
+Update my existing welcome message to list plot-pdfs and epump-analysis.
+Include the CTEQ-AInalysis version, its authors, and the basic PDF plotting
+tutorial link. Keep the rest of my welcome content.
+
+Verify that both skills are discoverable and that the ePump driver starts.
+Show me how to invoke each skill from this folder.
+```
+
+### Run the installer yourself
+
 If you built a `PDFPlot` agent using the [basic PDF plotting tutorial](https://github.com/eladolfos/Agentic_PDF_Plot_Tutorial), run this command from the CTEQ-AInalysis directory. Replace the path with the folder containing your agent’s `.claude/skills/plot-pdfs/SKILL.md`.
 
 ```sh
