@@ -1,0 +1,7 @@
+{
+  "quantity": "l2",
+  "pdf_csv": "pdf.csv",
+  "observable_members": [10, 8, 12, 9, 11],
+  "title": "Synthetic example: PDF and dataset chi-squared",
+  "output": "l2.png"
+}

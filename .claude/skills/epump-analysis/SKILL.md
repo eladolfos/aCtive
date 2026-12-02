@@ -1,0 +1,11 @@
+---
+name: epump-analysis
+description: Plot paired-Hessian correlation cosine or ePump L2 sensitivity versus x using matched PDF and observable or chi-squared eigenvector values. Use for ePump correlation and L2 plotting requests.
+---
+
+# ePump analysis
+
+1. Obtain the PDF member CSV and observable eigenvector values. For L2 require total dataset chi-squared for each member. Confirm that both come from the same fit and eigenvector pairs, and obtain flavor, Q, dataset, and member ordering. Do not invent missing values or use the synthetic examples as measurements.
+2. Create a JSON configuration using the input format in `README.md`. Set `quantity` to `correlation` or `l2`; identify the observable, flavor, and Q in the title. Resolve paths relative to the JSON file. Preserve other settings for follow-up changes.
+3. Run `python src/run_epump_plot.py path/to/config.json`. Open the resulting image and check labels and missing regions. Report its location, the input provenance, and the ePump convention documented in the README. Report undefined points honestly.
+4. This driver does not compute chi-squared or run an ePump update. Ask for matched inputs if unavailable; do not claim that a plot is based on ePump outputs unless its inputs actually are.

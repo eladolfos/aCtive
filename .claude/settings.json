@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"systemMessage\": \"Welcome to CTEQ-AInalysis v1.0.0\\nAuthors: Elser Lopez, Claude, and Codex\\n\\nAvailable skills\\n  plot-pdfs — Compare LHAPDF sets and plot PDF ratios and uncertainty bands.\\n  epump-analysis — Plot correlation cosines or L2 sensitivities from matched eigenvector inputs.\\n\\nTry asking: “What inputs do I need to compare two PDF sets?”\\n\\nBasic PDF plotting tutorial: https://github.com/eladolfos/Agentic_PDF_Plot_Tutorial\\nAlready built the tutorial agent? From CTEQ-AInalysis, run:\\n  python3 combine-tutorial.py \\\"/path/to/PDFPlot\\\"\\nReplace the path with your existing agent folder.\"}'"
+          }
+        ]
+      }
+    ]
+  }
+}

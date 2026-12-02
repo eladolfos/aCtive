@@ -1,0 +1,7 @@
+{
+  "quantity": "correlation",
+  "pdf_csv": "pdf.csv",
+  "observable_members": [10, 8, 12, 9, 11],
+  "title": "Synthetic example: PDF and observable",
+  "output": "correlation.png"
+}
