@@ -1,0 +1,4 @@
+examples/epump_C_results/
+__pycache__/
+.epump_hpcc.json
+.epump_hpcc_*.in

@@ -1,0 +1,6 @@
+* 2 NormError #_corr_sys     Ecm      |# grids|# KF|# col|
+*  0.0          9         1960.0           888231
+# of corr_err   ,  Data Column,    StatErr Column,  UncSys Column,   corr_err Column
+      2                  3             4                 6                 7
+left right DataPoint StatErr TotSys UncSys  Corr1 Corr2
+    0.000       1.000   4.02120E+01   4.02120E-01   4.02120E-01   0.00000E+00   0.000E+00   0.000E+00

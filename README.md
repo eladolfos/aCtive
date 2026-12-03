@@ -1,13 +1,21 @@
-# CTEQ-AInalysis v1.0.0
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="src/active_full_logo_dark.svg">
+    <img src="src/active_full_logo.svg" alt="aCtive — Agent for Common Tasks, Inference &amp; Visual Evaluation" width="720">
+  </picture>
+</p>
 
-Welcome to CTEQ-AInalysis for Claude Code and Codex. Authors are Elser Lopez, Claude, and Codex.
+# aCtive
+
+**aCtive** (Agent for Common Tasks, Inference & Visual Evaluation) is an agent for Claude Code and Codex. Its authors are Elser Lopez, Claude, and Codex. The current version is in [`VERSION`](VERSION), and [`CHANGELOG.md`](CHANGELOG.md) describes each release. Versions 1.0.x were published as CTEQ-AInalysis.
 
 | Available skill | What you can ask for |
 | --- | --- |
 | `plot-pdfs` | Compare LHAPDF sets at a chosen scale, including uncertainty bands and ratios. |
 | `epump-analysis` | Plot a correlation cosine or L2 sensitivity from matched eigenvector inputs. |
+| `epump-run` | Run the C++ ePump update (observables, chi2, PDFs, alpha_s) in its container, locally or on MSU HPCC. |
 
-Open the project in Claude Code to see the welcome message. For Codex, first run `sh setup-skill-discovery.sh` from the project root to register the skills and welcome hook. The message appears when you start or resume a session with project hooks enabled.
+Start the agent with `./active` from this folder. Use `./active --codex` for Codex, or pass extra arguments to `claude`, as in `./active --resume`. The launcher prints the colored logo and the version in your terminal, then starts Claude Code in this folder with the classic renderer, so the logo stays visible above the conversation. To type just `active` from anywhere, run `ln -s "$PWD/active" ~/.local/bin/active` once; the folder must be on your `PATH`. When the session starts, Claude Code shows the welcome message: a small block logo, the version, the skills and the HPCC connection steps. This message appears however Claude Code is started, without `./active`. Claude Code shows it without colors, so its logo is monochrome. The status line at the bottom shows `aCtive vX.Y.Z` and whether the SSH connection to HPCC is open. For Codex, first run `sh setup-skill-discovery.sh` from the project root to register the skills and welcome hook. The message appears when you start or resume a session with project hooks enabled.
 
 The agent prepares inputs and runs deterministic Python drivers. The ePump driver uses supplied member values and requires external chi-squared inputs for L2.
 
@@ -18,7 +26,7 @@ The agent prepares inputs and runs deterministic Python drivers. The ePump drive
 Open Claude Code in the `PDFPlot` folder where you completed the tutorial and paste this prompt.
 
 ```text
-Add CTEQ-AInalysis from https://github.com/eladolfos/CTEQ-AInalysis_v1.0.0 to this PDFPlot project.
+Add aCtive from https://github.com/eladolfos/aCtive to this PDFPlot project.
 Download it into a temporary directory, inspect combine-tutorial.py,
 and run it with my current PDFPlot folder as the target.
 
@@ -26,7 +34,7 @@ Preserve my plotting skill, PDF sets, configurations, and local edits.
 If a file conflicts, show me the conflict before changing it.
 
 Update my existing welcome message to list plot-pdfs and epump-analysis.
-Include the CTEQ-AInalysis version, its authors, and the basic PDF plotting
+Include the aCtive version, its authors, and the basic PDF plotting
 tutorial link. Keep the rest of my welcome content.
 
 Verify that both skills are discoverable and that the ePump driver starts.
@@ -35,7 +43,7 @@ Show me how to invoke each skill from this folder.
 
 ### Run the installer yourself
 
-If you built a `PDFPlot` agent using the [basic PDF plotting tutorial](https://github.com/eladolfos/Agentic_PDF_Plot_Tutorial), run this command from the CTEQ-AInalysis directory. Replace the path with the folder containing your agent’s `.claude/skills/plot-pdfs/SKILL.md`.
+If you built a `PDFPlot` agent using the [basic PDF plotting tutorial](https://github.com/eladolfos/Agentic_PDF_Plot_Tutorial), run this command from the aCtive directory. Replace the path with the folder containing your agent’s `.claude/skills/plot-pdfs/SKILL.md`.
 
 ```sh
 python3 combine-tutorial.py "/path/to/PDFPlot"
@@ -45,7 +53,24 @@ Reopen your PDFPlot project in Claude Code or Codex. Its existing plotting workf
 
 ## Project layout
 
-Python drivers and calculations live in `src/`. Place unpacked LHAPDF sets in `pdfsets/` as shown in `pdfsets/README.txt`. Agent procedures live in `.claude/skills/`, example inputs in `examples/`, and numerical tests in `tests/`. Run commands from the project root.
+Python drivers and calculations live in `src/`. Place unpacked LHAPDF sets in `pdfsets/` as shown in `pdfsets/README.txt`. Agent procedures live in `.claude/skills/`, example inputs in `examples/`, numerical tests in `tests/`, and maintenance scripts in `tools/`. The welcome hook is `.claude/hooks/welcome.py`, and the status line is `.claude/statusline.sh`. Run commands from the project root.
+
+## Versions
+
+`VERSION` holds the current version, `MAJOR.MINOR.PATCH`. `CHANGELOG.md` lists the changes in each release, and git tags `vX.Y.Z` mark the releases.
+
+- Increase MAJOR for changes that break existing inputs (`.in` or JSON formats, skill names).
+- Increase MINOR for new features.
+- Increase PATCH for fixes.
+
+The welcome message reads the version from `VERSION`, so it is written in only one place. To make a release:
+
+1. Describe the changes under `## [Unreleased]` in `CHANGELOG.md`.
+2. Run `python3 tools/release.py X.Y.Z`.
+
+The script checks the version, runs the tests, updates `VERSION` and `CHANGELOG.md`, and creates the commit and the `vX.Y.Z` tag. Publish them with `git push && git push origin vX.Y.Z`.
+
+The logos are generated from `src/logo.png` with half-block characters (▀ ▄ █), the same method as the DragonWell logo. After changing the PNG, run `python3 tools/make_logo.py` for the colored `src/logo.ans` (40 columns, used by `./active`) and `python3 tools/make_logo.py --mono` for the monochrome `src/logo_welcome.txt` (20 columns, used by the welcome message). Both need Pillow. `--width N` changes the size.
 
 ## Setup and examples
 
@@ -60,6 +85,35 @@ python src/run_epump_plot.py examples/l2.json
 ```
 
 The examples contain invented values only; their plots are not scientific results. The driver saves images relative to the JSON file. It uses Matplotlib's noninteractive backend.
+
+## Run the C++ ePump (container)
+
+`src/run_epump_C.py` runs the real ePump 2.0 update, not a reimplementation, inside its container. It reads one analysis `.in` file; `examples/epump_C.in` documents every key. The driver uses only the Python standard library and runs on the host. It validates the inputs, writes the classic ePump input, a job file and `run_epump.sh` in `OUTPUT_DIR`, and runs `RunAnalysis` in the container:
+
+The image is on MSU HPCC at `/mnt/research/CT25NLO/ePump_v2.0/src/epump_v2.0.sif`; the CT25NLO group can read it. `src/hpcc_epump.py` runs the analysis there from this computer. It copies the `.in` file and its inputs to `~/ePump/runs/<name>/` on HPCC, runs the driver on a development node and copies `OUTPUT_DIR` back:
+
+```sh
+# once per session; log in yourself (password/two-factor or SSH key)
+ssh -o ControlMaster=auto -o 'ControlPath=~/.ssh/cm-%r@%h:%p' -o ControlPersist=8h -fN hpcc.msu.edu
+python src/hpcc_epump.py connect --folder /mnt/research/CT25NLO     # finds the image, saves .epump_hpcc.json
+python src/hpcc_epump.py run examples/epump_C.in --dry-run
+python src/hpcc_epump.py run examples/epump_C.in
+```
+
+With `SLURM = True` in the `.in` file, the job is submitted with `sbatch`. Collect its results with `python src/hpcc_epump.py fetch examples/epump_C.in` when it ends. The agent asks for the HPCC connection and the image folder at the start of each session.
+
+You can also run without HPCC. Set `export EPUMP_SIF=/path/to/epump_v2.0.sif`, or `export EPUMP_SIF=epump:2.0` for a local Docker image, then run `python src/run_epump_C.py examples/epump_C.in`. Build the image from the ePump 2.0 repository with `bash container/build_sif.sh`.
+
+The outputs in `OUTPUT_DIR` are:
+
+- `epump_chi2.tsv`, with the old and new chi-squared per dataset.
+- `epump_observables.tsv`, with the old and new theory and PDF error per point.
+- `epump_alphas.tsv`, for alpha-s updates.
+- `epump_results.root` and `epump.out`.
+- Updated PDFs in `outPDFs/`.
+- `manifest.json`, with checksums of every input and of the image.
+
+The same `.in` file and inputs always give byte-identical tables. The example uses ePump's ggHiggsXsec pseudo-measurement, which is not a physics result.
 
 ## Prepare inputs
 

@@ -1,0 +1,46 @@
+# ePump (C++) analysis input.   From the project root:
+#   python src/run_epump_C.py examples/epump_C.in --dry-run     validate only
+#   python src/run_epump_C.py examples/epump_C.in               run in the container
+# Format: KEY = VALUE; '#' starts a comment; (repeat) keys may appear on several lines.
+# Relative paths are relative to this file's folder; $VARIABLES and ~ are expanded.
+#
+# Example inputs: the ggHiggsXsec pseudo-measurement shipped with the ePump 2.0 examples
+# (28 eigenvector pairs). It updates observables only (PDF_TYPE = N), so no PDF set is needed.
+
+# Container: an Apptainer/Singularity image (.sif, e.g. on MSU HPCC) or a Docker image tag
+# (e.g. epump:2.0 on a laptop). Set it once with:  export EPUMP_SIF=/path/to/epump_v2.0.sif
+SIF          = ${EPUMP_SIF}
+
+# Everything is written here (epump_chi2.tsv, epump_observables.tsv, epump_results.root, ...)
+OUTPUT_DIR   = epump_C_results
+
+# ---- update settings (or EPUMP_IN = path/to/classic.in to reuse an existing ePump .in)
+N_EV_PAIRS    = 28        # eigenvector pairs (members = 2*N+1)
+PDF_TYPE      = N         # C = CTEQ .pds, L = LHAPDF, N = no PDF update (observables only)
+# PDF_IN      = ../pdfsets/CT18NNLO     # C: prefix of NAME.00.pds ...; L: LHAPDF set folder
+# PDF_OUT_NAME = CT18NNLO_ePump         # updated set, written to OUTPUT_DIR/outPDFs/
+DIAGONAL_QUAD = N
+DYNAMIC_TOL   = N         # Y needs PDF_IN and <PDF_IN>.tol
+TOLERANCE_SQ  = 100.0     # T^2 when DYNAMIC_TOL = N
+
+# (repeat) path without .data/.theory   n_observables   data?(Y)   error_type(1-3)   weight
+DATASET       = epump_C/ggHiggsXsec   1   Y   1   1.0
+
+CORRELATION_COSINE = N
+
+# ---- optional alpha_s update (PDF_TYPE = C):  ALPHAS_EPUMP_IN = classic.in   or
+#      ALPHAS_N_EV_PAIRS, ALPHAS_PDF_IN, ALPHAS_DATASET (repeat)
+# ---- optional actions (repeat). Flavors: 0/21 gluon, 1..5 d u s c b, negative = anti. Points 0-based.
+# LMSCAN_DRAWLIST    = epump_C/ggHiggsXsec
+# LMSCAN_PDF         = 0 0.01 125.0 0           flavor x Q updated?(0/1)        (PDF_TYPE = C)
+# LMSCAN_OBS         = epump_C/ggHiggsXsec 0 0 sigma(gg->H) [pb]
+# L2_SENSITIVITY     = 0 100.0 0                flavor Q also-updated?(0/1)     (PDF_TYPE = C)
+# ALPHAS_LMSCAN_PDF  = 0 0.01 125.0
+# ALPHAS_LMSCAN_OBS  = epump_C/ggHiggsXsec 0 sigma(gg->H) [pb]
+# ALPHAS_CORRELATION = epump_C/ggHiggsXsec 0 sigma(gg->H) [pb]
+
+# ---- where it runs: SLURM = True submits with sbatch (HPCC)
+SLURM = False
+CPUS  = 1
+MEM   = 8G
+TIME  = 01:00:00

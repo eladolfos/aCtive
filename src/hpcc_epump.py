@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""
+Run src/run_epump_C.py on MSU HPCC from this computer, with the ePump image stored there.
+
+    python src/hpcc_epump.py connect --folder /mnt/research/CT25NLO/ePump_v2.0
+    python src/hpcc_epump.py run   examples/epump_C.in [--dry-run]
+    python src/hpcc_epump.py fetch examples/epump_C.in          (after a SLURM job ends)
+    python src/hpcc_epump.py status
+
+connect  checks the SSH session to HPCC and finds the .sif image in --folder (or in one of
+         its subfolders, e.g. /mnt/research/CT25NLO -> ePump_v2.0/src/epump_v2.0.sif).
+         The choice is saved in .epump_hpcc.json (project root) and reused by run/fetch.
+run      validates the analysis .in here, copies it and every input it references to
+         <workdir>/<name>/ on HPCC (the local folder layout is mirrored, so relative paths
+         keep working), runs this project's run_epump_C.py there on a development node with
+         the HPCC image (SIF is replaced), and copies OUTPUT_DIR back. With SLURM = True the
+         job is submitted with sbatch; use fetch when it has finished.
+
+SSH uses one shared connection (ControlMaster). If no session is open, connect prints the
+command to open it (login with password / two-factor once; later calls reuse it).
+Only the Python standard library is used.
+"""
+import argparse
+import json
+import os
+import shlex
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJECT = os.path.dirname(HERE)
+CONFIG = os.path.join(PROJECT, ".epump_hpcc.json")
+sys.path.insert(0, HERE)
+import run_epump_C as drv  # noqa: E402
+
+SSH_OPTS = ["-o", "ControlMaster=auto", "-o", "ControlPath=~/.ssh/cm-%r@%h:%p",
+            "-o", "ControlPersist=8h", "-o", "ServerAliveInterval=60"]
+DEFAULTS = {"host": "hpcc.msu.edu", "dev_node": "dev-amd20", "workdir": "~/ePump/runs"}
+
+
+def die(msg):
+    print("ERROR: " + msg)
+    sys.exit(1)
+
+
+def ssh(cfg, command, check=True, capture=False, batch=True):
+    cmd = ["ssh"] + SSH_OPTS + (["-o", "BatchMode=yes", "-o", "ConnectTimeout=20"] if batch else []) \
+        + [cfg["host"], command]
+    r = subprocess.run(cmd, stdout=subprocess.PIPE if capture else None,
+                       stderr=subprocess.STDOUT if capture else None, universal_newlines=True)
+    if check and r.returncode != 0:
+        die("command on %s failed (exit %d): %s%s" % (cfg["host"], r.returncode, command,
+                                                    ("\n" + r.stdout) if capture and r.stdout else ""))
+    return r
+
+
+def on_dev(cfg, command):
+    """Shell command that runs `command` on the development node (gateways have no Apptainer)."""
+    return "ssh -o BatchMode=yes %s %s" % (cfg["dev_node"], shlex.quote(command))
+
+
+def rsync(cfg, args):
+    cmd = ["rsync", "-e", " ".join(["ssh"] + SSH_OPTS + ["-o", "BatchMode=yes"])] + args
+    r = subprocess.run(cmd)
+    if r.returncode != 0:
+        die("rsync failed: " + " ".join(args))
+
+
+def load_config():
+    if not os.path.isfile(CONFIG) or "sif" not in json.load(open(CONFIG)):
+        die("not connected to HPCC yet. Run first:\n"
+            "  python src/hpcc_epump.py connect --folder /mnt/research/CT25NLO/ePump_v2.0")
+    with open(CONFIG) as f:
+        return json.load(f)
+
+
+def session_ok(cfg):
+    return ssh(cfg, "true", check=False, capture=True).returncode == 0
+
+
+def login_hint(cfg):
+    return ("No open SSH session to %s. Open one (password / two-factor once), then run connect again:\n"
+            "  ssh -o ControlMaster=auto -o 'ControlPath=~/.ssh/cm-%%r@%%h:%%p' -o ControlPersist=8h -fN %s\n"
+            "Run it in a terminal (or after '!' in Claude Code if you log in with an SSH key);\n"
+            "later commands reuse that connection." % (cfg["host"], cfg["host"]))
+
+
+# --------------------------------------------------------------------------- connect
+
+def cmd_connect(a):
+    cfg = dict(DEFAULTS)
+    if os.path.isfile(CONFIG):
+        with open(CONFIG) as f:
+            cfg.update(json.load(f))
+    for k in ("host", "dev_node", "workdir"):
+        if getattr(a, k):
+            cfg[k] = getattr(a, k)
+    cfg["folder"] = a.folder.rstrip("/")
+    if not session_ok(cfg):
+        print(login_hint(cfg))
+        return 1
+    print("SSH session to %s: OK" % cfg["host"])
+    if cfg["workdir"].startswith("~"):
+        home = ssh(cfg, "echo $HOME", capture=True).stdout.strip()
+        cfg["workdir"] = home + cfg["workdir"][1:]
+    folder = shlex.quote(cfg["folder"])
+    r = ssh(cfg, "cd %s 2>/dev/null || exit 3; ls -1 src/*.sif *.sif */src/*.sif */*.sif 2>/dev/null | sort" % folder,
+            check=False, capture=True)
+    if r.returncode == 3:
+        die("folder %s does not exist on %s or is not readable" % (cfg["folder"], cfg["host"]))
+    sifs = [s for s in r.stdout.split() if "epump" in s.lower()] or r.stdout.split()
+    if not sifs:
+        die("no .sif image found in %s (looked in src/, the folder itself and its subfolders)" % cfg["folder"])
+    if len(sifs) > 1 and not a.sif:
+        die("several images in %s: %s\nchoose one with --sif <name>" % (cfg["folder"], ", ".join(sifs)))
+    sif = a.sif or sifs[0]
+    cfg["sif"] = sif if sif.startswith("/") else cfg["folder"] + "/" + sif
+    r = ssh(cfg, on_dev(cfg, "command -v apptainer || command -v singularity; python3 --version; "
+                             "sha256sum %s" % shlex.quote(cfg["sif"])), check=False, capture=True)
+    if r.returncode != 0:
+        die("cannot use development node %s:\n%s" % (cfg["dev_node"], r.stdout))
+    lines = r.stdout.strip().splitlines()
+    cfg["sif_sha256"] = lines[-1].split()[0]
+    with open(CONFIG, "w") as f:
+        json.dump(cfg, f, indent=1, sort_keys=True)
+        f.write("\n")
+    print("Image     : %s:%s" % (cfg["host"], cfg["sif"]))
+    print("SHA-256   : %s" % cfg["sif_sha256"])
+    print("Dev node  : %s (%s, %s)" % (cfg["dev_node"], lines[0], lines[1]))
+    print("Work dir  : %s" % cfg["workdir"])
+    print("Saved in %s" % CONFIG)
+    return 0
+
+
+def cmd_status(a):
+    cfg = load_config()
+    print(json.dumps(cfg, indent=1, sort_keys=True))
+    print("SSH session: %s" % ("open" if session_ok(cfg) else "closed\n" + login_hint(cfg)))
+    return 0
+
+
+# --------------------------------------------------------------------------- run / fetch
+
+PATH_KEYS = ["OUTPUT_DIR", "EPUMP_IN", "ALPHAS_EPUMP_IN", "PDF_IN", "ALPHAS_PDF_IN"]
+
+
+def remote_layout(cfg, in_file):
+    name = os.path.splitext(os.path.basename(in_file))[0]
+    base = "%s/%s" % (cfg["workdir"].rstrip("/"), name)
+    return name, base, base + "/m"          # m/ mirrors the local absolute paths
+
+
+def local_inputs(p):
+    """Every local file/folder the analysis reads (validated here first)."""
+    main = drv.settings(p, "")
+    alphas = drv.settings(p, "ALPHAS_") if (p.get("ALPHAS_EPUMP_IN") or p["ALPHAS_DATASET"]) else None
+    errors = drv.validate(main, "main update") + (drv.validate(alphas, "alpha_s update") if alphas else [])
+    if errors:
+        raise drv.InputError("the analysis cannot run:\n  - " + "\n  - ".join(errors))
+    files = []
+    for s in [main] + ([alphas] if alphas else []):
+        if s["SOURCE"] != p["IN_FILE"]:
+            files.append(s["SOURCE"])
+        for d in s["DATASETS"]:
+            files += [d["path"] + ".data", d["path"] + ".theory"]
+        if s.get("PDF_IN"):
+            files.append(os.path.dirname(drv.pdf_prefix(s)) + "/")     # the whole PDF folder
+    return files
+
+
+def remote_in_text(p, cfg, mirror):
+    """The .in file for HPCC: SIF -> HPCC image, every path -> its mirrored absolute path."""
+    def m(path):
+        return mirror + drv.resolve(p["IN_DIR"], path)
+
+    out = ["# Copied by hpcc_epump.py from %s (paths mirrored under %s)" % (p["IN_FILE"], mirror)]
+    with open(p["IN_FILE"]) as f:
+        for line in f:
+            body = line.split("#")[0].strip()
+            if "=" not in body:
+                out.append(line.rstrip("\n"))
+                continue
+            key, value = [s.strip() for s in body.split("=", 1)]
+            key = key.upper()
+            if key == "SIF":
+                value = cfg["sif"]
+            elif key in PATH_KEYS and value:
+                value = m(value)
+            elif key in ("DATASET", "ALPHAS_DATASET") and value:
+                f0 = value.split()
+                value = " ".join([m(f0[0])] + f0[1:])
+            elif key == "LMSCAN_DRAWLIST" and value:
+                value = " ".join(m(t) for t in value.split())
+            elif key in ("LMSCAN_OBS", "ALPHAS_LMSCAN_OBS", "ALPHAS_CORRELATION") and value:
+                f0 = value.split()
+                value = " ".join([m(f0[0])] + f0[1:])
+            out.append("%s = %s" % (key, value))
+    return "\n".join(out) + "\n"
+
+
+def fetch(cfg, p, mirror):
+    out = drv.resolve(p["IN_DIR"], p["OUTPUT_DIR"])
+    os.makedirs(out, exist_ok=True)
+    rsync(cfg, ["-a", "--exclude", "inputs/", "%s:%s/" % (cfg["host"], mirror + out), out + "/"])
+    return out
+
+
+def cmd_run(a):
+    cfg = load_config()
+    try:
+        p = drv.read_input(a.input)
+        files = local_inputs(p)
+    except drv.InputError as e:
+        die(str(e))
+    name, base, mirror = remote_layout(cfg, p["IN_FILE"])
+    remote_in = mirror + p["IN_FILE"]
+    print("ePump on HPCC: %s" % p["IN_FILE"])
+    print("  Image      : %s:%s" % (cfg["host"], cfg["sif"]))
+    print("  Remote run : %s:%s" % (cfg["host"], base))
+    print("  Inputs     : %d file(s)/folder(s) copied" % len(files))
+    if not session_ok(cfg):
+        print(login_hint(cfg))
+        return 1
+
+    ssh(cfg, "mkdir -p %s" % shlex.quote(base))
+    # inputs, mirrored by absolute path (rsync -R keeps the path below '/./')
+    rsync(cfg, ["-aLR"] + ["/." + f for f in files] + ["%s:%s/" % (cfg["host"], mirror)])
+    rsync(cfg, ["-a", os.path.join(HERE, "run_epump_C.py"), "%s:%s/" % (cfg["host"], base)])
+    tmp = os.path.join(PROJECT, ".epump_hpcc_%s.in" % name)
+    with open(tmp, "w") as f:
+        f.write(remote_in_text(p, cfg, mirror))
+    ssh(cfg, "mkdir -p %s" % shlex.quote(os.path.dirname(remote_in)))
+    rsync(cfg, ["-a", tmp, "%s:%s" % (cfg["host"], remote_in)])
+    os.remove(tmp)
+
+    run = "cd %s && python3 run_epump_C.py %s%s" % (shlex.quote(base), shlex.quote(remote_in),
+                                                     " --dry-run" if a.dry_run else "")
+    print("Running on %s via %s...\n" % (cfg["dev_node"], cfg["host"]), flush=True)
+    r = ssh(cfg, on_dev(cfg, run), check=False)
+    if r.returncode != 0:
+        print("ERROR: ePump on HPCC exited with code %d (output above)" % r.returncode)
+        return r.returncode
+    if a.dry_run or p["SLURM"]:
+        if p["SLURM"] and not a.dry_run:
+            print("\nWhen the job ends:  python src/hpcc_epump.py fetch %s" % a.input)
+        return 0
+    out = fetch(cfg, p, mirror)
+    print("\nResults copied to %s" % out)
+    return 0
+
+
+def cmd_fetch(a):
+    cfg = load_config()
+    p = drv.read_input(a.input)
+    name, base, mirror = remote_layout(cfg, p["IN_FILE"])
+    if not session_ok(cfg):
+        print(login_hint(cfg))
+        return 1
+    out = fetch(cfg, p, mirror)
+    chi2 = os.path.join(out, "epump_chi2.tsv")
+    if not os.path.isfile(chi2):
+        print("No results yet in %s:%s (job still running? check squeue -u $USER on HPCC)"
+              % (cfg["host"], mirror + out))
+        return 1
+    return drv.summarize(out, os.path.isfile(os.path.join(out, "epump_alphas.tsv")))
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Run ePump on MSU HPCC with the image stored there.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("connect", help="check SSH and locate the ePump image on HPCC")
+    c.add_argument("--folder", required=True, help="HPCC folder with the image, e.g. /mnt/research/CT25NLO/ePump_v2.0")
+    c.add_argument("--sif", help="image file, if the folder has several")
+    c.add_argument("--host", help="default hpcc.msu.edu")
+    c.add_argument("--dev-node", dest="dev_node", help="default dev-amd20")
+    c.add_argument("--workdir", help="where runs go on HPCC, default ~/ePump/runs")
+    r = sub.add_parser("run", help="run an analysis .in on HPCC")
+    r.add_argument("input")
+    r.add_argument("--dry-run", action="store_true")
+    f = sub.add_parser("fetch", help="copy results of a finished SLURM run")
+    f.add_argument("input")
+    sub.add_parser("status", help="show the saved HPCC settings and the SSH session")
+    a = ap.parse_args()
+    return {"connect": cmd_connect, "run": cmd_run, "fetch": cmd_fetch, "status": cmd_status}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

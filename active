@@ -1,0 +1,36 @@
+#!/bin/bash
+# aCtive launcher: prints the colored logo and the version in this terminal, then starts the
+# agent in the aCtive folder (Claude Code by default).
+#
+#   ./active                 Claude Code
+#   ./active --codex         Codex
+#   ./active [args...]       extra arguments go to claude (e.g. ./active --resume)
+#
+# Run it from anywhere: it changes to the aCtive folder first. To type just `active`,
+# link it into a folder on your PATH:   ln -s "$PWD/active" ~/.local/bin/active
+set -euo pipefail
+HERE=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "${BASH_SOURCE[0]}")")" && pwd)
+cd "$HERE"
+
+VERSION=$(cat VERSION 2>/dev/null || echo unknown)
+ORANGE=$'\033[1;38;2;242;153;74m'; BLUE=$'\033[38;2;138;175;250m'; RESET=$'\033[0m'
+
+if [ -t 1 ] && [ -f src/logo.ans ]; then
+  cols=$(tput cols 2>/dev/null || echo 80)
+  pad=$(( (cols - 40) / 2 )); [ "$pad" -lt 0 ] && pad=0
+  sed "s/^/$(printf '%*s' "$pad" '')/" src/logo.ans
+  printf '\n%*s%saCtive%s v%s\n' $(( (cols - 15) / 2 )) '' "$ORANGE" "$RESET" "$VERSION"
+  printf '%*s%sAgent for Common Tasks, Inference & Visual Evaluation%s\n\n' $(( (cols - 53) / 2 )) '' "$BLUE" "$RESET"
+else
+  printf 'aCtive v%s - Agent for Common Tasks, Inference & Visual Evaluation\n\n' "$VERSION"
+fi
+
+# Claude Code's fullscreen renderer draws on the terminal's alternate screen, which would hide
+# the logo while the agent runs; the classic renderer keeps it above the conversation.
+export CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1
+
+if [ "${1:-}" = "--codex" ]; then
+  shift
+  exec codex "$@"
+fi
+exec claude "$@"

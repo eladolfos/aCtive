@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 
 mkdir -p .agents/skills
-for skill in plot-pdfs epump-analysis; do
+for skill in plot-pdfs epump-analysis epump-run; do
     source_dir=".claude/skills/$skill"
     link=".agents/skills/$skill"
     if [ ! -r "$source_dir/SKILL.md" ]; then
