@@ -22,12 +22,14 @@ The same .in file and inputs always give the same files: no timestamps, no rando
 fixed ordering and fixed numeric formatting ("%.10e") in the tables.
 Only the Python standard library is used.
 """
+import datetime
 import hashlib
 import json
 import os
 import shlex
 import subprocess
 import sys
+import time
 
 EPUMP_PATH_LIMIT = 79          # ePump keeps file names in char[80] buffers
 ACTION_KEYS = ["LMSCAN_DRAWLIST", "LMSCAN_PDF", "LMSCAN_OBS", "L2_SENSITIVITY",
@@ -479,6 +481,23 @@ def summarize(out, alphas):
     return 0
 
 
+def record_in_memory(p, out, status, started, seconds):
+    """Record the run in aCtive's local memory when memory.py sits next to this script
+    (aCtive's src/); elsewhere (ePump repository, HPCC) nothing happens."""
+    try:
+        import memory
+    except ImportError:
+        return
+    try:
+        image = p["SIF_PATH"]
+        env = {"where": "local", "runtime": "apptainer" if image.endswith(".sif") else "docker",
+               "image": image, "image_sha256": sha256(image) if image.endswith(".sif") else None}
+        rec = memory.record_epump(p["IN_FILE"], out, status, env, started, seconds)
+        print("[memory] %s %s" % ("already recorded as" if rec.get("duplicate") else "recorded", rec["id"]))
+    except Exception as e:  # the analysis result never depends on the memory
+        print("[memory] not recorded: %s" % e)
+
+
 def main(argv):
     args = [a for a in argv[1:] if not a.startswith("--")]
     dry = "--dry-run" in argv
@@ -511,6 +530,8 @@ def main(argv):
         print("When it finishes, the tables are in %s" % out)
         return 0
     print("Running ePump...\n", flush=True)
+    started = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+    t0 = time.time()
     with open(os.path.join(out, "run_epump.log"), "w") as log:
         proc = subprocess.Popen(["bash", script], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 universal_newlines=True)
@@ -522,8 +543,11 @@ def main(argv):
         with open(os.path.join(out, "run_epump.log")) as f:
             tail = f.readlines()[-25:]
         print("ERROR: ePump exited with code %d. Last lines of the log:\n%s" % (rc, "".join(tail)))
+        record_in_memory(p, out, "failed", started, round(time.time() - t0, 3))
         return rc
-    return summarize(out, alphas)
+    rc = summarize(out, alphas)
+    record_in_memory(p, out, "ok" if rc == 0 else "failed", started, round(time.time() - t0, 3))
+    return rc
 
 
 if __name__ == "__main__":

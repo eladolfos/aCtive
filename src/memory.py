@@ -1,0 +1,629 @@
+#!/usr/bin/env python3
+"""
+aCtive local memory: a record of every execution and analysis, for fast searches.
+
+    python3 src/memory.py init --user "Name"          once: who writes the records
+    python3 src/memory.py whoami
+    python3 src/memory.py exec --kind plot-pdfs --input plot.json --output plots/a.png -- python src/run_plot.py plot.json
+    python3 src/memory.py find-same examples/epump_C.in      was this exact ePump analysis already run?
+    python3 src/memory.py note "text" [--runs ID ...] [--tags a,b] [--shareable]
+    python3 src/memory.py search "text"                       runs and notes (full-text)
+    python3 src/memory.py query [--dataset X] [--quantity new_chi2] [--kind K] [--user U] [--since 2026-12-01]
+    python3 src/memory.py last [N] | show ID | share ID | rebuild | export --out FILE.jsonl
+
+Layout (all under memory/, never committed to git):
+    memory/config.json          {"user": ...}
+    memory/runs/YYYY/MM/ID.json one execution per file, written once
+    memory/notes/YYYY/MM/ID.json analyses / interpretations, linked to runs
+    memory/index.sqlite         search index, rebuilt from the JSON files with `rebuild`
+
+The JSON files are the source of truth; the SQLite index can always be deleted and rebuilt.
+Numbers (chi2, theory, PDF errors, alpha_s) are read from the tables the drivers write,
+never typed by hand. ePump runs are recorded automatically by run_epump_C.py (local) and
+hpcc_epump.py (HPCC); other drivers are recorded by running them through `exec`.
+Only the Python standard library is used.
+"""
+import argparse
+import datetime
+import getpass
+import hashlib
+import json
+import os
+import socket
+import sqlite3
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJECT = os.path.dirname(HERE)
+SCHEMA = 1
+MAX_STDOUT = 20000
+
+
+def memory_dir():
+    return os.environ.get("ACTIVE_MEMORY_DIR") or os.path.join(PROJECT, "memory")
+
+
+def version():
+    try:
+        with open(os.path.join(PROJECT, "VERSION")) as f:
+            return f.read().strip()
+    except OSError:
+        return "unknown"
+
+
+def now():
+    return datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+
+
+def iso(t):
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def sha256_json(obj):
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def rel(path):
+    """Path relative to the project when inside it (records stay valid if the folder moves)."""
+    a = os.path.abspath(path)
+    return os.path.relpath(a, PROJECT) if (a + os.sep).startswith(PROJECT + os.sep) else a
+
+
+def file_entry(role, path):
+    e = {"role": role, "path": rel(path)}
+    if os.path.isfile(path):
+        e["sha256"] = sha256_file(path)
+    elif os.path.isdir(path):                       # folders (PDF sets): names and sizes only
+        listing = sorted((n, os.path.getsize(os.path.join(path, n))) for n in os.listdir(path)
+                         if os.path.isfile(os.path.join(path, n)))
+        e["listing_sha256"] = sha256_json(listing)
+    return e
+
+
+# --------------------------------------------------------------------------- user
+
+def config_path():
+    return os.path.join(memory_dir(), "config.json")
+
+
+def load_config():
+    try:
+        with open(config_path()) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def current_user():
+    """(name, source): the configured name, else git user.name, else the login name."""
+    name = load_config().get("user")
+    if name:
+        return name, "config"
+    try:
+        g = subprocess.run(["git", "config", "user.name"], cwd=PROJECT, stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL, universal_newlines=True).stdout.strip()
+        if g:
+            return g, "git"
+    except OSError:
+        pass
+    return getpass.getuser(), "login"
+
+
+# --------------------------------------------------------------------------- index
+
+DDL = """
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS runs (
+  id TEXT PRIMARY KEY, kind TEXT, user TEXT, created TEXT, status TEXT, seconds REAL,
+  input_hash TEXT, outputs_hash TEXT, aCtive_version TEXT, location TEXT, analysis TEXT,
+  output_dir TEXT, visibility TEXT, json_path TEXT);
+CREATE TABLE IF NOT EXISTS files (run_id TEXT, direction TEXT, role TEXT, path TEXT, sha256 TEXT);
+CREATE TABLE IF NOT EXISTS metrics (run_id TEXT, dataset TEXT, quantity TEXT, point INTEGER, value REAL);
+CREATE TABLE IF NOT EXISTS notes (
+  id TEXT PRIMARY KEY, user TEXT, created TEXT, text TEXT, visibility TEXT, json_path TEXT);
+CREATE TABLE IF NOT EXISTS note_runs (note_id TEXT, run_id TEXT);
+CREATE TABLE IF NOT EXISTS tags (item_id TEXT, tag TEXT);
+CREATE INDEX IF NOT EXISTS runs_hash ON runs(input_hash);
+CREATE INDEX IF NOT EXISTS metrics_q ON metrics(dataset, quantity);
+CREATE INDEX IF NOT EXISTS files_sha ON files(sha256);
+"""
+
+
+_OPEN = []                                          # connections closed at the end of main()
+
+
+def connect():
+    path = os.path.join(memory_dir(), "index.sqlite")
+    fresh = not os.path.isfile(path)
+    os.makedirs(memory_dir(), exist_ok=True)
+    db = sqlite3.connect(path)
+    _OPEN.append(db)
+    db.executescript(DDL)
+    # Full-text index: trigram FTS5 finds any substring of 3+ characters ("higgs" in
+    # "ggHiggsXsec"); older SQLite falls back to word FTS5, then to a plain table + LIKE.
+    for ddl in ("CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(item_id UNINDEXED, kind UNINDEXED, text, tokenize='trigram')",
+                "CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(item_id UNINDEXED, kind UNINDEXED, text)",
+                "CREATE TABLE IF NOT EXISTS search (item_id TEXT, kind TEXT, text TEXT)"):
+        try:
+            db.execute(ddl)
+            break
+        except sqlite3.OperationalError:
+            continue
+    db.execute("INSERT OR REPLACE INTO meta VALUES ('schema', ?)", (str(SCHEMA),))
+    if fresh:
+        reindex(db)
+    return db
+
+
+def search_mode(db):
+    sql = db.execute("SELECT sql FROM sqlite_master WHERE name='search'").fetchone()[0].lower()
+    return "trigram" if "trigram" in sql else ("fts" if "fts5" in sql else "like")
+
+
+def index_run(db, r, json_path):
+    db.execute("DELETE FROM runs WHERE id=?", (r["id"],))
+    for t in ("files", "metrics"):
+        db.execute("DELETE FROM %s WHERE run_id=?" % t, (r["id"],))
+    db.execute("DELETE FROM tags WHERE item_id=?", (r["id"],))
+    db.execute("DELETE FROM search WHERE item_id=?", (r["id"],))
+    env = r.get("environment", {})
+    db.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+               (r["id"], r["kind"], r["user"], r["created"], r["status"], r.get("seconds"),
+                r.get("input_hash"), r.get("outputs_hash"), r.get("aCtive_version"), env.get("where"),
+                r.get("analysis"), r.get("output_dir"), r.get("visibility", "private"), rel(json_path)))
+    for d, key in (("in", "inputs"), ("out", "outputs")):
+        for f in r.get(key, []):
+            db.execute("INSERT INTO files VALUES (?,?,?,?,?)",
+                       (r["id"], d, f.get("role"), f.get("path"), f.get("sha256") or f.get("listing_sha256")))
+    db.executemany("INSERT INTO metrics VALUES (?,?,?,?,?)",
+                   [(r["id"], m.get("dataset"), m["quantity"], m.get("point"), m["value"]) for m in r.get("metrics", [])])
+    db.executemany("INSERT INTO tags VALUES (?,?)", [(r["id"], t) for t in r.get("tags", [])])
+    datasets = sorted(set(m.get("dataset") or "" for m in r.get("metrics", [])))
+    text = " ".join([r["kind"], r["user"], r["status"], r.get("analysis") or "", env.get("where") or "",
+                     " ".join(datasets), " ".join(r.get("tags", [])), " ".join(f["path"] for f in r.get("inputs", [])),
+                     " ".join(r.get("command", []))])
+    db.execute("INSERT INTO search VALUES (?,?,?)", (r["id"], "run", text))
+
+
+def index_note(db, n, json_path):
+    db.execute("DELETE FROM notes WHERE id=?", (n["id"],))
+    db.execute("DELETE FROM note_runs WHERE note_id=?", (n["id"],))
+    db.execute("DELETE FROM tags WHERE item_id=?", (n["id"],))
+    db.execute("DELETE FROM search WHERE item_id=?", (n["id"],))
+    db.execute("INSERT INTO notes VALUES (?,?,?,?,?,?)",
+               (n["id"], n["user"], n["created"], n["text"], n.get("visibility", "private"), rel(json_path)))
+    db.executemany("INSERT INTO note_runs VALUES (?,?)", [(n["id"], r) for r in n.get("runs", [])])
+    db.executemany("INSERT INTO tags VALUES (?,?)", [(n["id"], t) for t in n.get("tags", [])])
+    db.execute("INSERT INTO search VALUES (?,?,?)", (n["id"], "note", n["text"] + " " + " ".join(n.get("tags", []))))
+
+
+def records(sub):
+    base = os.path.join(memory_dir(), sub)
+    for root, _, names in sorted(os.walk(base)):
+        for name in sorted(names):
+            if name.endswith(".json"):
+                path = os.path.join(root, name)
+                with open(path) as f:
+                    yield json.load(f), path
+
+
+def reindex(db):
+    for t in ("runs", "files", "metrics", "notes", "note_runs", "tags", "search"):
+        db.execute("DELETE FROM %s" % t)
+    n = 0
+    for r, path in records("runs"):
+        index_run(db, r, path)
+        n += 1
+    for r, path in records("notes"):
+        index_note(db, r, path)
+        n += 1
+    db.commit()
+    return n
+
+
+def write_record(sub, rec):
+    created = datetime.datetime.strptime(rec["created"], "%Y-%m-%dT%H:%M:%SZ")
+    folder = os.path.join(memory_dir(), sub, created.strftime("%Y"), created.strftime("%m"))
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, rec["id"] + ".json")
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(rec, f, indent=1, sort_keys=True)
+        f.write("\n")
+    os.replace(tmp, path)                          # atomic: never a half-written record
+    return path
+
+
+def new_id(t, kind, seed):
+    return "%s_%s_%s" % (t.strftime("%Y%m%dT%H%M%SZ"), kind, sha256_json([seed, iso(t), os.getpid()])[:6])
+
+
+# --------------------------------------------------------------------------- recording
+
+def record_run(kind, status, inputs=(), outputs=(), metrics=(), environment=None, command=(),
+               started=None, seconds=None, analysis=None, output_dir=None, input_hash=None,
+               tags=(), stdout=None, extra=None):
+    """Write one run record and index it. Returns the record (an existing identical one is reused)."""
+    t = started or now()
+    user, source = current_user()
+    inputs, outputs = list(inputs), list(outputs)
+    if input_hash is None:
+        input_hash = sha256_json([kind, list(command), [(f["role"], f.get("sha256") or f.get("listing_sha256")) for f in inputs]])
+    outputs_hash = sha256_json(sorted((f["path"], f.get("sha256")) for f in outputs)) if outputs else None
+    db = connect()
+    if outputs_hash:                               # the same result files recorded twice (e.g. fetch repeated)
+        same = db.execute("SELECT id FROM runs WHERE kind=? AND input_hash=? AND outputs_hash=? AND status=?",
+                          (kind, input_hash, outputs_hash, status)).fetchone()
+        if same:
+            db.close()
+            return {"id": same[0], "duplicate": True}
+    rec = {"schema": SCHEMA, "id": new_id(t, kind, input_hash), "kind": kind, "user": user,
+           "user_source": source, "created": iso(t), "aCtive_version": version(), "status": status,
+           "seconds": seconds, "input_hash": input_hash, "outputs_hash": outputs_hash,
+           "analysis": analysis, "output_dir": rel(output_dir) if output_dir else None,
+           "command": list(command), "environment": environment or {"where": "local", "host": socket.gethostname()},
+           "inputs": inputs, "outputs": outputs, "metrics": list(metrics), "tags": sorted(set(tags)),
+           "visibility": "private"}
+    if stdout is not None:
+        rec["stdout"] = stdout[-MAX_STDOUT:]
+    if extra:
+        rec.update(extra)
+    path = write_record("runs", rec)
+    index_run(db, rec, path)
+    db.commit()
+    db.close()
+    return rec
+
+
+def _drv():
+    sys.path.insert(0, HERE)
+    import run_epump_C
+    return run_epump_C
+
+
+def epump_fingerprint(in_file):
+    """Inputs and input_hash of an ePump analysis .in: what is computed (settings, actions and
+    input contents), not where (SIF, OUTPUT_DIR, SLURM resources are excluded)."""
+    drv = _drv()
+    p = drv.read_input(in_file)
+    inputs = [file_entry("analysis_in", p["IN_FILE"])]
+    science = {"actions": {k: p[k] for k in drv.ACTION_KEYS},
+               "correlation_cosine": p["CORRELATION_COSINE"].upper()}
+    for prefix, label in (("", "main"), ("ALPHAS_", "alphas")):
+        if prefix and not (p.get("ALPHAS_EPUMP_IN") or p["ALPHAS_DATASET"]):
+            continue
+        s = drv.settings(p, prefix)
+        datasets = []
+        for d in s["DATASETS"]:
+            data, theory = file_entry(label + "_data", d["path"] + ".data"), file_entry(label + "_theory", d["path"] + ".theory")
+            inputs += [data, theory]
+            datasets.append([d["n_obs"], d["data"], d["error_type"], d["weight_text"],
+                             data.get("sha256"), theory.get("sha256")])
+        pdf = None
+        if s.get("PDF_IN"):
+            pre = drv.pdf_prefix(s)
+            pdf = file_entry(label + "_pdf", os.path.dirname(pre))
+            inputs.append(pdf)
+        science[label] = {"n_ev_pairs": s["N_EV_PAIRS"], "pdf_type": s["PDF_TYPE"],
+                          "diagonal_quad": s["DIAGONAL_QUAD"], "dynamic_tol": s["DYNAMIC_TOL"],
+                          "tolerance_sq": s["TOLERANCE_SQ"], "datasets": datasets,
+                          "pdf": pdf and pdf.get("listing_sha256")}
+    return p, inputs, sha256_json(["epump-run", science])
+
+
+def read_tsv(path):
+    with open(path) as f:
+        rows = [l.rstrip("\n").split("\t") for l in f if l.strip()]
+    return [dict(zip(rows[0], r)) for r in rows[1:]]
+
+
+def epump_metrics(out):
+    """Metrics from the tables RunAnalysis wrote (dataset = file name without the inputs/ prefix)."""
+    m = []
+
+    def num(v):
+        try:
+            return float(v)
+        except ValueError:
+            return None
+
+    chi2 = os.path.join(out, "epump_chi2.tsv")
+    if os.path.isfile(chi2):
+        for r in read_tsv(chi2):
+            ds = os.path.basename(r["dataset"])
+            for q in ("npoints", "old_chi2", "new_chi2"):
+                m.append({"dataset": ds, "quantity": q, "point": None, "value": num(r[q])})
+    obs = os.path.join(out, "epump_observables.tsv")
+    if os.path.isfile(obs):
+        for r in read_tsv(obs):
+            ds = os.path.basename(r["dataset"])
+            for q in ("data", "old_theory", "old_pdf_error", "new_theory", "new_pdf_error"):
+                if num(r[q]) is not None:
+                    m.append({"dataset": ds, "quantity": q, "point": int(r["point"]), "value": num(r[q])})
+    als = os.path.join(out, "epump_alphas.tsv")
+    if os.path.isfile(als):
+        for r in read_tsv(als):
+            for side in ("old", "new"):
+                m.append({"dataset": None, "quantity": "%s_%s" % (side, r["quantity"]), "point": None, "value": num(r[side])})
+    return m
+
+
+def record_epump(in_file, out, status, environment, started=None, seconds=None, command=()):
+    """Record an ePump run (called by run_epump_C.py and hpcc_epump.py)."""
+    p, inputs, h = epump_fingerprint(in_file)
+    outputs = [file_entry("result", os.path.join(out, n)) for n in
+               ("epump_chi2.tsv", "epump_observables.tsv", "epump_alphas.tsv", "epump_results.root", "manifest.json")
+               if os.path.isfile(os.path.join(out, n))]
+    return record_run("epump-run", status, inputs, outputs, epump_metrics(out) if status == "ok" else [],
+                      environment, command or ["run_epump_C.py", rel(in_file)], started, seconds,
+                      analysis=os.path.splitext(os.path.basename(in_file))[0], output_dir=out, input_hash=h)
+
+
+# --------------------------------------------------------------------------- commands
+
+def cmd_init(a):
+    os.makedirs(memory_dir(), exist_ok=True)
+    cfg = load_config()
+    cfg["user"] = a.user.strip()
+    with open(config_path(), "w") as f:
+        json.dump(cfg, f, indent=1)
+        f.write("\n")
+    connect().close()
+    print("Memory in %s; records will be signed by %s" % (memory_dir(), cfg["user"]))
+
+
+def cmd_whoami(a):
+    name, source = current_user()
+    print("%s  (%s)" % (name, "set with init" if source == "config" else
+                        "not set: from %s; run: python3 src/memory.py init --user \"Your Name\"" % source))
+    return 0 if source == "config" else 3
+
+
+def cmd_exec(a):
+    cmd = a.command[1:] if a.command[:1] == ["--"] else a.command
+    if not cmd:
+        sys.exit("give the command after --")
+    inputs = [file_entry("input", f) for f in a.input]
+    t0, started = time.time(), now()
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    out = []
+    for line in proc.stdout:
+        sys.stdout.write(line)
+        out.append(line)
+    rc = proc.wait()
+    outputs = [file_entry("output", f) for f in a.output if os.path.exists(f)]
+    rec = record_run(a.kind, "ok" if rc == 0 else "failed", inputs, outputs, [], None, cmd, started,
+                     round(time.time() - t0, 3), analysis=a.analysis, tags=split_tags(a.tags),
+                     stdout="".join(out), extra={"exit_code": rc})
+    print("[memory] %s %s" % ("already recorded as" if rec.get("duplicate") else "recorded", rec["id"]))
+    return rc
+
+
+def split_tags(s):
+    return [t.strip() for t in (s or "").split(",") if t.strip()]
+
+
+def cmd_note(a):
+    db = connect()
+    for r in a.runs:
+        if not db.execute("SELECT 1 FROM runs WHERE id=?", (r,)).fetchone():
+            sys.exit("unknown run id: %s" % r)
+    t = now()
+    user, source = current_user()
+    n = {"schema": SCHEMA, "id": new_id(t, "note", a.text), "kind": "note", "user": user,
+         "user_source": source, "created": iso(t), "aCtive_version": version(), "text": a.text,
+         "runs": a.runs, "tags": sorted(set(split_tags(a.tags))),
+         "visibility": "shareable" if a.shareable else "private"}
+    path = write_record("notes", n)
+    index_note(db, n, path)
+    db.commit()
+    print("[memory] note %s" % n["id"])
+
+
+def run_line(db, rid):
+    r = db.execute("SELECT id, kind, user, created, status, location, analysis FROM runs WHERE id=?", (rid,)).fetchone()
+    return "%s  %-12s %-8s %-6s %-10s %s  (%s)" % (r[3], r[1], r[4], r[5] or "", r[6] or "", r[0], r[2])
+
+
+def cmd_find_same(a):
+    p, inputs, h = epump_fingerprint(a.input)
+    db = connect()
+    rows = db.execute("SELECT id FROM runs WHERE input_hash=? ORDER BY created", (h,)).fetchall()
+    if not rows:
+        print("No earlier run of this analysis (input hash %s)." % h[:12])
+        return 1
+    print("This analysis was already run %d time(s) (same settings and input contents):" % len(rows))
+    for (rid,) in rows:
+        print("  " + run_line(db, rid))
+        for ds, q, v in db.execute("SELECT dataset, quantity, value FROM metrics WHERE run_id=? AND quantity IN "
+                                   "('old_chi2','new_chi2') ORDER BY dataset, quantity", (rid,)):
+            print("      %-24s %-9s %.6g" % (ds, q, v))
+    return 0
+
+
+def cmd_search(a):
+    db = connect()
+    mode = search_mode(db)
+    words = a.text.split()
+    if mode == "fts" or (mode == "trigram" and all(len(w) >= 3 for w in words)):
+        q = " ".join('"%s"' % w.replace('"', '""') for w in words)
+        rows = db.execute("SELECT item_id, kind FROM search WHERE search MATCH ? ORDER BY rank LIMIT ?", (q, a.limit)).fetchall()
+    else:
+        like = "%" + a.text + "%"
+        rows = db.execute("SELECT item_id, kind FROM search WHERE text LIKE ? LIMIT ?", (like, a.limit)).fetchall()
+    if not rows:
+        print("Nothing found for %r." % a.text)
+        return 1
+    for iid, kind in rows:
+        if kind == "run":
+            print("run   " + run_line(db, iid))
+        else:
+            n = db.execute("SELECT created, user, text FROM notes WHERE id=?", (iid,)).fetchone()
+            print("note  %s  %s  (%s): %s" % (n[0], iid, n[1], n[2][:160].replace("\n", " ")))
+    return 0
+
+
+def cmd_query(a):
+    db = connect()
+    sql = ("SELECT r.created, r.id, r.kind, r.user, m.dataset, m.quantity, m.point, m.value "
+           "FROM metrics m JOIN runs r ON r.id = m.run_id WHERE 1=1")
+    args = []
+    for col, val in (("m.dataset", a.dataset), ("m.quantity", a.quantity), ("r.kind", a.kind), ("r.user", a.user)):
+        if val:
+            sql += " AND %s LIKE ?" % col
+            args.append(val)
+    if a.since:
+        sql += " AND r.created >= ?"
+        args.append(a.since)
+    sql += " ORDER BY r.created, m.dataset, m.quantity, m.point LIMIT ?"
+    args.append(a.limit)
+    rows = db.execute(sql, args).fetchall()
+    if not rows:
+        print("No metrics match.")
+        return 1
+    print("%-20s %-38s %-20s %-16s %5s %16s" % ("created", "run", "dataset", "quantity", "point", "value"))
+    for c, rid, kind, user, ds, q, pt, v in rows:
+        print("%-20s %-38s %-20s %-16s %5s %16.10g" % (c, rid, ds or "-", q, "" if pt is None else pt, v))
+    return 0
+
+
+def cmd_last(a):
+    db = connect()
+    for (rid,) in db.execute("SELECT id FROM runs ORDER BY created DESC LIMIT ?", (a.n,)):
+        print(run_line(db, rid))
+    for row in db.execute("SELECT created, id, user, text FROM notes ORDER BY created DESC LIMIT ?", (a.n,)):
+        print("%s  note  %s  (%s): %s" % (row[0], row[1], row[2], row[3][:100].replace("\n", " ")))
+
+
+def find_json(db, iid):
+    row = db.execute("SELECT json_path FROM runs WHERE id=? UNION SELECT json_path FROM notes WHERE id=?", (iid, iid)).fetchone()
+    if not row:
+        sys.exit("unknown id: %s" % iid)
+    path = row[0] if os.path.isabs(row[0]) else os.path.join(PROJECT, row[0])
+    return path
+
+
+def cmd_show(a):
+    with open(find_json(connect(), a.id)) as f:
+        sys.stdout.write(f.read())
+
+
+def cmd_share(a):
+    db = connect()
+    path = find_json(db, a.id)
+    with open(path) as f:
+        rec = json.load(f)
+    rec["visibility"] = "private" if a.private else "shareable"
+    with open(path, "w") as f:
+        json.dump(rec, f, indent=1, sort_keys=True)
+        f.write("\n")
+    (index_note if rec["kind"] == "note" else index_run)(db, rec, path)
+    db.commit()
+    print("%s is now %s" % (a.id, rec["visibility"]))
+
+
+def cmd_rebuild(a):
+    path = os.path.join(memory_dir(), "index.sqlite")
+    while _OPEN:
+        _OPEN.pop().close()
+    if os.path.isfile(path):
+        os.remove(path)
+    db = connect()
+    n = db.execute("SELECT (SELECT count(*) FROM runs) + (SELECT count(*) FROM notes)").fetchone()[0]
+    print("Index rebuilt from %d record(s): %s" % (n, path))
+
+
+def cmd_export(a):
+    """Records for a future shared knowledge base: shareable only, no absolute local paths."""
+    def clean(rec):
+        rec = json.loads(json.dumps(rec))
+        for key in ("inputs", "outputs"):
+            for f in rec.get(key, []):
+                if os.path.isabs(f["path"]):
+                    f["path"] = os.path.basename(f["path"])
+        env = rec.get("environment", {})
+        for k in ("host", "remote_dir"):
+            env.pop(k, None)
+        rec.pop("stdout", None) if not a.with_stdout else None
+        rec.pop("user_source", None)
+        if rec.get("output_dir") and os.path.isabs(rec["output_dir"]):
+            rec["output_dir"] = os.path.basename(rec["output_dir"])
+        rec["command"] = [os.path.basename(c) if os.path.isabs(c) else c for c in rec.get("command", [])]
+        return rec
+
+    n = 0
+    with open(a.out, "w") as f:
+        for sub in ("runs", "notes"):
+            for rec, _ in records(sub):
+                if rec.get("visibility") != "shareable" and not a.include_private:
+                    continue
+                if a.since and rec["created"] < a.since:
+                    continue
+                f.write(json.dumps(clean(rec), sort_keys=True) + "\n")
+                n += 1
+    print("Exported %d record(s) to %s" % (n, a.out))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="aCtive local memory (JSON records + SQLite index).")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("init", help="set the user name that signs the records")
+    s.add_argument("--user", required=True)
+    sub.add_parser("whoami", help="show the user name used in the records")
+    s = sub.add_parser("exec", help="run a command and record it")
+    s.add_argument("--kind", required=True, help="e.g. plot-pdfs, epump-analysis")
+    s.add_argument("--input", action="append", default=[], help="input file (repeat)")
+    s.add_argument("--output", action="append", default=[], help="output file (repeat)")
+    s.add_argument("--analysis", help="short name of the analysis")
+    s.add_argument("--tags", help="comma-separated")
+    s.add_argument("command", nargs=argparse.REMAINDER)
+    s = sub.add_parser("find-same", help="earlier runs of the same ePump analysis .in")
+    s.add_argument("input")
+    s = sub.add_parser("note", help="save an analysis or interpretation")
+    s.add_argument("text")
+    s.add_argument("--runs", nargs="*", default=[])
+    s.add_argument("--tags")
+    s.add_argument("--shareable", action="store_true")
+    s = sub.add_parser("search", help="full-text search in runs and notes")
+    s.add_argument("text")
+    s.add_argument("--limit", type=int, default=20)
+    s = sub.add_parser("query", help="numbers recorded from results (LIKE patterns allowed)")
+    for k in ("dataset", "quantity", "kind", "user", "since"):
+        s.add_argument("--" + k)
+    s.add_argument("--limit", type=int, default=200)
+    s = sub.add_parser("last", help="most recent runs and notes")
+    s.add_argument("n", nargs="?", type=int, default=10)
+    s = sub.add_parser("show", help="print a record")
+    s.add_argument("id")
+    s = sub.add_parser("share", help="mark a record shareable (for export)")
+    s.add_argument("id")
+    s.add_argument("--private", action="store_true", help="mark it private again")
+    sub.add_parser("rebuild", help="rebuild the SQLite index from the JSON records")
+    s = sub.add_parser("export", help="JSONL of shareable records for a shared knowledge base")
+    s.add_argument("--out", required=True)
+    s.add_argument("--since")
+    s.add_argument("--include-private", action="store_true")
+    s.add_argument("--with-stdout", action="store_true")
+    a = ap.parse_args(argv)
+    fn = {"init": cmd_init, "whoami": cmd_whoami, "exec": cmd_exec, "find-same": cmd_find_same,
+          "note": cmd_note, "search": cmd_search, "query": cmd_query, "last": cmd_last, "show": cmd_show,
+          "share": cmd_share, "rebuild": cmd_rebuild, "export": cmd_export}[a.cmd]
+    try:
+        return fn(a) or 0
+    finally:
+        while _OPEN:
+            _OPEN.pop().close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

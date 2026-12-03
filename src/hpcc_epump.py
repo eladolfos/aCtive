@@ -26,12 +26,14 @@ import os
 import shlex
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(HERE)
 CONFIG = os.path.join(PROJECT, ".epump_hpcc.json")
 sys.path.insert(0, HERE)
 import run_epump_C as drv  # noqa: E402
+import memory  # noqa: E402
 
 SSH_OPTS = ["-o", "ControlMaster=auto", "-o", "ControlPath=~/.ssh/cm-%r@%h:%p",
             "-o", "ControlPersist=8h", "-o", "ServerAliveInterval=60"]
@@ -205,6 +207,18 @@ def fetch(cfg, p, mirror):
     return out
 
 
+def remember(cfg, p, out, status, started, seconds, slurm_job=None):
+    """Record the HPCC run in the local memory (never changes the result)."""
+    env = {"where": "hpcc", "host": cfg["host"], "dev_node": cfg["dev_node"], "image": cfg["sif"],
+           "image_sha256": cfg.get("sif_sha256"), "slurm_job": slurm_job}
+    try:
+        rec = memory.record_epump(p["IN_FILE"], out, status, env, started, seconds,
+                                  command=["hpcc_epump.py", "run", memory.rel(p["IN_FILE"])])
+        print("[memory] %s %s" % ("already recorded as" if rec.get("duplicate") else "recorded", rec["id"]))
+    except Exception as e:
+        print("[memory] not recorded: %s" % e)
+
+
 def cmd_run(a):
     cfg = load_config()
     try:
@@ -236,9 +250,12 @@ def cmd_run(a):
     run = "cd %s && python3 run_epump_C.py %s%s" % (shlex.quote(base), shlex.quote(remote_in),
                                                      " --dry-run" if a.dry_run else "")
     print("Running on %s via %s...\n" % (cfg["dev_node"], cfg["host"]), flush=True)
+    started, t0 = memory.now(), time.time()
     r = ssh(cfg, on_dev(cfg, run), check=False)
     if r.returncode != 0:
         print("ERROR: ePump on HPCC exited with code %d (output above)" % r.returncode)
+        if not a.dry_run:
+            remember(cfg, p, drv.resolve(p["IN_DIR"], p["OUTPUT_DIR"]), "failed", started, round(time.time() - t0, 3))
         return r.returncode
     if a.dry_run or p["SLURM"]:
         if p["SLURM"] and not a.dry_run:
@@ -246,6 +263,7 @@ def cmd_run(a):
         return 0
     out = fetch(cfg, p, mirror)
     print("\nResults copied to %s" % out)
+    remember(cfg, p, out, "ok", started, round(time.time() - t0, 3))
     return 0
 
 
@@ -262,7 +280,11 @@ def cmd_fetch(a):
         print("No results yet in %s:%s (job still running? check squeue -u $USER on HPCC)"
               % (cfg["host"], mirror + out))
         return 1
-    return drv.summarize(out, os.path.isfile(os.path.join(out, "epump_alphas.tsv")))
+    rc = drv.summarize(out, os.path.isfile(os.path.join(out, "epump_alphas.tsv")))
+    logs = sorted(n for n in os.listdir(out) if n.startswith("run_epump_") and n.endswith(".out"))
+    job = logs[-1][len("run_epump_"):-len(".out")] if logs else None
+    remember(cfg, p, out, "ok" if rc == 0 else "failed", None, None, slurm_job=job)
+    return rc
 
 
 def main():

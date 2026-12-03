@@ -53,7 +53,32 @@ Reopen your PDFPlot project in Claude Code or Codex. Its existing plotting workf
 
 ## Project layout
 
-Python drivers and calculations live in `src/`. Place unpacked LHAPDF sets in `pdfsets/` as shown in `pdfsets/README.txt`. Agent procedures live in `.claude/skills/`, example inputs in `examples/`, numerical tests in `tests/`, and maintenance scripts in `tools/`. The welcome hook is `.claude/hooks/welcome.py`, and the status line is `.claude/statusline.sh`. Run commands from the project root.
+Python drivers and calculations live in `src/`. Place unpacked LHAPDF sets in `pdfsets/` as shown in `pdfsets/README.txt`. Agent procedures live in `.claude/skills/`, example inputs in `examples/`, numerical tests in `tests/`, maintenance scripts in `tools/`, and the local memory in `memory/` (not in git). The welcome hook is `.claude/hooks/welcome.py`, and the status line is `.claude/statusline.sh`. Run commands from the project root.
+
+## Local memory
+
+aCtive keeps a local record of every execution and analysis in `memory/`. The folder is ignored by git, so nothing in it is uploaded to GitHub. Each record carries the name of the user who made it. Set the name once with `python3 src/memory.py init --user "Your Name"`; the agent asks for it at the first session.
+
+| Path | Content |
+| --- | --- |
+| `memory/runs/YYYY/MM/<id>.json` | One execution per file, written once. It holds the inputs and outputs with SHA-256 checksums, where it ran, the status, the duration, and the numbers read from the result tables (chi2, theory, PDF errors, alpha-s). |
+| `memory/notes/YYYY/MM/<id>.json` | Analyses and interpretations, linked to runs, with tags. |
+| `memory/index.sqlite` | SQLite index for fast searches. It is built from the JSON files and can be deleted and rebuilt with `python3 src/memory.py rebuild`. |
+
+ePump runs are recorded automatically: local runs by `src/run_epump_C.py`, HPCC runs by `src/hpcc_epump.py` (SLURM jobs at `fetch`). Failed runs are recorded too. The plotting skills run their drivers through `python3 src/memory.py exec ... -- <command>`. Common commands:
+
+```sh
+python3 src/memory.py last                                   # most recent runs and notes
+python3 src/memory.py find-same examples/epump_C.in          # was this analysis already run?
+python3 src/memory.py query --dataset ggHiggsXsec --quantity new_chi2
+python3 src/memory.py search "higgs"                         # full text, any part of a word
+python3 src/memory.py note "text" --runs <id> --tags a,b
+python3 src/memory.py show <id>
+```
+
+`find-same` compares what is computed, not where: the settings, actions and checksums of the inputs. A change of `SIF`, `OUTPUT_DIR` or SLURM resources still counts as the same analysis.
+
+Records are private. `python3 src/memory.py share <id>` marks one as shareable, and `python3 src/memory.py export --out file.jsonl` writes only shareable records, without local absolute paths or host names. That file is meant for a future shared knowledge base.
 
 ## Versions
 
@@ -74,7 +99,37 @@ The logos are generated from `src/logo.png` with half-block characters (▀ ▄ 
 
 ## Setup and examples
 
-Create the tutorial environment with `conda create -n pdfplot -c conda-forge python=3.11 lhapdf numpy matplotlib`, then run `conda activate pdfplot`. Open this directory in Claude Code. `CLAUDE.md` loads the shared agent instructions, and `.claude/skills/` supplies the PDF and ePump procedures. For a PDF comparison, provide set locations and ask the agent to make a plot; it creates a configuration and runs `python src/run_plot.py plot.json` as in the tutorial.
+### Conda environment
+
+aCtive runs in a conda environment named `cteq-active`, defined in [`environment.yml`](environment.yml):
+
+| Package | Version | Use |
+| --- | --- | --- |
+| python | 3.11 | |
+| lhapdf | latest on conda-forge | PDF sets |
+| numpy, matplotlib | latest on conda-forge | plots |
+| pillow | latest on conda-forge | regenerating the logo, optional |
+
+Create it once from this folder:
+
+```sh
+conda env create -f environment.yml
+conda activate cteq-active
+```
+
+After a new aCtive version, bring it up to date with `conda env update -f environment.yml --prune`. If you do not have conda, install [Miniforge](https://conda-forge.org/download/).
+
+The environment is checked every time aCtive starts:
+
+- `./active` runs the check. It offers to create the environment if it is missing, or to update it if packages are missing. It then starts the agent inside the environment, so you do not need `conda activate`.
+- The welcome message shows the state of the environment: `OK`, `INCOMPLETE`, `MISSING` or `NO CONDA`. The agent repeats the fix in its first message.
+- To check by hand, run `./active --check-env` or `python3 tools/check_env.py`. The check uses only the standard library, so it works before the environment exists. It reads the environment name and packages from `environment.yml`, so adding a package there is enough.
+
+PDF plots need the environment. ePump on HPCC and the local memory need only Python 3.
+
+### Open the agent
+
+Start with `./active`, or open this directory in Claude Code. `CLAUDE.md` loads the shared agent instructions, and `.claude/skills/` supplies the PDF and ePump procedures. For a PDF comparison, provide set locations and ask the agent to make a plot; it creates a configuration and runs `python src/run_plot.py plot.json` as in the tutorial.
 
 For the ePump examples, from this directory:
 

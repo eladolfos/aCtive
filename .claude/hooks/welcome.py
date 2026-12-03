@@ -8,6 +8,7 @@ src/logo_welcome.txt (tools/make_logo.py --mono). The colored logo is printed by
 """
 import json
 import os
+import sys
 
 ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -21,6 +22,20 @@ def read(path, default=""):
 
 
 version = read("VERSION", "unknown").strip()
+
+# Conda environment check (tools/check_env.py, standard library only)
+try:
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import check_env
+    env = check_env.status()
+except Exception as e:                       # the welcome message must never fail
+    env = {"code": 9, "message": "environment check failed: %s" % e}
+env_mark = {0: "OK", 1: "INCOMPLETE", 2: "MISSING", 3: "NO CONDA"}.get(env["code"], "UNKNOWN")
+env_line = "Conda environment: [%s] %s" % (env_mark, env["message"])
+if env.get("fix") and env["code"] != 0:
+    env_line += "\n  fix: %s   (or start with ./active, which offers to do it)" % env["fix"]
+elif env["code"] == 0 and not env.get("active"):
+    env_line += "\n  not active in this session: start with ./active or `conda activate cteq-active` first"
 logo = read("src/logo_welcome.txt").rstrip("\n")
 
 welcome = "\n".join([
@@ -30,6 +45,8 @@ welcome = "\n".join([
     "",
     "aCtive v%s — Agent for Common Tasks, Inference & Visual Evaluation" % version,
     "Authors: Elser Lopez, Claude, and Codex",
+    "",
+    env_line,
     "",
     "Available skills",
     "  plot-pdfs — Compare LHAPDF sets and plot PDF ratios and uncertainty bands.",
@@ -56,6 +73,25 @@ context = (
     "`python3 src/hpcc_epump.py connect --folder <their folder>` and report the image path and SHA-256 it prints. "
     "If .epump_hpcc.json already exists, show `python3 src/hpcc_epump.py status` and ask them to confirm or change "
     "the folder instead. If the user only wants PDF plots, they may skip this." % version)
+
+if env["code"] != 0:
+    context += (" Conda environment check: %s. Tell the user in your first message and give the fix (%s); "
+                "PDF plots need the environment, ePump on HPCC and the memory do not." % (env["message"], env.get("fix", "")))
+elif not env.get("active"):
+    context += (" The cteq-active conda environment exists but this session was not started in it: run Python "
+                "drivers that need lhapdf/numpy/matplotlib with `conda run -n cteq-active python ...`.")
+
+memory_cfg = os.path.join(os.environ.get("ACTIVE_MEMORY_DIR") or os.path.join(ROOT, "memory"), "config.json")
+try:
+    with open(memory_cfg) as f:
+        memory_user = json.load(f).get("user")
+except (OSError, ValueError):
+    memory_user = None
+if memory_user:
+    context += (" The local memory (src/memory.py) signs records as %s; use it as AGENTS.md describes." % memory_user)
+else:
+    context += (" The local memory is not set up: in the same first message, also ask for the user's name for the "
+                "memory records and run `python3 src/memory.py init --user \"<name>\"`.")
 
 welcome = welcome[:9900]           # never exceed the hook limit (the message would be replaced by a file path)
 print(json.dumps({"systemMessage": welcome,
