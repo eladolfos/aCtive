@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Make the colored terminal logo src/logo.ans from src/logo.png.
+Make the colored terminal logo src/assets/logo.ans from src/assets/logo.png.
 
-    python3 tools/make_logo.py                    colored, src/logo.ans (40 columns, ./active)
-    python3 tools/make_logo.py --mono             monochrome, src/logo_welcome.txt (20 columns,
+    python3 tools/make_logo.py                    colored, src/assets/logo.ans (40 columns, ./active)
+    python3 tools/make_logo.py --mono             monochrome, src/assets/logo_welcome.txt (20 columns,
                                                   welcome message: Claude Code shows no colors there)
 
 Same method as the DragonWell logo: every character is a half block (▀ or ▄) whose
@@ -19,7 +19,7 @@ import os
 
 from PIL import Image
 
-SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
+SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "assets")
 
 
 def close(p, bg):
@@ -51,7 +51,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--mono", action="store_true", help="monochrome blocks for the welcome message")
     ap.add_argument("--width", type=int, help="columns (default 40, or 20 with --mono)")
-    ap.add_argument("--output", help="file to write (default src/logo.ans, or src/logo_welcome.txt with --mono)")
+    ap.add_argument("--output", help="file to write (default src/assets/logo.ans, or src/assets/logo_welcome.txt with --mono)")
     a = ap.parse_args()
     a.width = a.width or (20 if a.mono else 40)
     a.output = a.output or os.path.join(SRC, "logo_welcome.txt" if a.mono else "logo.ans")

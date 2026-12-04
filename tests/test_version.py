@@ -34,9 +34,9 @@ class VersionTests(unittest.TestCase):
         self.assertIn("/mnt/research/CT25NLO", msg["hookSpecificOutput"]["additionalContext"])
 
     def test_logo_exists(self):
-        """tools/make_logo.py makes src/logo.ans (colored) and src/logo_welcome.txt (--mono) from src/logo.png."""
-        self.assertIn("\u2580", (ROOT / "src/logo.ans").read_text(encoding="utf-8"))   # half blocks
-        mono = (ROOT / "src/logo_welcome.txt").read_text(encoding="utf-8")
+        """tools/make_logo.py makes src/assets/logo.ans (colored) and src/assets/logo_welcome.txt (--mono) from src/assets/logo.png."""
+        self.assertIn("\u2580", (ROOT / "src/assets/logo.ans").read_text(encoding="utf-8"))   # half blocks
+        mono = (ROOT / "src/assets/logo_welcome.txt").read_text(encoding="utf-8")
         self.assertIn("\u2588", mono)
         self.assertNotIn("\x1b", mono)
         self.assertLessEqual(max(len(l) for l in mono.splitlines()), 40)

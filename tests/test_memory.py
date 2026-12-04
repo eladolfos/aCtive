@@ -1,4 +1,4 @@
-"""Local memory (src/memory.py): records, index, searches and export, in a temporary folder."""
+"""Local memory (src/core/memory.py): records, index, searches and export, in a temporary folder."""
 import io
 import json
 import os
@@ -10,7 +10,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = [str(ROOT / "src" / d) for d in ("epump", "core", "plot")]
 import memory  # noqa: E402
 
 EXAMPLE_IN = str(ROOT / "examples" / "epump_C.in")

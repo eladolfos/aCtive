@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="src/active_full_logo_dark.svg">
-    <img src="src/active_full_logo.svg" alt="aCtive — Agent for Common Tasks, Inference &amp; Visual Evaluation" width="720">
+    <source media="(prefers-color-scheme: dark)" srcset="src/assets/active_full_logo_dark.svg">
+    <img src="src/assets/active_full_logo.svg" alt="aCtive — Agent for Common Tasks, Inference &amp; Visual Evaluation" width="720">
   </picture>
 </p>
 
@@ -14,6 +14,7 @@
 | `plot-pdfs` | Compare LHAPDF sets at a chosen scale, including uncertainty bands and ratios. |
 | `epump-analysis` | Plot a correlation cosine or L2 sensitivity from matched eigenvector inputs. |
 | `epump-run` | Run the C++ ePump update (observables, chi2, PDFs, alpha_s) in its container, locally or on MSU HPCC. |
+| `l2-sensitivity` | Compute L2 sensitivities of the fitted data sets from a Hessian set's `.dta`/`.pds` files (C++ on HPCC or pure Python). |
 
 Start the agent with `./active` from this folder. Use `./active --codex` for Codex, or pass extra arguments to `claude`, as in `./active --resume`. The launcher prints the colored logo and the version in your terminal, then starts Claude Code in this folder with the classic renderer, so the logo stays visible above the conversation. To type just `active` from anywhere, run `ln -s "$PWD/active" ~/.local/bin/active` once; the folder must be on your `PATH`. When the session starts, Claude Code shows the welcome message: a small block logo, the version, the skills and the HPCC connection steps. This message appears however Claude Code is started, without `./active`. Claude Code shows it without colors, so its logo is monochrome. The status line at the bottom shows `aCtive vX.Y.Z` and whether the SSH connection to HPCC is open. For Codex, first run `sh setup-skill-discovery.sh` from the project root to register the skills and welcome hook. The message appears when you start or resume a session with project hooks enabled.
 
@@ -53,32 +54,32 @@ Reopen your PDFPlot project in Claude Code or Codex. Its existing plotting workf
 
 ## Project layout
 
-Python drivers and calculations live in `src/`. Place unpacked LHAPDF sets in `pdfsets/` as shown in `pdfsets/README.txt`. Agent procedures live in `.claude/skills/`, example inputs in `examples/`, numerical tests in `tests/`, maintenance scripts in `tools/`, and the local memory in `memory/` (not in git). The welcome hook is `.claude/hooks/welcome.py`, and the status line is `.claude/statusline.sh`. Run commands from the project root.
+Python drivers and calculations live in `src/`, grouped by topic: `src/epump/`, `src/plot/`, `src/core/` and `src/assets/`. See [`src/README.md`](src/README.md). Place unpacked LHAPDF sets in `pdfsets/` as shown in `pdfsets/README.txt`. Agent procedures live in `.claude/skills/`, example inputs in `examples/`, numerical tests in `tests/`, maintenance scripts in `tools/`, and the local memory in `memory/` (not in git). The welcome hook is `.claude/hooks/welcome.py`, and the status line is `.claude/statusline.sh`. Run commands from the project root.
 
 ## Local memory
 
-aCtive keeps a local record of every execution and analysis in `memory/`. The folder is ignored by git, so nothing in it is uploaded to GitHub. Each record carries the name of the user who made it. Set the name once with `python3 src/memory.py init --user "Your Name"`; the agent asks for it at the first session.
+aCtive keeps a local record of every execution and analysis in `memory/`. The folder is ignored by git, so nothing in it is uploaded to GitHub. Each record carries the name of the user who made it. Set the name once with `python3 src/core/memory.py init --user "Your Name"`; the agent asks for it at the first session.
 
 | Path | Content |
 | --- | --- |
 | `memory/runs/YYYY/MM/<id>.json` | One execution per file, written once. It holds the inputs and outputs with SHA-256 checksums, where it ran, the status, the duration, and the numbers read from the result tables (chi2, theory, PDF errors, alpha-s). |
 | `memory/notes/YYYY/MM/<id>.json` | Analyses and interpretations, linked to runs, with tags. |
-| `memory/index.sqlite` | SQLite index for fast searches. It is built from the JSON files and can be deleted and rebuilt with `python3 src/memory.py rebuild`. |
+| `memory/index.sqlite` | SQLite index for fast searches. It is built from the JSON files and can be deleted and rebuilt with `python3 src/core/memory.py rebuild`. |
 
-ePump runs are recorded automatically: local runs by `src/run_epump_C.py`, HPCC runs by `src/hpcc_epump.py` (SLURM jobs at `fetch`). Failed runs are recorded too. The plotting skills run their drivers through `python3 src/memory.py exec ... -- <command>`. Common commands:
+ePump runs are recorded automatically: local runs by `src/epump/run_epump_C.py`, HPCC runs by `src/epump/hpcc_epump.py` (SLURM jobs at `fetch`). Failed runs are recorded too. The plotting skills run their drivers through `python3 src/core/memory.py exec ... -- <command>`. Common commands:
 
 ```sh
-python3 src/memory.py last                                   # most recent runs and notes
-python3 src/memory.py find-same examples/epump_C.in          # was this analysis already run?
-python3 src/memory.py query --dataset ggHiggsXsec --quantity new_chi2
-python3 src/memory.py search "higgs"                         # full text, any part of a word
-python3 src/memory.py note "text" --runs <id> --tags a,b
-python3 src/memory.py show <id>
+python3 src/core/memory.py last                                   # most recent runs and notes
+python3 src/core/memory.py find-same examples/epump_C.in          # was this analysis already run?
+python3 src/core/memory.py query --dataset ggHiggsXsec --quantity new_chi2
+python3 src/core/memory.py search "higgs"                         # full text, any part of a word
+python3 src/core/memory.py note "text" --runs <id> --tags a,b
+python3 src/core/memory.py show <id>
 ```
 
 `find-same` compares what is computed, not where: the settings, actions and checksums of the inputs. A change of `SIF`, `OUTPUT_DIR` or SLURM resources still counts as the same analysis.
 
-Records are private. `python3 src/memory.py share <id>` marks one as shareable, and `python3 src/memory.py export --out file.jsonl` writes only shareable records, without local absolute paths or host names. That file is meant for a future shared knowledge base.
+Records are private. `python3 src/core/memory.py share <id>` marks one as shareable, and `python3 src/core/memory.py export --out file.jsonl` writes only shareable records, without local absolute paths or host names. That file is meant for a future shared knowledge base.
 
 ## Versions
 
@@ -95,7 +96,7 @@ The welcome message reads the version from `VERSION`, so it is written in only o
 
 The script checks the version, runs the tests, updates `VERSION` and `CHANGELOG.md`, and creates the commit and the `vX.Y.Z` tag. Publish them with `git push && git push origin vX.Y.Z`.
 
-The logos are generated from `src/logo.png` with half-block characters (▀ ▄ █), the same method as the DragonWell logo. After changing the PNG, run `python3 tools/make_logo.py` for the colored `src/logo.ans` (40 columns, used by `./active`) and `python3 tools/make_logo.py --mono` for the monochrome `src/logo_welcome.txt` (20 columns, used by the welcome message). Both need Pillow. `--width N` changes the size.
+The logos are generated from `src/assets/logo.png` with half-block characters (▀ ▄ █), the same method as the DragonWell logo. After changing the PNG, run `python3 tools/make_logo.py` for the colored `src/assets/logo.ans` (40 columns, used by `./active`) and `python3 tools/make_logo.py --mono` for the monochrome `src/assets/logo_welcome.txt` (20 columns, used by the welcome message). Both need Pillow. `--width N` changes the size.
 
 ## Setup and examples
 
@@ -129,35 +130,35 @@ PDF plots need the environment. ePump on HPCC and the local memory need only Pyt
 
 ### Open the agent
 
-Start with `./active`, or open this directory in Claude Code. `CLAUDE.md` loads the shared agent instructions, and `.claude/skills/` supplies the PDF and ePump procedures. For a PDF comparison, provide set locations and ask the agent to make a plot; it creates a configuration and runs `python src/run_plot.py plot.json` as in the tutorial.
+Start with `./active`, or open this directory in Claude Code. `CLAUDE.md` loads the shared agent instructions, and `.claude/skills/` supplies the PDF and ePump procedures. For a PDF comparison, provide set locations and ask the agent to make a plot; it creates a configuration and runs `python src/plot/run_plot.py plot.json` as in the tutorial.
 
 For the ePump examples, from this directory:
 
 ```sh
 python -m unittest discover -s tests
-python src/run_epump_plot.py examples/correlation.json
-python src/run_epump_plot.py examples/l2.json
+python src/epump/run_epump_plot.py examples/correlation.json
+python src/epump/run_epump_plot.py examples/l2.json
 ```
 
 The examples contain invented values only; their plots are not scientific results. The driver saves images relative to the JSON file. It uses Matplotlib's noninteractive backend.
 
 ## Run the C++ ePump (container)
 
-`src/run_epump_C.py` runs the real ePump 2.0 update, not a reimplementation, inside its container. It reads one analysis `.in` file; `examples/epump_C.in` documents every key. The driver uses only the Python standard library and runs on the host. It validates the inputs, writes the classic ePump input, a job file and `run_epump.sh` in `OUTPUT_DIR`, and runs `RunAnalysis` in the container:
+`src/epump/run_epump_C.py` runs the real ePump 2.0 update, not a reimplementation, inside its container. It reads one analysis `.in` file; `examples/epump_C.in` documents every key. The driver uses only the Python standard library and runs on the host. It validates the inputs, writes the classic ePump input, a job file and `run_epump.sh` in `OUTPUT_DIR`, and runs `RunAnalysis` in the container:
 
-The image is on MSU HPCC at `/mnt/research/CT25NLO/ePump_v2.0/src/epump_v2.0.sif`; the CT25NLO group can read it. `src/hpcc_epump.py` runs the analysis there from this computer. It copies the `.in` file and its inputs to `~/ePump/runs/<name>/` on HPCC, runs the driver on a development node and copies `OUTPUT_DIR` back:
+The image is on MSU HPCC at `/mnt/research/CT25NLO/ePump_v2.0/src/epump_v2.0.sif`; the CT25NLO group can read it. `src/epump/hpcc_epump.py` runs the analysis there from this computer. It copies the `.in` file and its inputs to `~/ePump/runs/<name>/` on HPCC, runs the driver on a development node and copies `OUTPUT_DIR` back:
 
 ```sh
 # once per session; log in yourself (password/two-factor or SSH key)
 ssh -o ControlMaster=auto -o 'ControlPath=~/.ssh/cm-%r@%h:%p' -o ControlPersist=8h -fN hpcc.msu.edu
-python src/hpcc_epump.py connect --folder /mnt/research/CT25NLO     # finds the image, saves .epump_hpcc.json
-python src/hpcc_epump.py run examples/epump_C.in --dry-run
-python src/hpcc_epump.py run examples/epump_C.in
+python src/epump/hpcc_epump.py connect --folder /mnt/research/CT25NLO     # finds the image, saves .epump_hpcc.json
+python src/epump/hpcc_epump.py run examples/epump_C.in --dry-run
+python src/epump/hpcc_epump.py run examples/epump_C.in
 ```
 
-With `SLURM = True` in the `.in` file, the job is submitted with `sbatch`. Collect its results with `python src/hpcc_epump.py fetch examples/epump_C.in` when it ends. The agent asks for the HPCC connection and the image folder at the start of each session.
+With `SLURM = True` in the `.in` file, the job is submitted with `sbatch`. Collect its results with `python src/epump/hpcc_epump.py fetch examples/epump_C.in` when it ends. The agent asks for the HPCC connection and the image folder at the start of each session.
 
-You can also run without HPCC. Set `export EPUMP_SIF=/path/to/epump_v2.0.sif`, or `export EPUMP_SIF=epump:2.0` for a local Docker image, then run `python src/run_epump_C.py examples/epump_C.in`. Build the image from the ePump 2.0 repository with `bash container/build_sif.sh`.
+You can also run without HPCC. Set `export EPUMP_SIF=/path/to/epump_v2.0.sif`, or `export EPUMP_SIF=epump:2.0` for a local Docker image, then run `python src/epump/run_epump_C.py examples/epump_C.in`. Build the image from the ePump 2.0 repository with `bash container/build_sif.sh`.
 
 The outputs in `OUTPUT_DIR` are:
 
@@ -169,6 +170,18 @@ The outputs in `OUTPUT_DIR` are:
 - `manifest.json`, with checksums of every input and of the image.
 
 The same `.in` file and inputs always give byte-identical tables. The example uses ePump's ggHiggsXsec pseudo-measurement, which is not a physics result.
+
+## L2 sensitivity from `.dta` files
+
+`src/epump/run_l2.py` computes the L2 sensitivity of every data set of a Hessian fit from the fitting code's `PREFIX.NN.dta` (chi2 per data set) and `PREFIX.NN.pds` (PDFs) files. It has two engines that give byte-identical tables: ePump's C++ code in the container (`ENGINE = container`, image revision 2.0.1 or later) and a pure-Python port (`ENGINE = python`) for when HPCC or Docker is not available.
+
+```sh
+export L2_SET_DIR=~/Documents/CT18up
+python3 src/epump/run_l2.py examples/l2_dta.in            # locally (engine from the .in)
+python3 src/epump/hpcc_epump.py run examples/l2_dta.in    # on MSU HPCC, C++ engine
+```
+
+[`docs/l2_sensitivity.md`](docs/l2_sensitivity.md) explains the formula, the three ways to compute L2 in aCtive (from `.dta`, with ePump's own chi2, from supplied chi2), what each needs, the flavor codes and the validation.
 
 ## Prepare inputs
 

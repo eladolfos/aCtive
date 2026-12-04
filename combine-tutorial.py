@@ -14,7 +14,7 @@ guide = Path("docs/cteq-epump.md")
 skill = skills / "epump-analysis/SKILL.md"
 files = {
     path: (source / path).read_bytes()
-    for path in map(Path, ["src/analysis.py", "src/run_epump_plot.py"])
+    for path in map(Path, ["src/epump/analysis.py", "src/epump/run_epump_plot.py"])
 }
 files[guide] = ("# ePump input guide\n\n" + (source / "README.md").read_text().split(
     "## Prepare inputs\n\n", 1)[1]).encode()

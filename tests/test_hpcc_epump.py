@@ -1,10 +1,10 @@
-"""Offline tests of src/hpcc_epump.py (no SSH): the .in rewritten for HPCC."""
+"""Offline tests of src/epump/hpcc_epump.py (no SSH): the .in rewritten for HPCC."""
 import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = [str(ROOT / "src" / d) for d in ("epump", "core", "plot")]
 import hpcc_epump as hp  # noqa: E402
 import run_epump_C as drv  # noqa: E402
 

@@ -1,6 +1,6 @@
 # ePump (C++) analysis input.   From the project root:
-#   python src/run_epump_C.py examples/epump_C.in --dry-run     validate only
-#   python src/run_epump_C.py examples/epump_C.in               run in the container
+#   python src/epump/run_epump_C.py examples/epump_C.in --dry-run     validate only
+#   python src/epump/run_epump_C.py examples/epump_C.in               run in the container
 # Format: KEY = VALUE; '#' starts a comment; (repeat) keys may appear on several lines.
 # Relative paths are relative to this file's folder; $VARIABLES and ~ are expanded.
 #
@@ -30,7 +30,7 @@ CORRELATION_COSINE = N
 
 # ---- optional alpha_s update (PDF_TYPE = C):  ALPHAS_EPUMP_IN = classic.in   or
 #      ALPHAS_N_EV_PAIRS, ALPHAS_PDF_IN, ALPHAS_DATASET (repeat)
-# ---- optional actions (repeat). Flavors: 0/21 gluon, 1..5 d u s c b, negative = anti. Points 0-based.
+# ---- optional actions (repeat). ePump flavors: 0 gluon, 1 d, 2 u, 3 s, 4 c, 5 b, negative = anti (21 is Rs, not the gluon). Points 0-based.
 # LMSCAN_DRAWLIST    = epump_C/ggHiggsXsec
 # LMSCAN_PDF         = 0 0.01 125.0 0           flavor x Q updated?(0/1)        (PDF_TYPE = C)
 # LMSCAN_OBS         = epump_C/ggHiggsXsec 0 0 sigma(gg->H) [pb]

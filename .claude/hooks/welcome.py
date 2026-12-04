@@ -4,7 +4,7 @@ start-up instructions for the agent. Prints one JSON object on stdout.
 
 The version comes from the VERSION file. Claude Code shows this message without colors and
 caps it at 10,000 characters, so it uses the small monochrome block logo
-src/logo_welcome.txt (tools/make_logo.py --mono). The colored logo is printed by ./active.
+src/assets/logo_welcome.txt (tools/make_logo.py --mono). The colored logo is printed by ./active.
 """
 import json
 import os
@@ -36,7 +36,7 @@ if env.get("fix") and env["code"] != 0:
     env_line += "\n  fix: %s   (or start with ./active, which offers to do it)" % env["fix"]
 elif env["code"] == 0 and not env.get("active"):
     env_line += "\n  not active in this session: start with ./active or `conda activate cteq-active` first"
-logo = read("src/logo_welcome.txt").rstrip("\n")
+logo = read("src/assets/logo_welcome.txt").rstrip("\n")
 
 welcome = "\n".join([
     "",                       # Claude Code prefixes "SessionStart:startup says:": start the logo
@@ -52,6 +52,7 @@ welcome = "\n".join([
     "  plot-pdfs — Compare LHAPDF sets and plot PDF ratios and uncertainty bands.",
     "  epump-analysis — Plot correlation cosines or L2 sensitivities from matched eigenvector inputs.",
     "  epump-run — Run the C++ ePump update on MSU HPCC from an analysis .in file.",
+    "  l2-sensitivity — L2 sensitivities of the fitted data sets from a Hessian set's .dta/.pds files.",
     "",
     "ePump runs on MSU HPCC. First open a connection in a terminal (or after ! in Claude Code if you log in with an SSH key):",
     "  ssh -o ControlMaster=auto -o ControlPath=~/.ssh/cm-%r@%h:%p -o ControlPersist=8h -fN hpcc.msu.edu",
@@ -70,8 +71,8 @@ context = (
     "by running `ssh -o ControlMaster=auto -o ControlPath=~/.ssh/cm-%%r@%%h:%%p -o ControlPersist=8h -fN hpcc.msu.edu` "
     "in a terminal, or after ! in Claude Code if they use an SSH key; they log in with their own credentials, never ask "
     "for passwords, and (2) for the HPCC folder that holds the ePump image (suggest /mnt/research/CT25NLO). Then run "
-    "`python3 src/hpcc_epump.py connect --folder <their folder>` and report the image path and SHA-256 it prints. "
-    "If .epump_hpcc.json already exists, show `python3 src/hpcc_epump.py status` and ask them to confirm or change "
+    "`python3 src/epump/hpcc_epump.py connect --folder <their folder>` and report the image path and SHA-256 it prints. "
+    "If .epump_hpcc.json already exists, show `python3 src/epump/hpcc_epump.py status` and ask them to confirm or change "
     "the folder instead. If the user only wants PDF plots, they may skip this." % version)
 
 if env["code"] != 0:
@@ -88,10 +89,10 @@ try:
 except (OSError, ValueError):
     memory_user = None
 if memory_user:
-    context += (" The local memory (src/memory.py) signs records as %s; use it as AGENTS.md describes." % memory_user)
+    context += (" The local memory (src/core/memory.py) signs records as %s; use it as AGENTS.md describes." % memory_user)
 else:
     context += (" The local memory is not set up: in the same first message, also ask for the user's name for the "
-                "memory records and run `python3 src/memory.py init --user \"<name>\"`.")
+                "memory records and run `python3 src/core/memory.py init --user \"<name>\"`.")
 
 welcome = welcome[:9900]           # never exceed the hook limit (the message would be replaced by a file path)
 print(json.dumps({"systemMessage": welcome,

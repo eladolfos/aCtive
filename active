@@ -20,10 +20,10 @@ fi
 VERSION=$(cat VERSION 2>/dev/null || echo unknown)
 ORANGE=$'\033[1;38;2;242;153;74m'; BLUE=$'\033[38;2;138;175;250m'; RESET=$'\033[0m'
 
-if [ -t 1 ] && [ -f src/logo.ans ]; then
+if [ -t 1 ] && [ -f src/assets/logo.ans ]; then
   cols=$(tput cols 2>/dev/null || echo 80)
   pad=$(( (cols - 40) / 2 )); [ "$pad" -lt 0 ] && pad=0
-  sed "s/^/$(printf '%*s' "$pad" '')/" src/logo.ans
+  sed "s/^/$(printf '%*s' "$pad" '')/" src/assets/logo.ans
   printf '\n%*s%saCtive%s v%s\n' $(( (cols - 15) / 2 )) '' "$ORANGE" "$RESET" "$VERSION"
   printf '%*s%sAgent for Common Tasks, Inference & Visual Evaluation%s\n\n' $(( (cols - 53) / 2 )) '' "$BLUE" "$RESET"
 else

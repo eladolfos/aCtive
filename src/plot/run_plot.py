@@ -1,4 +1,4 @@
-"""python src/run_plot.py plot.json: make the plot described by the file and print numbers to quote."""
+"""python src/plot/run_plot.py plot.json: make the plot described by the file and print numbers to quote."""
 import json
 import sys
 
@@ -6,7 +6,7 @@ import numpy as np
 
 from pdfplot import plot
 
-# 1. Read the JSON file named on the command line (python src/run_plot.py plot.json) into a dictionary.
+# 1. Read the JSON file named on the command line (python src/plot/run_plot.py plot.json) into a dictionary.
 config = json.load(open(sys.argv[1]))
 # 2. `**` hands every key of the dictionary to plot() as an argument: "Q": 2 becomes Q=2.
 x, curves = plot(**config)

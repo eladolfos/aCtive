@@ -2,14 +2,14 @@
 """
 aCtive local memory: a record of every execution and analysis, for fast searches.
 
-    python3 src/memory.py init --user "Name"          once: who writes the records
-    python3 src/memory.py whoami
-    python3 src/memory.py exec --kind plot-pdfs --input plot.json --output plots/a.png -- python src/run_plot.py plot.json
-    python3 src/memory.py find-same examples/epump_C.in      was this exact ePump analysis already run?
-    python3 src/memory.py note "text" [--runs ID ...] [--tags a,b] [--shareable]
-    python3 src/memory.py search "text"                       runs and notes (full-text)
-    python3 src/memory.py query [--dataset X] [--quantity new_chi2] [--kind K] [--user U] [--since 2026-12-01]
-    python3 src/memory.py last [N] | show ID | share ID | rebuild | export --out FILE.jsonl
+    python3 src/core/memory.py init --user "Name"          once: who writes the records
+    python3 src/core/memory.py whoami
+    python3 src/core/memory.py exec --kind plot-pdfs --input plot.json --output plots/a.png -- python src/plot/run_plot.py plot.json
+    python3 src/core/memory.py find-same examples/epump_C.in      was this exact ePump analysis already run?
+    python3 src/core/memory.py note "text" [--runs ID ...] [--tags a,b] [--shareable]
+    python3 src/core/memory.py search "text"                       runs and notes (full-text)
+    python3 src/core/memory.py query [--dataset X] [--quantity new_chi2] [--kind K] [--user U] [--since 2026-12-01]
+    python3 src/core/memory.py last [N] | show ID | share ID | rebuild | export --out FILE.jsonl
 
 Layout (all under memory/, never committed to git):
     memory/config.json          {"user": ...}
@@ -35,8 +35,9 @@ import subprocess
 import sys
 import time
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-PROJECT = os.path.dirname(HERE)
+HERE = os.path.dirname(os.path.abspath(__file__))       # src/core
+SRC = os.path.dirname(HERE)                               # src
+PROJECT = os.path.dirname(SRC)
 SCHEMA = 1
 MAX_STDOUT = 20000
 
@@ -286,7 +287,7 @@ def record_run(kind, status, inputs=(), outputs=(), metrics=(), environment=None
 
 
 def _drv():
-    sys.path.insert(0, HERE)
+    sys.path.insert(0, os.path.join(SRC, "epump"))
     import run_epump_C
     return run_epump_C
 
@@ -385,7 +386,7 @@ def cmd_init(a):
 def cmd_whoami(a):
     name, source = current_user()
     print("%s  (%s)" % (name, "set with init" if source == "config" else
-                        "not set: from %s; run: python3 src/memory.py init --user \"Your Name\"" % source))
+                        "not set: from %s; run: python3 src/core/memory.py init --user \"Your Name\"" % source))
     return 0 if source == "config" else 3
 
 

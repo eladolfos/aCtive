@@ -482,8 +482,12 @@ def summarize(out, alphas):
 
 
 def record_in_memory(p, out, status, started, seconds):
-    """Record the run in aCtive's local memory when memory.py sits next to this script
-    (aCtive's src/); elsewhere (ePump repository, HPCC) nothing happens."""
+    """Record the run in aCtive's local memory when its memory.py is found (next to this
+    script, or in ../core as in aCtive's src/epump layout); elsewhere (ePump repository,
+    HPCC) nothing happens."""
+    core = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "core")
+    if os.path.isfile(os.path.join(core, "memory.py")) and core not in sys.path:
+        sys.path.insert(0, core)
     try:
         import memory
     except ImportError:

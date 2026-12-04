@@ -1,0 +1,25 @@
+# L2 sensitivity from the .dta and .pds files of a Hessian eigenvector set.
+#   python3 src/epump/run_l2.py examples/l2_dta.in --dry-run     check the set and settings
+#   python3 src/epump/run_l2.py examples/l2_dta.in               compute
+# Format: KEY = VALUE; '#' starts a comment; relative paths are relative to this file;
+# $VARIABLES and ~ are expanded. Method and alternatives: docs/l2_sensitivity.md
+
+# Folder with PREFIX.00.dta/.pds (central), PREFIX.01/.02 (pair 1: +/-), ... from the fitting code
+SET_DIR    = ${L2_SET_DIR}          # e.g. export L2_SET_DIR=~/Documents/CT18up
+# PREFIX   = CT18ev                 # inferred when the folder has a single prefix
+
+# ePump flavor codes: 0 gluon, 1 d, 2 u, 3 s, 4 c, 5 b, -1 dbar, -2 ubar, -3 sbar,
+# 6 uv, 7 dv, 8 sv, 21 Rs = (s+sbar)/(ubar+dbar); see docs/l2_sensitivity.md for all
+FLAVORS    = 0 2 1
+Q          = 100                    # GeV; several values allowed
+X_GRID     = log 1e-5 0.9 60        # log|lin xmin xmax n   (or X = 0.001 0.01 0.1 ...)
+DATASETS   = all                    # or DATA SET numbers: 101 160 245
+
+# python: pure Python (no container). container: ePump's C++ code in the image (SIF = .sif or
+# Docker tag, e.g. ${EPUMP_SIF}). Both give byte-identical tables.
+ENGINE     = python
+# SIF      = ${EPUMP_SIF}
+
+OUTPUT_DIR = l2_results
+PLOT       = Y                      # figures of L2 vs x (needs matplotlib: conda env cteq-active)
+TOP        = 8                      # data sets shown in the summary and the figures

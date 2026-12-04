@@ -1,4 +1,4 @@
-"""Tests of src/run_epump_C.py that need no container (validation and generated files)."""
+"""Tests of src/epump/run_epump_C.py that need no container (validation and generated files)."""
 import os
 import shutil
 import sys
@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = [str(ROOT / "src" / d) for d in ("epump", "core", "plot")]
 import run_epump_C as drv  # noqa: E402
 
 EXAMPLE = ROOT / "examples" / "epump_C"

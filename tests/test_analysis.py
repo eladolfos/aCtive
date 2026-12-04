@@ -1,7 +1,10 @@
 import math
 import unittest
 
-from src.analysis import calculate
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "epump"))
+from analysis import calculate  # noqa: E402
 
 
 class AnalysisTests(unittest.TestCase):
