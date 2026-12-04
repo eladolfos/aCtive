@@ -4,6 +4,8 @@ All notable changes to aCtive. Versions follow [semantic versioning](https://sem
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-03
+
 ### Added
 - `cteq-active` launcher: starts aCtive in the current folder (the user's project) with `claude --plugin-dir <agent>`, so the agent's code stays in its own folder (e.g. `~/agents/aCtive`) and nothing is installed in Claude Code. It prints the logo, checks the conda environment, offers to make the folder an aCtive project, and sets the status line. `cteq-active --install` puts it on the PATH. It replaces `./active`.
 - Plugin layout (`.claude-plugin/plugin.json`, `hooks/hooks.json`, icon): skills appear as `/cteq-active:<skill>`. Because a plugin cannot load `CLAUDE.md`, the welcome hook gives Claude the rules in `AGENTS.md`. Passes `claude plugin validate`.
