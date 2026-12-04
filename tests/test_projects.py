@@ -88,6 +88,22 @@ class PluginLayoutTests(unittest.TestCase):
         for key in ("skills", "hooks"):
             self.assertTrue((ROOT / m[key]).exists(), m[key])
 
+    def test_codex_manifests(self):
+        m = json.loads((ROOT / ".codex-plugin" / "plugin.json").read_text())
+        self.assertEqual((m["name"], m["version"]), ("cteq-active", (ROOT / "VERSION").read_text().strip()))
+        self.assertTrue((ROOT / m["skills"]).is_dir())
+        mk = json.loads((ROOT / ".agents" / "plugins" / "marketplace.json").read_text())
+        self.assertEqual(mk["plugins"][0]["name"], "cteq-active")
+
+    def test_codex_instructions(self):
+        out = subprocess.run([sys.executable, str(ROOT / ".claude/hooks/welcome.py"), "--codex"],
+                             stdout=subprocess.PIPE, universal_newlines=True, check=True).stdout
+        d = json.loads(out)
+        for name in ("plot-pdfs", "epump-run", "l2-sensitivity", "epump-analysis", "update"):
+            self.assertIn(str(ROOT / ".claude" / "skills" / name / "SKILL.md"), d["instructions"])
+        self.assertIn("Agent Instructions", d["instructions"])     # AGENTS.md rules included
+        self.assertLess(len(d["instructions"]), 20000)
+
     def test_bin_commands(self):
         for name in ("active-memory", "active-epump", "active-hpcc", "active-l2", "active-epump-plot",
                      "active-plot", "active-check-env", "active-examples"):

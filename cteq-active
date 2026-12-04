@@ -6,6 +6,8 @@
 #
 #   cteq-active                  start in the current folder
 #   cteq-active [claude args]    e.g. cteq-active --resume
+#   cteq-active --codex [args]   the same with Codex instead of Claude Code: the rules, the start-up
+#                                steps and the skills (by file path) go in as developer_instructions
 #   cteq-active --check-env      only check the conda environment cteq-active
 #   cteq-active --install        put `cteq-active` on your PATH (symlink in ~/.local/bin)
 #   cteq-active update [...]     update aCtive to the latest release (see tools/update.py:
@@ -20,6 +22,8 @@ while [ -L "$src" ]; do
 done
 AGENT=$(cd "$(dirname "$src")" && pwd)
 WORK=$(pwd)
+AGENT_CLI=claude
+if [ "${1:-}" = "--codex" ]; then AGENT_CLI=codex; shift; fi
 
 case "${1:-}" in
   --check-env) exec python3 "$AGENT/tools/check_env.py" ;;
@@ -107,6 +111,13 @@ echo
 # Claude Code's fullscreen renderer draws on the terminal's alternate screen, which would hide
 # the logo while the agent runs; the classic renderer keeps it above the conversation.
 export CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1
+if [ "$AGENT_CLI" = "codex" ]; then
+  command -v codex > /dev/null || { echo "codex not found: install the Codex CLI first"; exit 1; }
+  OUT=$(CLAUDE_PROJECT_DIR="$WORK" python3 "$AGENT/.claude/hooks/welcome.py" --codex)
+  printf '%s' "$OUT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["welcome"])'
+  INSTR=$(printf '%s' "$OUT" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["instructions"]))')
+  exec codex -c "developer_instructions=$INSTR" "$@"
+fi
 STATUS="{\"statusLine\": {\"type\": \"command\", \"command\": \"bash '$AGENT/.claude/statusline.sh'\"}}"
 if [ "$DEV" -eq 1 ]; then
   exec claude "$@"

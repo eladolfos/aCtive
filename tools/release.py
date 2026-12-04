@@ -11,7 +11,7 @@ Before running it, describe the changes in CHANGELOG.md under "## [Unreleased]".
    working tree is clean apart from CHANGELOG.md;
 2. runs the test suite;
 3. moves the Unreleased notes to "## [X.Y.Z] - <date>", writes VERSION and the version in
-   .claude-plugin/plugin.json, commits "Release vX.Y.Z" and creates the annotated tag vX.Y.Z.
+   .claude-plugin/plugin.json and .codex-plugin/plugin.json, commits "Release vX.Y.Z" and creates the annotated tag vX.Y.Z.
 Nothing is pushed: `git push && git push origin vX.Y.Z` publishes it.
 """
 import datetime
@@ -77,13 +77,14 @@ def main():
     with open(os.path.join(ROOT, "VERSION"), "w") as f:
         f.write(new + "\n")
     files = ["VERSION", "CHANGELOG.md"]
-    manifest = os.path.join(ROOT, ".claude-plugin", "plugin.json")
-    if os.path.isfile(manifest):
-        with open(manifest) as f:
-            text = f.read()
-        with open(manifest, "w") as f:
-            f.write(re.sub(r'("version":\s*")[^"]*(")', r"\g<1>%s\g<2>" % new, text, count=1))
-        files.append(".claude-plugin/plugin.json")
+    for rel_manifest in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
+        manifest = os.path.join(ROOT, rel_manifest)
+        if os.path.isfile(manifest):
+            with open(manifest) as f:
+                text = f.read()
+            with open(manifest, "w") as f:
+                f.write(re.sub(r'("version":\s*")[^"]*(")', r"\g<1>%s\g<2>" % new, text, count=1))
+            files.append(rel_manifest)
     git("add", *files)
     message = "Release v%s" % new + ("\n\nCo-Authored-By: %s" % coauthor if coauthor else "")
     git("commit", "-m", message)

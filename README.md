@@ -73,7 +73,7 @@ cteq-active
 
 The skills are then available as `/cteq-active:plot-pdfs`, `/cteq-active:epump-run`, `/cteq-active:l2-sensitivity` and `/cteq-active:epump-analysis`. Claude also uses them by itself when a request matches. The tools are available as the `active-*` commands; `active-examples` copies an example input into the project. Inputs, results and figures stay in the project folder, and the agent folder is never written to. Without `cteq-active`, a plain `claude` session has no trace of aCtive. Update aCtive with `git pull` in its folder. Extra arguments go to `claude`, as in `cteq-active --resume`.
 
-When the session starts, Claude Code shows the welcome message: a small block logo, the version, the project, the conda environment, the skills and the HPCC connection steps. The status line at the bottom shows the version, the project and whether the SSH connection to HPCC is open. Opening Claude Code in the agent folder itself starts development mode: the project settings in `.claude/` are used, without the plugin. For Codex, run `sh setup-skill-discovery.sh` in the agent folder to register the skills and the welcome hook; Codex has no session plugin mode.
+When the session starts, Claude Code shows the welcome message: a small block logo, the version, the project, the conda environment, the skills and the HPCC connection steps. The status line at the bottom shows the version, the project and whether the SSH connection to HPCC is open. Opening Claude Code in the agent folder itself starts development mode: the project settings in `.claude/` are used, without the plugin. **Codex.** `cteq-active --codex` does the same with the Codex CLI. It shows the welcome in the terminal and starts Codex in the project folder. The rules, the start-up steps and the skills, listed by the path of each `SKILL.md`, go in as `developer_instructions` for that session only. Nothing is installed and `~/.codex/config.toml` is not changed. Ask for a skill by name. A permanent Codex install also works, with the skills shown as `cteq-active:<skill>`: `codex plugin marketplace add ~/agents/aCtive` and then `codex plugin add cteq-active@cteq-active`. It has two drawbacks. Codex copies the whole agent folder, about 300 MB with `pdfsets/`, into its plugin cache. And outside `cteq-active --codex` the `active-*` commands and the rules in `AGENTS.md` are not loaded. Prefer `cteq-active --codex`.
 
 The agent prepares inputs and runs deterministic drivers. Every number it reports comes from their output tables.
 
@@ -114,7 +114,8 @@ Reopen your PDFPlot project in Claude Code or Codex. Its existing plotting workf
 | Path | Content |
 | --- | --- |
 | `cteq-active` | The launcher |
-| `.claude-plugin/plugin.json` | The plugin manifest (name `cteq-active`) |
+| `.claude-plugin/plugin.json` | The Claude Code plugin manifest (name `cteq-active`) |
+| `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` | The Codex plugin manifest and local marketplace (`cteq-active --codex` needs neither) |
 | `bin/` | The `active-*` commands |
 | `src/` | Python drivers and calculations, grouped by topic in `src/epump/`, `src/plot/`, `src/core/` and `src/assets/` (see [`src/README.md`](src/README.md)) |
 | `.claude/skills/` | Skills |

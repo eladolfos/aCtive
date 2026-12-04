@@ -1,0 +1,14 @@
+{
+  "name": "cteq-active",
+  "version": "1.2.0",
+  "description": "aCtive (Agent for Common Tasks, Inference & Visual Evaluation): LHAPDF plots, ePump updates on MSU HPCC, L2 sensitivity from .dta files, with a local per-project memory.",
+  "author": { "name": "Elser Lopez" },
+  "homepage": "https://github.com/eladolfos/aCtive",
+  "keywords": ["pdf", "cteq", "epump", "lhapdf", "hpcc"],
+  "skills": "./.claude/skills/",
+  "interface": {
+    "displayName": "aCtive",
+    "shortDescription": "CTEQ PDF analyses: plots, ePump, L2 sensitivity",
+    "developerName": "Elser Lopez"
+  }
+}
