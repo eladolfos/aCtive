@@ -4,6 +4,8 @@ All notable changes to aCtive. Versions follow [semantic versioning](https://sem
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-03
+
 ### Added
 - Figures in several formats (`formats`: png, pdf, svg, …) and interactive plotly `.html` figures (`interactive`), for `plot-pdfs`, the L2 figures (`FORMATS`, `INTERACTIVE`) and `epump-analysis`. They are made by the shared `src/plot/figstyle.py`. `plotly` is added to `environment.yml`.
 - Scientific figure style: ticks on all four borders, pointing in, with minor ticks, and powers of ten on log axes.
