@@ -1,1 +1,81 @@
-@AGENTS.md
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+This folder is the **development** home of aCtive, the Agent for Common Tasks, Inference & Visual Evaluation. aCtive is a Claude Code/Codex agent for CTEQ PDF work: LHAPDF and `.pds` plots, ePump updates on MSU HPCC, L2 sensitivity, and a per-project memory.
+
+There are two audiences, kept apart:
+
+- **`AGENTS.md`** holds the rules aCtive follows when it serves a user in *their* project. The welcome hook passes it to Claude, because a plugin cannot load `CLAUDE.md`.
+- **This file** is for working *on* aCtive. When a session opens here, the welcome hook detects the agent folder and reports development mode. Do not run the user start-up steps from `AGENTS.md`: asking for HPCC, creating `.active/` projects and so on. Never create an `.active/` project inside this folder.
+
+The user usually writes in Spanish; answer in Spanish. Code, comments, docs, commit messages and the CHANGELOG are in English.
+
+## Layout
+
+The full table is in `README.md` ("Agent layout") and `src/README.md`.
+
+- `cteq-active` is the launcher. It starts `claude --plugin-dir <this folder>` in the user's project folder; `--codex` does the same for Codex, `update` updates aCtive, and `--install` links the launcher into `~/.local/bin`.
+- `.claude-plugin/plugin.json` is the Claude Code plugin manifest; `hooks/hooks.json` and `.claude/hooks/welcome.py` hold the welcome hook. `.codex-plugin/` and `.agents/plugins/` are the Codex manifests.
+- `.claude/skills/<skill>/SKILL.md` are the skills. For users they appear as `/cteq-active:<skill>`.
+- `bin/active-*` are the commands, one per user-facing tool (`_common.sh` finds the agent folder and the `cteq-active` Python).
+- `src/` is grouped by topic:
+  - `epump/`: drivers built on ePump (`run_epump_C.py`, `hpcc_epump.py`, `run_l2.py`, and `l2_dta.py`, the Python port of ePump's `.dta`/`.pds` readers).
+  - `plot/`: `pdfplot.py`, plus `figstyle.py` with the shared figure style, formats and plotly output.
+  - `core/`: `memory.py`.
+  - `assets/`: logos.
+- `tools/` holds `check_env.py` (conda env), `update.py` (self-update), `release.py` (releases) and `make_logo.py`.
+- `docs/l2_sensitivity.md` documents the L2 methods.
+
+## Commands
+
+```sh
+python3 -m unittest discover -s tests                         # quick; tests needing lhapdf/matplotlib/plotly skip
+P=$(python3 tools/check_env.py --prefix)
+L2_SET_DIR=~/Documents/CT18up $P/bin/python -m unittest discover -s tests   # full suite (cteq-active env)
+$P/bin/python -m unittest tests.test_memory                   # one test module
+claude plugin validate .                                      # plugin manifest/skills (ICON/LICENSE warnings are expected)
+python3 tools/release.py X.Y.Z --co-author "Claude ... <noreply@anthropic.com>"   # runs tests, bumps VERSION + both manifests, commits, tags
+git push origin main && git push origin vX.Y.Z                # gh is authenticated; push the tag too
+python3 tools/make_logo.py && python3 tools/make_logo.py --mono   # after changing src/assets/logo.png
+```
+
+To try the launcher, use a temporary project folder outside this one, and put a fake `claude` or `codex` script first on `PATH` that prints its arguments and environment. A real interactive session cannot be started from here, because the folder trust dialog cannot be answered for the user. `codex debug prompt-input` shows what Codex would receive without calling a model.
+
+## Conventions
+
+- **The agent never computes science by hand.** Drivers are deterministic: same inputs give byte-identical tables, written with `%.10e`, in a fixed order, with no timestamps in results. Report numbers from their output tables.
+- **Python.** Core tools use only the standard library: memory, launcher helpers, `check_env`, `update`, HPCC and the L2 Python engine. Plotting needs the conda env `cteq-active` (`environment.yml`: lhapdf, numpy, matplotlib, plotly, pillow).
+- **New drivers.**
+  - Put the driver in the `src/` folder of what it is built on and add a `bin/active-*` wrapper.
+  - Write outputs in the user's project folder, never in the agent folder.
+  - Record runs through `core/memory.py`, directly or with `active-memory exec`. Outside a project nothing is recorded, and a failure to record must never change a result.
+- **Imports.** No packages or relative imports: a driver adds sibling `src/` folders to `sys.path` from its own location. `run_l2.py` and `l2_dta.py` are uploaded alone to HPCC; there, `figstyle` and `memory` are imported only lazily or optionally.
+- **Shared file.** `src/epump/run_epump_C.py` must stay byte-identical to `~/Documents/ePump2.0/run/run_epump_C.py` and to the copy in `/mnt/research/CT25NLO/software/ePump_v2.0/` on HPCC. Copy it to both after any change.
+- **Figures.** Every figure goes through `src/plot/figstyle.py`: ticks on all four borders pointing in, minor ticks, powers of ten on log axes, `formats` (png/pdf/svg/…) and `interactive` (self-contained plotly `.html`).
+- **ePump numbering.** Flavor codes follow ePump: 0 is the gluon, 1 d, 2 u, and 21 is Rs, not the gluon. Hessian members are ordered central, 1+, 1-, 2+, 2-, …. Hessian bands use LHAPDF's asymmetric formula; a `.pds` set needs `error_cl`, 90 by default (CTEQ).
+
+## Testing safety
+
+- Tests and experiments must set `ACTIVE_HOME` to a temporary folder and, for memory, `ACTIVE_MEMORY_DIR`. Never write to the user's `~/.active`: this happened once.
+- Never run `conda` against the real `cteq-active` environment from a test. `update.py` changes it only with `--update-env` or a yes at the terminal. Installing a new dependency there is done on purpose, with the user informed.
+- Test `update.py` against a local bare "upstream" clone, never against GitHub tags.
+
+## Versions and releases
+
+- **Policy**, written in `README.md` and the `CHANGELOG.md` header:
+  - MAJOR: a change that breaks inputs or skill names.
+  - MINOR: a new scientific capability (skill, analysis, driver).
+  - PATCH: improvements to existing capabilities (formats, interactivity, style, more input formats, CLI compatibility) and fixes.
+- Put changes under `## [Unreleased]` in `CHANGELOG.md`.
+- Commit, release and push **only when the user asks**. Release with `tools/release.py`.
+- Never move a tag that is already published. Users get releases through `cteq-active update`, which reads the tags on GitHub (`eladolfos/aCtive`).
+
+## Outside this repository
+
+- **ePump 2.0** lives in `~/Documents/ePump2.0`. It is **not a git repo**.
+  - `container/build_sif.sh` (with `IMAGE_VERSION`) builds the linux/amd64 image from Dragonwell's prebuilt ROOT and LHAPDF.
+  - `util/RunAnalysis.C` and `util/L2FromDta.C` are the C++ drivers aCtive calls.
+  - The images are on HPCC in `/mnt/research/CT25NLO/software/ePump_v2.0/src/`, revisions 2.0 and 2.0.1. Apptainer works only on dev nodes such as `dev-amd20`. `/mnt/research` is a symlink, so searches need `find -H`.
+- **DragonWell** (`p2lFullSet`, `PDFChi2Scan`) is deliberately **not** integrated.
+- **A local-model (Ollama) mode** was built and removed (2026-12-04). Ask before reintroducing either.

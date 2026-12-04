@@ -128,6 +128,12 @@ context = ("This is aCtive v%s. Agent folder (code, never data): %s. Project fol
            "that path). In your first message, greet the user and: %s.\n\n%s"
            % (version, AGENT, WORK, AGENT, "; ".join("(%d) %s" % (i + 1, s) for i, s in enumerate(steps)),
               read("AGENTS.md")))
+if in_agent and not CODEX:
+    # Development session in the agent folder itself: CLAUDE.md applies, not the user start-up steps.
+    context = ("This session is in the aCtive agent folder (%s): DEVELOPMENT mode, aCtive v%s. Follow CLAUDE.md "
+               "(layout, commands, conventions, testing safety, release rules). Do NOT run the user start-up steps "
+               "of AGENTS.md (HPCC connection, user name, creating .active/ projects): AGENTS.md describes how aCtive "
+               "behaves for its users and is the text being developed here." % (AGENT, version))
 
 if CODEX:
     lines = ["", "aCtive skills. Read the SKILL.md file and follow it when a request matches its description "

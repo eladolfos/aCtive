@@ -22,16 +22,30 @@ class VersionTests(unittest.TestCase):
         self.assertIn("## [Unreleased]", log)
         self.assertRegex(log, r"\n## \[%s\]" % re.escape(self.version()))
 
-    def test_welcome_hook(self):
-        env = dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT))
+    def hook(self, workdir):
+        import tempfile
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=str(workdir), ACTIVE_HOME=tempfile.mkdtemp())
         out = subprocess.run([sys.executable, str(ROOT / ".claude/hooks/welcome.py")], env=env,
                              stdout=subprocess.PIPE, check=True, universal_newlines=True).stdout
-        msg = json.loads(out)
+        return out, json.loads(out)
+
+    def test_welcome_hook(self):
+        import tempfile
+        out, msg = self.hook(tempfile.mkdtemp())                       # a user's project folder
         self.assertIn("aCtive v" + self.version(), msg["systemMessage"])
         self.assertIn("\u2588", msg["systemMessage"])                  # block logo
         self.assertNotIn("\x1b", out)                 # plain text: the logo is printed by cteq-active
         self.assertLess(len(out), 9000)                # hook output is size-limited
-        self.assertIn("/mnt/research/CT25NLO", msg["hookSpecificOutput"]["additionalContext"])
+        ctx = msg["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("/mnt/research/CT25NLO", ctx)
+        self.assertIn("Agent Instructions", ctx)       # AGENTS.md rules for the user session
+
+    def test_welcome_hook_development(self):
+        out, msg = self.hook(ROOT)                                      # the agent folder itself
+        ctx = msg["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("DEVELOPMENT mode", ctx)
+        self.assertIn("CLAUDE.md", ctx)
+        self.assertNotIn("Agent Instructions", ctx)
 
     def test_logo_exists(self):
         """tools/make_logo.py makes src/assets/logo.ans (colored) and src/assets/logo_welcome.txt (--mono) from src/assets/logo.png."""
