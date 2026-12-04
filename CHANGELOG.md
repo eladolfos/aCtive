@@ -1,8 +1,13 @@
 # Changelog
 
-All notable changes to aCtive. Versions follow [semantic versioning](https://semver.org): MAJOR for changes that break existing inputs (`.in`/JSON formats, skill names), MINOR for new features, PATCH for fixes. Each release is a git tag `vX.Y.Z`; make one with `python3 tools/release.py X.Y.Z`.
+All notable changes to aCtive. Versions follow [semantic versioning](https://semver.org) with this project's reading of it. MAJOR is for changes that break existing inputs (`.in`/JSON formats, skill names). MINOR is for new scientific capabilities (a new skill, analysis or driver). PATCH is for improvements to existing capabilities (output formats, interactive plots, plot style, more input formats, compatibility) and for fixes. Each release is a git tag `vX.Y.Z`; make one with `python3 tools/release.py X.Y.Z`.
 
 ## [Unreleased]
+
+### Added
+- Figures in several formats (`formats`: png, pdf, svg, …) and interactive plotly `.html` figures (`interactive`), for `plot-pdfs`, the L2 figures (`FORMATS`, `INTERACTIVE`) and `epump-analysis`. They are made by the shared `src/plot/figstyle.py`. `plotly` is added to `environment.yml`.
+- Scientific figure style: ticks on all four borders, pointing in, with minor ticks, and powers of ten on log axes.
+- `plot-pdfs` plots sets that are still CTEQ `.pds` tables (fit output, no LHAPDF `.info`), given as `{"pds": folder, "prefix": ..., "error_cl": 90}`. They are read with ePump's interpolation (`src/epump/l2_dta.py`) and can be compared with LHAPDF sets, ratios included. Their bands use LHAPDF's asymmetric Hessian formula, which agrees with `uncertainty()` of LHAPDF to 10⁻¹¹ on CT18NNLO. The confidence level of the eigenvectors is given by `error_cl`, default 90 (CTEQ).
 
 ## [1.3.0] - 2026-12-03
 

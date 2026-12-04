@@ -34,6 +34,9 @@ def run(config_path):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'plot'))
+    import figstyle  # shared style and output of aCtive's figures
     output = config_path.parent / cfg['output']
     output.parent.mkdir(parents=True, exist_ok=True)
     fig, ax = plt.subplots()
@@ -45,10 +48,26 @@ def run(config_path):
     ax.set_title(cfg.get('title', ''))
     if kind == 'correlation':
         ax.set_ylim(-1.05, 1.05)
+    figstyle.science_axes(ax)
     fig.tight_layout()
-    fig.savefig(output)
+    files = figstyle.save_figure(fig, str(output), cfg.get('formats'))
     plt.close(fig)
-    print(f'Saved {output}')
+    if cfg.get('interactive'):
+        if not figstyle.plotly_available():
+            raise ImportError('interactive: true needs plotly (conda environment cteq-active)')
+        import plotly.graph_objects as go
+        label = 'Correlation cosine' if kind == 'correlation' else 'L2 sensitivity'
+        pf = go.Figure(go.Scatter(x=[x for x, _ in points], y=[v if v is not None else None for _, v in points],
+                                  mode='lines', name=label,
+                                  hovertemplate='x = %{x:.4g}<br>' + label + ' = %{y:.4g}<extra></extra>'))
+        pf.add_hline(y=0, line_color='black', line_width=0.7)
+        pf.update_xaxes(type='log', title_text='x')
+        pf.update_yaxes(title_text=label, range=[-1.05, 1.05] if kind == 'correlation' else None)
+        figstyle.plotly_science_layout(pf)
+        pf.update_layout(title=cfg.get('title', ''), width=800, height=500, hovermode='closest')
+        files.append(figstyle.save_html(pf, figstyle.html_path(str(output))))
+    for f in files:
+        print(f'Saved {f}')
 
 
 def main():

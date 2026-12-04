@@ -29,9 +29,9 @@ if os.path.isfile(os.path.join(CORE, "memory.py")):
 import l2_dta  # noqa: E402
 
 KEYS = {"SET_DIR", "PREFIX", "FLAVORS", "Q", "X", "X_GRID", "DATASETS", "ENGINE", "SIF",
-        "OUTPUT_DIR", "PLOT", "TOP"}
+        "OUTPUT_DIR", "PLOT", "TOP", "FORMATS", "INTERACTIVE"}
 DEFAULTS = {"FLAVORS": "0", "X_GRID": "log 1e-5 0.9 60", "DATASETS": "all", "ENGINE": "python",
-            "PLOT": "N", "TOP": "8"}
+            "PLOT": "N", "TOP": "8", "FORMATS": "png", "INTERACTIVE": "N"}
 
 
 class InputError(Exception):
@@ -206,13 +206,17 @@ def summarize(out, top):
     return rows
 
 
-def plot(out, top):
+def plot(out, top, formats="png", interactive=False):
+    """L2 vs x for the `top` data sets of each flavor and Q: static figures in `formats`
+    (png, pdf, ...) and, with interactive, a plotly .html (needs aCtive's src/plot/figstyle.py)."""
     try:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
+        sys.path.insert(0, os.path.join(os.path.dirname(HERE), "plot"))
+        import figstyle
     except ImportError:
-        print("PLOT = Y needs matplotlib (conda environment cteq-active): no figures made")
+        print("PLOT = Y needs matplotlib (conda environment cteq-active) and aCtive's src/plot: no figures made")
         return []
     data = {}
     for r in read_tsv(os.path.join(out, "dta_l2.tsv")):
@@ -231,11 +235,28 @@ def plot(out, top):
         ax.set_ylabel("L2 sensitivity")
         ax.set_title("L2 sensitivity, %s, Q = %g GeV (top %d data sets)" % (name, q, len(ranked)))
         ax.legend(fontsize=8, ncol=2)
+        figstyle.science_axes(ax)
         fig.tight_layout()
-        path = os.path.join(out, "l2_%s_Q%g.png" % (name, q))
-        fig.savefig(path, dpi=150)
+        base = os.path.join(out, "l2_%s_Q%g.png" % (name, q))
+        files += figstyle.save_figure(fig, base, formats)
         plt.close(fig)
-        files.append(path)
+        if interactive:
+            if not figstyle.plotly_available():
+                print("INTERACTIVE = Y needs plotly (conda environment cteq-active): no .html made")
+            else:
+                import plotly.graph_objects as go
+                pf = go.Figure()
+                for d in ranked:
+                    pts = sorted(sets[d])
+                    pf.add_trace(go.Scatter(x=[x for x, _ in pts], y=[v for _, v in pts], mode="lines", name="E%d" % d,
+                                            hovertemplate="E%d<br>x = %%{x:.4g}<br>L2 = %%{y:.4g}<extra></extra>" % d))
+                pf.add_hline(y=0, line_color="gray", line_width=0.8)
+                pf.update_xaxes(type="log", title_text="x")
+                pf.update_yaxes(title_text="L2 sensitivity")
+                figstyle.plotly_science_layout(pf)
+                pf.update_layout(title="L2 sensitivity, %s, Q = %g GeV (top %d data sets)" % (name, q, len(ranked)),
+                                 width=900, height=560, hovermode="closest")
+                files.append(figstyle.save_html(pf, figstyle.html_path(base)))
     return files
 
 
@@ -314,7 +335,7 @@ def main(argv):
         record_in_memory(p, prefix, members, engine, image, out, "failed", started, round(time.time() - t0, 3), [])
         return 1
     rows = summarize(out, int(p["TOP"]))
-    figs = plot(out, int(p["TOP"])) if p["PLOT"].upper() == "Y" else []
+    figs = plot(out, int(p["TOP"]), p["FORMATS"], p["INTERACTIVE"].upper() == "Y") if p["PLOT"].upper() == "Y" else []
     manifest = {"analysis_in": {"path": p["IN_FILE"], "sha256": sha256(p["IN_FILE"])}, "set_dir": p["SET_DIR_ABS"],
                 "prefix": prefix, "members": len(members), "engine": engine, "image": image,
                 "central_total_chi2": totals[0], "warnings": warnings}

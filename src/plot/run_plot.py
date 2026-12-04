@@ -9,8 +9,9 @@ from pdfplot import plot
 # 1. Read the JSON file named on the command line (python src/plot/run_plot.py plot.json) into a dictionary.
 config = json.load(open(sys.argv[1]))
 # 2. `**` hands every key of the dictionary to plot() as an argument: "Q": 2 becomes Q=2.
-x, curves = plot(**config)
-print("Saved", config.get("output", "plots/pdf_comparison.png"))
+x, curves, files = plot(**config)
+for f in files:
+    print("Saved", f)
 
 first = next(iter(config["sets"]))  # the first set is the reference of the ratios
 for flavor in curves[first]:

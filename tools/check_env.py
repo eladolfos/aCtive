@@ -21,7 +21,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 YML = os.path.join(ROOT, "environment.yml")
 # import name of each package; optional ones are only needed by maintenance tools
-IMPORTS = {"lhapdf": "lhapdf", "numpy": "numpy", "matplotlib": "matplotlib", "pillow": "PIL"}
+IMPORTS = {"lhapdf": "lhapdf", "numpy": "numpy", "matplotlib": "matplotlib", "plotly": "plotly", "pillow": "PIL"}
 OPTIONAL = {"pillow"}
 
 

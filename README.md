@@ -164,9 +164,9 @@ Records are private. `active-memory share <id>` marks one as shareable, and `act
 
 `VERSION` holds the current version, `MAJOR.MINOR.PATCH`. `CHANGELOG.md` lists the changes in each release, and git tags `vX.Y.Z` mark the releases.
 
-- Increase MAJOR for changes that break existing inputs (`.in` or JSON formats, skill names).
-- Increase MINOR for new features.
-- Increase PATCH for fixes.
+- Increase **MAJOR** for changes that break existing inputs: `.in` or JSON formats, skill names.
+- Increase **MINOR** for new scientific capabilities, such as a new skill, a new kind of analysis or a new driver.
+- Increase **PATCH** for improvements to existing capabilities and for fixes. This includes output formats, interactive plots, plot style, reading more input formats in an existing skill, compatibility with another CLI, and documentation.
 
 The welcome message reads the version from `VERSION`, so it is written in only one place. To make a release:
 
@@ -248,6 +248,26 @@ The outputs in `OUTPUT_DIR` are:
 - `manifest.json`, with checksums of every input and of the image.
 
 The same `.in` file and inputs always give byte-identical tables. The example uses ePump's ggHiggsXsec pseudo-measurement, which is not a physics result.
+
+## Plot a PDF set that is still `.pds` (fit output)
+
+Sets do not need to be converted to LHAPDF before they are plotted. In the `plot-pdfs` configuration, a set given as `{"pds": folder, "prefix": "CT18ev"}` is read from its CTEQ `.pds` tables (`PREFIX.00.pds`, `PREFIX.01.pds`, …) with ePump's interpolation, ported to Python in `src/epump/l2_dta.py`. It can be compared with LHAPDF sets in the same figure, ratios included:
+
+```json
+{"sets": {"CT18NNLO": "pdfsets",
+          "CT18up": {"pds": "/path/to/CT18up", "prefix": "CT18ev", "error_cl": 90}},
+ "Q": 100, "cl": 90, "output": "plots/ct18up_vs_ct18nnlo.png"}
+```
+
+The uncertainty bands use LHAPDF's asymmetric Hessian formula. Compared with `uncertainty()` of LHAPDF on CT18NNLO, they agree to 10⁻¹¹. A `.pds` file does not record the confidence level of its eigenvectors, so `error_cl` gives it; the default, 90, is the CTEQ convention. Converting a finished set to LHAPDF format is a separate step, for example with DragonWell's `p2lFullSet`.
+
+## Figures: formats, interactive plots and style
+
+Every plotting tool shares the same options and style through `src/plot/figstyle.py`. The tools are `plot-pdfs`, the L2 figures and `epump-analysis`.
+
+- **Formats.** In JSON, use `"formats": ["png", "pdf"]`; in `.in` files, `FORMATS = png pdf`. The choices are `png`, `pdf`, `svg`, `eps` and `jpg`. PDF and SVG are vector formats for papers.
+- **Interactive.** `"interactive": true` (or `INTERACTIVE = Y`) also writes a plotly `.html` with zoom, pan and values on hover. The file includes the plotly library, about 5 MB, so it opens in any browser without internet, also on HPCC.
+- **Scientific style.** Ticks on all four borders, pointing in, with minor ticks. Log axes use powers of ten, in both the static and the interactive figures.
 
 ## L2 sensitivity from `.dta` files
 

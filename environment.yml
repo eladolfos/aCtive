@@ -11,4 +11,5 @@ dependencies:
   - lhapdf        # PDF sets (plot-pdfs)
   - numpy         # plots and analysis
   - matplotlib    # plots
+  - plotly        # interactive plots (interactive: true -> .html)
   - pillow        # tools/make_logo.py (regenerating the logo)

@@ -314,7 +314,7 @@ def cmd_run_l2(a, cfg):
     print("\nResults copied to %s" % out)
     rows = run_l2.summarize_rows(out)
     if p["PLOT"].upper() == "Y":
-        for fig in run_l2.plot(out, int(p["TOP"])):
+        for fig in run_l2.plot(out, int(p["TOP"]), p["FORMATS"], p["INTERACTIVE"].upper() == "Y"):
             print("  figure: %s" % fig)
     run_l2.record_in_memory(p, prefix, members, "container", cfg["sif"], out, "ok", started,
                             round(time.time() - t0, 3), rows, env=env)

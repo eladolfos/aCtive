@@ -1,5 +1,12 @@
-"""Compare PDF sets with LHAPDF: load_pdfs, evaluate and plot, plus two small functions that draw one curve."""
+"""Compare PDF sets with LHAPDF: load_pdfs, evaluate and plot, plus two small functions that draw one curve.
+
+Sets that are still CTEQ .pds tables (fit output, no LHAPDF .info yet) are read directly with
+ePump's interpolation (src/epump/l2_dta.py, a port of ePump's pdsReader) and get the same
+Hessian bands as LHAPDF sets."""
+import math
 import os
+import re
+import sys
 from statistics import NormalDist
 
 import lhapdf
@@ -10,6 +17,61 @@ matplotlib.use("Agg")  # draw to files; works on machines without a display
 import matplotlib.pyplot as plt  # noqa: E402
 
 lhapdf.setVerbosity(0)  # silence the LHAPDF banner
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "epump"))
+from l2_dta import PdsPDF  # noqa: E402  ePump's .pds reader and interpolation, in Python
+import figstyle  # noqa: E402  shared figure style and output (same folder)
+
+
+class PdsMember:
+    """One member of a .pds set, with the LHAPDF call used here: xfxQ(pid, x, Q) = x f(x, Q)."""
+    def __init__(self, path):
+        self.path = path
+        self.pdf = PdsPDF(path)
+
+    def xfxQ(self, pid, x, Q):
+        return self.pdf.xfxq(0 if pid in (0, 21) else pid, x, Q)     # 21 (LHAPDF gluon) -> 0
+
+
+class PdsSet(list):
+    """The members of a .pds set (central first, then + / - pairs) and the confidence level of
+    its eigenvectors, which a .pds file does not record (CTEQ sets: 90 %)."""
+    def __init__(self, members, error_cl, folder, prefix):
+        super().__init__(members)
+        self.error_cl, self.folder, self.prefix = error_cl, folder, prefix
+
+
+def load_pds(spec, name):
+    """Load a .pds set: spec = {"pds": folder, "prefix": "CT18ev" (optional), "error_cl": 90 (optional)}.
+    Members are PREFIX.00.pds, PREFIX.01.pds, ... (contiguous); a single member gives no band."""
+    folder = os.path.abspath(os.path.expanduser(os.path.expandvars(spec["pds"])))
+    if not os.path.isdir(folder):
+        raise FileNotFoundError(f"PDF set '{name}': .pds folder {folder} not found")
+    prefixes = sorted({m.group(1) for m in (re.match(r"^(.*)\.(\d\d+)\.pds$", f) for f in os.listdir(folder)) if m})
+    prefix = spec.get("prefix")
+    if not prefix:
+        if len(prefixes) != 1:
+            raise ValueError(f"PDF set '{name}': {folder} has .pds prefixes {prefixes or 'none'}; give \"prefix\"")
+        prefix = prefixes[0]
+    paths, i = [], 0
+    while os.path.isfile(os.path.join(folder, "%s.%02d.pds" % (prefix, i))):
+        paths.append(os.path.join(folder, "%s.%02d.pds" % (prefix, i)))
+        i += 1
+    if not paths or (len(paths) > 1 and len(paths) % 2 == 0):
+        raise ValueError(f"PDF set '{name}': found {len(paths)} members {prefix}.00..; a Hessian set has 2N+1")
+    return PdsSet([PdsMember(p) for p in paths], float(spec.get("error_cl", 90.0)), folder, prefix)
+
+
+def hessian_uncertainty(values, cl, set_cl):
+    """LHAPDF's asymmetric Hessian uncertainty (PDFSet::uncertainty, ErrorType hessian) for one
+    point: values = [central, 1+, 1-, 2+, 2-, ...] at the set's confidence level set_cl, rescaled
+    to cl with the ratio of Gaussian quantiles. Returns (errplus, errminus)."""
+    c, plus2, minus2 = values[0], 0.0, 0.0
+    for i in range((len(values) - 1) // 2):
+        a, b = values[2 * i + 1] - c, values[2 * i + 2] - c
+        plus2 += max(a, b, 0.0) ** 2
+        minus2 += max(-a, -b, 0.0) ** 2
+    scale = n_sigma(cl) / n_sigma(set_cl) if abs(as_cl(cl) - as_cl(set_cl)) > 1e-9 else 1.0
+    return scale * math.sqrt(plus2), scale * math.sqrt(minus2)
 
 def load_pdfs(name, path="."):
     """Load every member of the PDF set `name`.
@@ -66,6 +128,15 @@ def evaluate(pdfs, flavor, x, Q, cl=68.0, members=None):
         for pdf in pdfs
     ])
 
+    if isinstance(pdfs, PdsSet):  # a .pds set: Hessian, with the confidence level given for it
+        if members is not None:
+            raise ValueError("`members` only works for Monte Carlo (replica) sets")
+        if len(values) == 1:
+            return values[0], values[0], values[0]
+        errs = [hessian_uncertainty(values[:, i], cl, pdfs.error_cl) for i in range(len(x))]
+        central = values[0]
+        return central, central - np.array([e[1] for e in errs]), central + np.array([e[0] for e in errs])
+
     pdf_set = pdfs[0].set()
     error_type = pdf_set.errorType.split("+")[0]  # "replicas+as" -> "replicas"
     if members is not None and error_type != "replicas":
@@ -112,19 +183,76 @@ def draw_ratio(ax, x, curve, reference, color, label=None, bands=True):
     if bands:
         ax.fill_between(x, lower / ref, upper / ref, color=color, alpha=0.25, lw=0)
 
+def rgba(hex_color, alpha):
+    h = hex_color.lstrip("#")
+    return "rgba(%d,%d,%d,%g)" % (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), alpha)
+
+
+def plot_interactive(x, curves, sets, flavors, Q, cl, xlog, ylog, ylim, show, ratio_ylim, bands, labels,
+                     title, path):
+    """The same comparison as an interactive plotly figure (zoom, pan, values on hover)."""
+    from plotly.subplots import make_subplots
+    import plotly.graph_objects as go
+    two = show == "both"
+    n = len(flavors)
+    fig = make_subplots(rows=2 if two else 1, cols=n, shared_xaxes=True, column_titles=list(flavors),
+                        row_heights=[0.72, 0.28] if two else None, vertical_spacing=0.04, horizontal_spacing=0.06)
+    reference = next(iter(sets))
+    for col, flavor in enumerate(flavors, start=1):
+        for color, name in zip(COLORS, sets):
+            central, lower, upper = curves[name][flavor]
+            label = labels.get(name, name)
+            panels = []
+            if show in ("both", "pdf"):
+                panels.append((1, central, lower, upper, "x %s" % flavor))
+            if show in ("both", "ratio"):
+                ref = np.where(np.abs(curves[reference][flavor][0]) > 1e-30, curves[reference][flavor][0], np.nan)
+                panels.append((2 if two else 1, central / ref, lower / ref, upper / ref, "ratio"))
+            for row, c, lo, hi, what in panels:
+                if bands:
+                    fig.add_trace(go.Scatter(x=x, y=hi, mode="lines", line=dict(width=0), showlegend=False,
+                                             legendgroup=name, hoverinfo="skip"), row=row, col=col)
+                    fig.add_trace(go.Scatter(x=x, y=lo, mode="lines", line=dict(width=0), fill="tonexty",
+                                             fillcolor=rgba(color, 0.25), showlegend=False, legendgroup=name,
+                                             hoverinfo="skip"), row=row, col=col)
+                fig.add_trace(go.Scatter(x=x, y=c, mode="lines", line=dict(color=color, width=2), name=label,
+                                         legendgroup=name, showlegend=(col == 1 and row == 1),
+                                         hovertemplate="%s<br>x = %%{x:.4g}<br>%s = %%{y:.5g}<extra></extra>"
+                                         % (label, what)), row=row, col=col)
+        for row in range(1, (2 if two else 1) + 1):
+            fig.update_xaxes(type="log" if xlog else "linear", row=row, col=col)
+        fig.update_xaxes(title_text="x", row=2 if two else 1, col=col)
+        if show in ("both", "pdf"):
+            fig.update_yaxes(title_text="x %s(x, Q)" % flavor if col == 1 else None, type="log" if ylog else "linear",
+                             range=list(ylim) if ylim else None, row=1, col=col)
+        if show in ("both", "ratio"):
+            r = 2 if two else 1
+            fig.update_yaxes(title_text="ratio to %s" % labels.get(reference, reference) if col == 1 else None,
+                             range=list(ratio_ylim) if ratio_ylim else None, row=r, col=col)
+    figstyle.plotly_science_layout(fig)
+    fig.update_layout(title=(title or "Q = %g GeV" % Q) + ("  (bands: %g%% CL)" % cl if bands else ""),
+                      width=380 * n + 120, height=640 if two else 460)
+    return figstyle.save_html(fig, path)
+
+
 def plot(sets, flavors=("g", "u", "d", "ubar"), Q=100.0, xmin=1e-4, xmax=0.9, npoints=200,
          cl=68.0, xlog=True, ylog=False, ylim=None, show="both", ratio_ylim=(0.8, 1.2),
-         bands=True, members=None, labels=None, title=None, output="plots/pdf_comparison.png"):
-    """Compare PDF sets, save the figure to `output`, and return (x, curves).
+         bands=True, members=None, labels=None, title=None, output="plots/pdf_comparison.png",
+         formats=None, interactive=False):
+    """Compare PDF sets, save the figure(s), and return (x, curves, files).
 
     sets     {set name: folder that contains it}, e.g. {"CT18NNLO": "pdfsets", "CT25NNLO": "pdfsets"}.
-             The first set is the reference of the ratio.
+             A set still in CTEQ .pds form (no .info) is {"pds": folder, "prefix": "CT18ev",
+             "error_cl": 90}: members PREFIX.00.pds, .01, ...; error_cl is the confidence level of
+             its eigenvectors (CTEQ: 90). The first set is the reference of the ratio.
     show     "both": the PDFs with their ratio to the first set underneath (default)
              "ratio": only the ratio to the first set
              "pdf": only the PDFs
     members  {set name: [replica numbers]} to use only some replicas of a Monte Carlo set
     labels   {set name: legend text}
     curves   {set name: {flavour: (central, lower, upper)}}
+    formats  file formats to write, e.g. ["png", "pdf"] (default: the extension of `output`)
+    interactive  also write an interactive plotly .html next to `output` (zoom, values on hover)
     """
     if show not in ("both", "ratio", "pdf"):
         raise ValueError(f"show must be 'both', 'ratio' or 'pdf' (got {show!r}).")
@@ -138,7 +266,7 @@ def plot(sets, flavors=("g", "u", "d", "ubar"), Q=100.0, xmin=1e-4, xmax=0.9, np
     # 1. numbers: load every set and evaluate every flavour
     curves = {}
     for name, path in sets.items():
-        pdfs = load_pdfs(name, path)
+        pdfs = load_pds(path, name) if isinstance(path, dict) else load_pdfs(name, path)
         curves[name] = {f: evaluate(pdfs, f, x, Q, cl, members.get(name)) for f in flavors}
 
     # 2. figure. The argument `show` decides which kind of plot is made ("both", "pdf" or "ratio").
@@ -185,13 +313,18 @@ def plot(sets, flavors=("g", "u", "d", "ubar"), Q=100.0, xmin=1e-4, xmax=0.9, np
         ax_ratio.set_xscale("log" if xlog else "linear")
         for ax in axes[:, col]:
             ax.grid(alpha=0.2)
+            figstyle.science_axes(ax)
     axes[0, 0].legend(frameon=False)
 
     fig.suptitle(title or f"Q = {Q:g} GeV")
     fig.text(0.01, 0.01, f"Bands: {cl:g}% CL" if bands else "Central values only",
              fontsize=8, color="gray")
     fig.tight_layout(rect=(0, 0.03, 1, 1))
-    os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
-    fig.savefig(output, dpi=150)
+    files = figstyle.save_figure(fig, output, formats)
     plt.close(fig)
-    return x, curves
+    if interactive:
+        if not figstyle.plotly_available():
+            raise ImportError("interactive: true needs plotly (conda environment cteq-active)")
+        files.append(plot_interactive(x, curves, sets, flavors, Q, cl, xlog, ylog, ylim, show, ratio_ylim,
+                                      bands, labels, title, figstyle.html_path(output)))
+    return x, curves, files

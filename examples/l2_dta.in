@@ -22,4 +22,6 @@ ENGINE     = python
 
 OUTPUT_DIR = l2_results
 PLOT       = Y                      # figures of L2 vs x (needs matplotlib: conda env cteq-active)
+FORMATS    = png                    # figure formats, e.g. png pdf (pdf/svg: vector, for papers)
+INTERACTIVE = N                     # Y: also an interactive plotly .html (zoom, values on hover)
 TOP        = 8                      # data sets shown in the summary and the figures
