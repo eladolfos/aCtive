@@ -4,6 +4,8 @@ All notable changes to aCtive. Versions follow [semantic versioning](https://sem
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-03
+
 ### Added
 - Codex support: `cteq-active --codex` starts the Codex CLI in the project folder. It uses the same logo, conda and project steps as for Claude, and passes the agent's rules, start-up steps and skills, listed by `SKILL.md` path, as `developer_instructions` for that session only. Nothing is installed and `~/.codex/config.toml` is untouched. Codex plugin manifest (`.codex-plugin/plugin.json`) and local marketplace (`.agents/plugins/marketplace.json`) for an optional permanent install. Checked with `codex debug prompt-input`.
 - `release.py` also sets the version in the Codex manifest.
