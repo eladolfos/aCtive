@@ -1,0 +1,18 @@
+#!/bin/bash
+# List aCtive's example inputs, or copy one into the current folder to start from:
+#   active-examples                 list
+#   active-examples l2_dta.in       copy examples/l2_dta.in here (never overwrites)
+set -e
+source "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/_common.sh" 2>/dev/null || source "$(dirname "$0")/_common.sh"
+EX="$ACTIVE_ROOT/examples"
+if [ $# -eq 0 ]; then
+  echo "Examples in $EX (copy one with: active-examples <name> [dest]):"
+  (cd "$EX" && ls -1)
+  exit 0
+fi
+src="$EX/$1"; dest="${2:-.}"
+[ -e "$src" ] || { echo "no example named $1 in $EX" >&2; exit 1; }
+[ -d "$dest" ] && dest="$dest/$(basename "$1")"
+[ -e "$dest" ] && { echo "$dest already exists: not overwritten" >&2; exit 1; }
+cp -R "$src" "$dest"
+echo "copied $1 -> $dest  (edit its paths: relative paths are relative to the copied file)"

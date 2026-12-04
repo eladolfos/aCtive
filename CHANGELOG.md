@@ -4,6 +4,18 @@ All notable changes to aCtive. Versions follow [semantic versioning](https://sem
 
 ## [Unreleased]
 
+### Added
+- `cteq-active` launcher: starts aCtive in the current folder (the user's project) with `claude --plugin-dir <agent>`, so the agent's code stays in its own folder (e.g. `~/agents/aCtive`) and nothing is installed in Claude Code. It prints the logo, checks the conda environment, offers to make the folder an aCtive project, and sets the status line. `cteq-active --install` puts it on the PATH. It replaces `./active`.
+- Plugin layout (`.claude-plugin/plugin.json`, `hooks/hooks.json`, icon): skills appear as `/cteq-active:<skill>`. Because a plugin cannot load `CLAUDE.md`, the welcome hook gives Claude the rules in `AGENTS.md`. Passes `claude plugin validate`.
+- `bin/` commands for every tool (`active-memory`, `active-epump`, `active-hpcc`, `active-l2`, `active-epump-plot`, `active-plot`, `active-check-env`, `active-examples`). They work from any folder and pick the `cteq-active` Python when a tool needs LHAPDF or Matplotlib.
+- `cteq-active update` (`tools/update.py`, also `active-update` and the `/cteq-active:update` skill) updates the agent to the latest release tag. It shows the CHANGELOG sections first. `--check` only reports, `vX.Y.Z` goes to a specific version or back, and `--main` follows development. It refuses with local changes, and touches the conda environment only with `--update-env` or a yes at the terminal. On start, `cteq-active` tells you when a newer release exists; it checks at most once a day with a 5 s timeout.
+- Per-project memory in `<project>/.active/memory`, with a stable project id in `.active/project.json`, plus a per-user registry of projects in `~/.active/projects.json`. New commands: `active-memory init-project`, `where`, `projects`, and `--all-projects` for `search`, `query`, `last` and `find-same`, which show only the projects with matches. Nothing is recorded outside a project. Projects are refused in the home and agent folders.
+
+### Changed
+- The user name moves to `~/.active/config.json`, and the HPCC settings to `~/.active/hpcc.json` (migrated from the agent folder). On HPCC, runs go to `~/ePump/runs/<project>-<id>/`.
+- `AGENTS.md` is rewritten for the project/agent split. It had a duplicated block from an earlier edit.
+- `.DS_Store` files are removed from git and ignored.
+
 ## [1.1.0] - 2026-12-03
 
 ### Added

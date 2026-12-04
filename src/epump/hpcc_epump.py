@@ -27,15 +27,21 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))       # src/epump
 SRC = os.path.dirname(HERE)
-PROJECT = os.path.dirname(SRC)
-CONFIG = os.path.join(PROJECT, ".epump_hpcc.json")
+AGENT_ROOT = os.path.dirname(SRC)
 sys.path[:0] = [HERE, os.path.join(SRC, "core")]
-import run_epump_C as drv  # noqa: E402
 import memory  # noqa: E402
+CONFIG = os.path.join(memory.active_home(), "hpcc.json")      # per user, shared by all projects
+_OLD_CONFIG = os.path.join(AGENT_ROOT, ".epump_hpcc.json")     # before aCtive ran per project
+if not os.path.isfile(CONFIG) and os.path.isfile(_OLD_CONFIG):
+    os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
+    with open(_OLD_CONFIG) as _f, open(CONFIG, "w") as _g:
+        _g.write(_f.read())
+import run_epump_C as drv  # noqa: E402
 import run_l2  # noqa: E402
 
 SSH_OPTS = ["-o", "ControlMaster=auto", "-o", "ControlPath=~/.ssh/cm-%r@%h:%p",
@@ -51,7 +57,8 @@ def die(msg):
 def ssh(cfg, command, check=True, capture=False, batch=True):
     cmd = ["ssh"] + SSH_OPTS + (["-o", "BatchMode=yes", "-o", "ConnectTimeout=20"] if batch else []) \
         + [cfg["host"], command]
-    r = subprocess.run(cmd, stdout=subprocess.PIPE if capture else None,
+    r = subprocess.run(cmd, stdin=subprocess.DEVNULL,           # never eat the caller's stdin
+                       stdout=subprocess.PIPE if capture else None,
                        stderr=subprocess.STDOUT if capture else None, universal_newlines=True)
     if check and r.returncode != 0:
         die("command on %s failed (exit %d): %s%s" % (cfg["host"], r.returncode, command,
@@ -66,7 +73,7 @@ def on_dev(cfg, command):
 
 def rsync(cfg, args):
     cmd = ["rsync", "-e", " ".join(["ssh"] + SSH_OPTS + ["-o", "BatchMode=yes"])] + args
-    r = subprocess.run(cmd)
+    r = subprocess.run(cmd, stdin=subprocess.DEVNULL)
     if r.returncode != 0:
         die("rsync failed: " + " ".join(args))
 
@@ -117,13 +124,14 @@ def cmd_connect(a):
         home = ssh(cfg, "echo $HOME", capture=True).stdout.strip()
         cfg["workdir"] = home + cfg["workdir"][1:]
     folder = shlex.quote(cfg["folder"])
-    r = ssh(cfg, "cd %s 2>/dev/null || exit 3; ls -1 src/*.sif *.sif */src/*.sif */*.sif 2>/dev/null | sort" % folder,
+    # images anywhere up to 4 levels below the folder, e.g. <folder>/software/ePump_v2.0/src/*.sif
+    r = ssh(cfg, "cd %s 2>/dev/null || exit 3; find -H \"$PWD\" -maxdepth 4 -name '*.sif' 2>/dev/null | sort" % folder,
             check=False, capture=True)
     if r.returncode == 3:
         die("folder %s does not exist on %s or is not readable" % (cfg["folder"], cfg["host"]))
     sifs = [s for s in r.stdout.split() if "epump" in s.lower()] or r.stdout.split()
     if not sifs:
-        die("no .sif image found in %s (looked in src/, the folder itself and its subfolders)" % cfg["folder"])
+        die("no .sif image found in %s or up to 4 levels below it" % cfg["folder"])
     sif = a.sif or newest_image(sifs)
     if len(sifs) > 1 and not a.sif:
         print("Images found: %s\nUsing the newest revision: %s  (choose another with --sif <name>)"
@@ -159,8 +167,12 @@ PATH_KEYS = ["OUTPUT_DIR", "EPUMP_IN", "ALPHAS_EPUMP_IN", "PDF_IN", "ALPHAS_PDF_
 
 
 def remote_layout(cfg, in_file):
+    """<workdir>/<project>-<id8>/<input name>: each aCtive project has its own folder on HPCC too."""
     name = os.path.splitext(os.path.basename(in_file))[0]
-    base = "%s/%s" % (cfg["workdir"].rstrip("/"), name)
+    root = memory.project_root(os.path.dirname(os.path.abspath(in_file)))
+    info = memory.project_info(root) if root else {}
+    proj = "%s-%s" % (re.sub(r"[^A-Za-z0-9_.-]", "_", info.get("name") or "project"), info["id"][:8]) if info.get("id") else "no-project"
+    base = "%s/%s/%s" % (cfg["workdir"].rstrip("/"), proj, name)
     return name, base, base + "/m"          # m/ mirrors the local absolute paths
 
 
@@ -277,7 +289,7 @@ def cmd_run_l2(a, cfg):
     ssh(cfg, "mkdir -p %s %s" % (shlex.quote(base), shlex.quote(os.path.dirname(remote_in))))
     rsync(cfg, ["-aLR"] + ["/." + f for f in files] + ["%s:%s/" % (cfg["host"], mirror)])
     rsync(cfg, ["-a", os.path.join(HERE, "run_l2.py"), os.path.join(HERE, "l2_dta.py"), "%s:%s/" % (cfg["host"], base)])
-    tmp = os.path.join(PROJECT, ".epump_hpcc_%s.in" % name)
+    tmp = os.path.join(tempfile.mkdtemp(prefix="active_hpcc_"), name + ".in")
     with open(tmp, "w") as f:
         f.write(l2_remote_in(p, cfg, mirror, set_dir, out))
     rsync(cfg, ["-a", tmp, "%s:%s" % (cfg["host"], remote_in)])
@@ -332,7 +344,7 @@ def cmd_run(a):
     # inputs, mirrored by absolute path (rsync -R keeps the path below '/./')
     rsync(cfg, ["-aLR"] + ["/." + f for f in files] + ["%s:%s/" % (cfg["host"], mirror)])
     rsync(cfg, ["-a", os.path.join(HERE, "run_epump_C.py"), "%s:%s/" % (cfg["host"], base)])
-    tmp = os.path.join(PROJECT, ".epump_hpcc_%s.in" % name)
+    tmp = os.path.join(tempfile.mkdtemp(prefix="active_hpcc_"), name + ".in")
     with open(tmp, "w") as f:
         f.write(remote_in_text(p, cfg, mirror))
     ssh(cfg, "mkdir -p %s" % shlex.quote(os.path.dirname(remote_in)))

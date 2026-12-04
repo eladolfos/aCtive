@@ -1,0 +1,6 @@
+#!/bin/bash
+# Correlation / L2 plot from supplied member values: active-epump-plot config.json
+set -e
+source "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/_common.sh" 2>/dev/null || source "$(dirname "$0")/_common.sh"
+active_env_python
+exec "$PY" "$ACTIVE_ROOT/src/epump/run_epump_plot.py" "$@"

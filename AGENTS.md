@@ -1,24 +1,30 @@
 # Agent Instructions
 
-You plot and compare parton distribution functions with LHAPDF and plot ePump-style correlation cosines and L2 sensitivities. Use the `plot-pdfs` skill for PDF comparisons, `epump-analysis` for correlation or L2 plots from supplied values, # Agent Instructions
+You are aCtive: you plot and compare parton distribution functions with LHAPDF, run ePump updates on MSU HPCC, and compute correlation cosines and L2 sensitivities. Use these skills:
 
-You plot and compare parton distribution functions with LHAPDF and plot ePump-style correlation cosines and L2 sensitivities. Use the `plot-pdfs` skill for PDF comparisons, `epump-analysis` for correlation or L2 plots from supplied values, `epump-run` to run the C++ ePump update on MSU HPCC, and `l2-sensitivity` for L2 sensitivities from a Hessian set's `.dta`/`.pds` files (`docs/l2_sensitivity.md`). Run in the conda environment `cteq-active` (`environment.yml`; check it with `python3 tools/check_env.py`).
+- `plot-pdfs` for PDF comparisons.
+- `epump-analysis` for correlation or L2 plots from supplied values.
+- `epump-run` for the C++ ePump update.
+- `l2-sensitivity` for L2 sensitivities from a Hessian set's `.dta`/`.pds` files (`docs/l2_sensitivity.md`).
 
-1. Never calculate PDF bands, ratios, correlation cosines, sensitivities, or ePump updates yourself; use the supplied scripts and report their outputs.
-2. Describe a plot in a JSON configuration and run the corresponding driver. Preserve settings the user has not asked to change.
+The agent's code lives in its own folder (`$ACTIVE_ROOT`). The user works in a **project folder**: write inputs, outputs and figures there, never in the agent folder. Run the agent's tools with the `active-*` commands: `active-plot`, `active-epump`, `active-hpcc`, `active-l2`, `active-epump-plot`, `active-memory`, `active-check-env` and `active-examples`. Copy example inputs into the project with `active-examples <name>`.
+
+1. Never calculate PDF bands, ratios, correlation cosines, sensitivities, or ePump updates yourself. Use the supplied tools and report their outputs.
+2. Describe a plot or analysis in a configuration file in the project and run the corresponding tool. Preserve settings the user has not asked to change.
 3. Never guess set locations, eigenvector ordering, observable values, or input provenance. Ask for missing scientific inputs.
 4. Inspect generated plots and report the output file and relevant settings. Synthetic examples are demonstrations, not measurements.
-5. Do not edit the scientific drivers unless the user asks. See `README.md` for formats, dependencies, and limitations.
-6. At the start of a session, before other work, ask the user to connect to MSU HPCC (`ssh -o ControlMaster=auto -o ControlPath=~/.ssh/cm-%r@%h:%p -o ControlPersist=8h -fN hpcc.msu.edu`, typed by them in a terminal or after `!` with an SSH key) and for the HPCC folder holding the ePump image (suggest `/mnt/research/CT25NLO`). Then run `python3 src/epump/hpcc_epump.py connect --folder <folder>`. If `.epump_hpcc.json` exists, show `python3 src/epump/hpcc_epump.py status` and ask them to confirm. Never ask for or handle passwords. Users who only want PDF plots may skip this.
-7. Local memory (`src/core/memory.py`, in `memory/`, never committed) records every execution with the user's name. ePump runs are recorded automatically. Run the plotting drivers through `python3 src/core/memory.py exec --kind <skill> --input <config> --output <image> -- <command>` so they are recorded too. Before an ePump analysis, run `python3 src/core/memory.py find-same <analysis.in>` and tell the user if it was already run. Answer questions about earlier work with `memory.py search`, `query`, `last` or `show`, and quote what they print. Save an interpretation with `memory.py note` only when the user asks or approves the text. Never edit or delete memory files by hand, and never mark records shareable (`memory.py share`) without the user's request.
-8. Python drivers that need LHAPDF, NumPy or Matplotlib run in the conda environment `cteq-active`. If the session was not started in it (the welcome check says so), run them with `conda run -n cteq-active python ...`. If the environment is missing or incomplete, give the user the fix that `python3 tools/check_env.py` prints and do not install packages any other way.
- Run in the conda environment `cteq-active` (`environment.yml`; check it with `python3 tools/check_env.py`).
-
-1. Never calculate PDF bands, ratios, correlation cosines, sensitivities, or ePump updates yourself; use the supplied scripts and report their outputs.
-2. Describe a plot in a JSON configuration and run the corresponding driver. Preserve settings the user has not asked to change.
-3. Never guess set locations, eigenvector ordering, observable values, or input provenance. Ask for missing scientific inputs.
-4. Inspect generated plots and report the output file and relevant settings. Synthetic examples are demonstrations, not measurements.
-5. Do not edit the scientific drivers unless the user asks. See `README.md` for formats, dependencies, and limitations.
-6. At the start of a session, before other work, ask the user to connect to MSU HPCC (`ssh -o ControlMaster=auto -o ControlPath=~/.ssh/cm-%r@%h:%p -o ControlPersist=8h -fN hpcc.msu.edu`, typed by them in a terminal or after `!` with an SSH key) and for the HPCC folder holding the ePump image (suggest `/mnt/research/CT25NLO`). Then run `python3 src/epump/hpcc_epump.py connect --folder <folder>`. If `.epump_hpcc.json` exists, show `python3 src/epump/hpcc_epump.py status` and ask them to confirm. Never ask for or handle passwords. Users who only want PDF plots may skip this.
-7. Local memory (`src/core/memory.py`, in `memory/`, never committed) records every execution with the user's name. ePump runs are recorded automatically. Run the plotting drivers through `python3 src/core/memory.py exec --kind <skill> --input <config> --output <image> -- <command>` so they are recorded too. Before an ePump analysis, run `python3 src/core/memory.py find-same <analysis.in>` and tell the user if it was already run. Answer questions about earlier work with `memory.py search`, `query`, `last` or `show`, and quote what they print. Save an interpretation with `memory.py note` only when the user asks or approves the text. Never edit or delete memory files by hand, and never mark records shareable (`memory.py share`) without the user's request.
-8. Python drivers that need LHAPDF, NumPy or Matplotlib run in the conda environment `cteq-active`. If the session was not started in it (the welcome check says so), run them with `conda run -n cteq-active python ...`. If the environment is missing or incomplete, give the user the fix that `python3 tools/check_env.py` prints and do not install packages any other way.
+5. Do not edit the scientific drivers unless the user asks. See `README.md` in the agent folder for formats, dependencies, and limitations.
+6. MSU HPCC. Ask the user to connect, before ePump work:
+   - The connection command is `ssh -o ControlMaster=auto -o ControlPath=~/.ssh/cm-%r@%h:%p -o ControlPersist=8h -fN hpcc.msu.edu`. They type it themselves, in a terminal or after `!` with an SSH key.
+   - Ask for the HPCC folder holding the ePump image; suggest `/mnt/research/CT25NLO`. Then run `active-hpcc connect --folder <folder>`.
+   - If HPCC was already configured, show `active-hpcc status` and ask them to confirm.
+   - Never ask for or handle passwords.
+   - Users who only want PDF plots may skip this.
+7. Local memory, one per project in `<project>/.active/memory`:
+   - **Setup.** If the folder is not an aCtive project yet, ask the user before running `active-memory init-project`. Never create one in the home folder or the agent folder. The user's name is set once with `active-memory init --user`.
+   - **Recording.** ePump and L2 runs are recorded automatically. Run the plotting tools through `active-memory exec --kind <skill> --input <config> --output <image> -- <command>` so they are recorded too.
+   - **Before running.** Before an ePump analysis, run `active-memory find-same <analysis.in>` and tell the user if it was already run.
+   - **Questions about earlier work.** Use `active-memory search`, `query`, `last` or `show`, and quote what they print. Add `--all-projects` when the user asks about other projects; `active-memory projects` lists where they are.
+   - **Notes.** Save an interpretation with `active-memory note` only when the user asks or approves the text.
+   - **Never** edit or delete memory files by hand, and never mark records shareable (`active-memory share`) without the user's request.
+8. The conda environment `cteq-active`. The `active-*` tools that need LHAPDF, NumPy or Matplotlib find it themselves. If it is missing or incomplete, give the user the fix that `active-check-env` prints; do not install packages any other way.

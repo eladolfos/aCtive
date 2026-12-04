@@ -2,7 +2,7 @@
 """
 Make the colored terminal logo src/assets/logo.ans from src/assets/logo.png.
 
-    python3 tools/make_logo.py                    colored, src/assets/logo.ans (40 columns, ./active)
+    python3 tools/make_logo.py                    colored, src/assets/logo.ans (40 columns, cteq-active)
     python3 tools/make_logo.py --mono             monochrome, src/assets/logo_welcome.txt (20 columns,
                                                   welcome message: Claude Code shows no colors there)
 

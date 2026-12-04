@@ -16,9 +16,66 @@
 | `epump-run` | Run the C++ ePump update (observables, chi2, PDFs, alpha_s) in its container, locally or on MSU HPCC. |
 | `l2-sensitivity` | Compute L2 sensitivities of the fitted data sets from a Hessian set's `.dta`/`.pds` files (C++ on HPCC or pure Python). |
 
-Start the agent with `./active` from this folder. Use `./active --codex` for Codex, or pass extra arguments to `claude`, as in `./active --resume`. The launcher prints the colored logo and the version in your terminal, then starts Claude Code in this folder with the classic renderer, so the logo stays visible above the conversation. To type just `active` from anywhere, run `ln -s "$PWD/active" ~/.local/bin/active` once; the folder must be on your `PATH`. When the session starts, Claude Code shows the welcome message: a small block logo, the version, the skills and the HPCC connection steps. This message appears however Claude Code is started, without `./active`. Claude Code shows it without colors, so its logo is monochrome. The status line at the bottom shows `aCtive vX.Y.Z` and whether the SSH connection to HPCC is open. For Codex, first run `sh setup-skill-discovery.sh` from the project root to register the skills and welcome hook. The message appears when you start or resume a session with project hooks enabled.
+## Quick start: use aCtive in any project folder
 
-The agent prepares inputs and runs deterministic Python drivers. The ePump driver uses supplied member values and requires external chi-squared inputs for L2.
+aCtive's code lives in its own folder, and you work in your project folders.
+
+**Requirements:** [Claude Code](https://code.claude.com), git, Python 3, and conda for the PDF plots. [Miniforge](https://conda-forge.org/download/) works.
+
+**Install once.** The agent goes wherever you clone it; there is no fixed location. We recommend a folder for agents that you never work in, such as `~/agents/`:
+
+```sh
+mkdir -p ~/agents && cd ~/agents
+git clone https://github.com/eladolfos/aCtive.git     # the agent: ~/agents/aCtive
+aCtive/cteq-active --install                          # the command: ~/.local/bin/cteq-active
+conda env create -f aCtive/environment.yml            # optional now: cteq-active offers it later
+```
+
+`--install` only creates a symbolic link, `~/.local/bin/cteq-active` → `~/agents/aCtive/cteq-active`; nothing is copied. If `~/.local/bin` is not on your `PATH`, the command tells you. Then add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` (macOS) or `~/.bashrc` (Linux). A shell alias works too: `alias cteq-active=~/agents/aCtive/cteq-active`.
+
+Where everything goes:
+
+| What | Where |
+| --- | --- |
+| Agent (code, skills, examples) | The folder you cloned, e.g. `~/agents/aCtive`. It is never written to while you work. Update it with `git pull` |
+| The `cteq-active` command | `~/.local/bin/cteq-active`, a link to the agent's launcher |
+| Your settings: name, HPCC connection, registry of projects | `~/.active/` |
+| Each project's memory | `<project>/.active/`, created when `cteq-active` asks |
+| Conda environment | `cteq-active`, in your conda installation |
+
+**Update.** aCtive updates itself to published releases, the git tags `vX.Y.Z`:
+
+```sh
+cteq-active update --check      # is there a newer release?
+cteq-active update              # show what changes (CHANGELOG) and update to the latest release
+cteq-active update v1.1.0       # a specific release; also to go back
+```
+
+When a newer release exists, `cteq-active` says so on start. It asks GitHub at most once a day, with a 5 s timeout, and never prompts for a password. Inside Claude, `/cteq-active:update` does the same.
+
+The update refuses if the agent folder has local changes. Your data is never there: projects keep theirs in `<project>/.active` and settings live in `~/.active`. If `environment.yml` changed, the update offers the `conda env update` command, or runs it with `--update-env`. It never changes the environment on its own. Start a new session after updating so Claude loads the new skills. `cteq-active update --main` follows the development version instead of releases.
+
+To uninstall, remove the link and the agent folder: `rm ~/.local/bin/cteq-active` and `rm -rf ~/agents/aCtive`. Optionally also remove `~/.active` and the environment (`conda env remove -n cteq-active`). Projects keep their `.active/` folders until you delete them.
+
+Then, in any project folder:
+
+```sh
+cd ~/projects/my_analysis
+cteq-active
+```
+
+`cteq-active` does the following:
+
+1. Prints the colored logo and the version.
+2. Checks the conda environment `cteq-active`. It offers to create the environment if it is missing.
+3. Asks whether to make the folder an aCtive project. This creates `.active/`, where the project's memory lives.
+4. Starts Claude Code **in that folder** with aCtive loaded as a plugin for this session only (`claude --plugin-dir <agent folder>`).
+
+The skills are then available as `/cteq-active:plot-pdfs`, `/cteq-active:epump-run`, `/cteq-active:l2-sensitivity` and `/cteq-active:epump-analysis`. Claude also uses them by itself when a request matches. The tools are available as the `active-*` commands; `active-examples` copies an example input into the project. Inputs, results and figures stay in the project folder, and the agent folder is never written to. Without `cteq-active`, a plain `claude` session has no trace of aCtive. Update aCtive with `git pull` in its folder. Extra arguments go to `claude`, as in `cteq-active --resume`.
+
+When the session starts, Claude Code shows the welcome message: a small block logo, the version, the project, the conda environment, the skills and the HPCC connection steps. The status line at the bottom shows the version, the project and whether the SSH connection to HPCC is open. Opening Claude Code in the agent folder itself starts development mode: the project settings in `.claude/` are used, without the plugin. For Codex, run `sh setup-skill-discovery.sh` in the agent folder to register the skills and the welcome hook; Codex has no session plugin mode.
+
+The agent prepares inputs and runs deterministic drivers. Every number it reports comes from their output tables.
 
 ## Combine with an existing tutorial agent
 
@@ -52,34 +109,55 @@ python3 combine-tutorial.py "/path/to/PDFPlot"
 
 Reopen your PDFPlot project in Claude Code or Codex. Its existing plotting workflow and the new `epump-analysis` skill are available together. The installer adds the ePump drivers and input guide, registers the skills for Codex, and flags conflicting files before installation.
 
-## Project layout
-
-Python drivers and calculations live in `src/`, grouped by topic: `src/epump/`, `src/plot/`, `src/core/` and `src/assets/`. See [`src/README.md`](src/README.md). Place unpacked LHAPDF sets in `pdfsets/` as shown in `pdfsets/README.txt`. Agent procedures live in `.claude/skills/`, example inputs in `examples/`, numerical tests in `tests/`, maintenance scripts in `tools/`, and the local memory in `memory/` (not in git). The welcome hook is `.claude/hooks/welcome.py`, and the status line is `.claude/statusline.sh`. Run commands from the project root.
-
-## Local memory
-
-aCtive keeps a local record of every execution and analysis in `memory/`. The folder is ignored by git, so nothing in it is uploaded to GitHub. Each record carries the name of the user who made it. Set the name once with `python3 src/core/memory.py init --user "Your Name"`; the agent asks for it at the first session.
+## Agent layout
 
 | Path | Content |
 | --- | --- |
-| `memory/runs/YYYY/MM/<id>.json` | One execution per file, written once. It holds the inputs and outputs with SHA-256 checksums, where it ran, the status, the duration, and the numbers read from the result tables (chi2, theory, PDF errors, alpha-s). |
-| `memory/notes/YYYY/MM/<id>.json` | Analyses and interpretations, linked to runs, with tags. |
-| `memory/index.sqlite` | SQLite index for fast searches. It is built from the JSON files and can be deleted and rebuilt with `python3 src/core/memory.py rebuild`. |
+| `cteq-active` | The launcher |
+| `.claude-plugin/plugin.json` | The plugin manifest (name `cteq-active`) |
+| `bin/` | The `active-*` commands |
+| `src/` | Python drivers and calculations, grouped by topic in `src/epump/`, `src/plot/`, `src/core/` and `src/assets/` (see [`src/README.md`](src/README.md)) |
+| `.claude/skills/` | Skills |
+| `hooks/hooks.json` and `.claude/hooks/welcome.py` | The welcome hook, which also gives Claude the rules in `AGENTS.md` |
+| `.claude/statusline.sh` | The status line |
+| `examples/` | Example inputs |
+| `tests/` | Tests |
+| `tools/` | Maintenance scripts |
+| `pdfsets/` | LHAPDF sets bundled for the examples (see `pdfsets/README.txt`) |
 
-ePump runs are recorded automatically: local runs by `src/epump/run_epump_C.py`, HPCC runs by `src/epump/hpcc_epump.py` (SLURM jobs at `fetch`). Failed runs are recorded too. The plotting skills run their drivers through `python3 src/core/memory.py exec ... -- <command>`. Common commands:
+## Local memory
+
+aCtive keeps a record of every execution and analysis **per project**, so projects never mix. A small registry per user lists the projects, so you can find where earlier results are. None of this is in the agent folder or on GitHub. Each record carries the name of the user who made it. Set the name once with `active-memory init --user "Your Name"`; the agent asks for it at the first session.
+
+| Path | Content |
+| --- | --- |
+| `<project>/.active/project.json` | Stable id and name of the project, created by `cteq-active` (after asking) or `active-memory init-project`. A subfolder belongs to the project that contains it. Moving or renaming the folder keeps the id |
+| `<project>/.active/memory/runs/YYYY/MM/<id>.json` | One execution per file, written once. It holds the inputs and outputs with SHA-256 checksums, where it ran, the status, the duration, and the numbers read from the result tables (chi2, theory, PDF errors, alpha-s, L2) |
+| `<project>/.active/memory/notes/YYYY/MM/<id>.json` | Analyses and interpretations, linked to runs, with tags |
+| `<project>/.active/memory/index.sqlite` | SQLite index for fast searches. It is built from the JSON files (`active-memory rebuild`) and ignored by `.active/.gitignore`. Whether the rest of `.active/` goes into the project's git is your choice |
+| `~/.active/config.json` | Your name |
+| `~/.active/hpcc.json` | The HPCC connection: host and image folder |
+| `~/.active/projects.json` | The registry of projects where aCtive ran: path, number of runs and notes, last activity. Only summaries; the results stay in each project |
+
+Outside a project, nothing is recorded, and the agent asks before creating one. aCtive refuses to create a project in your home folder or in the agent folder. On HPCC, each project also has its own folder: `~/ePump/runs/<project>-<id>/`.
+
+ePump and L2 runs are recorded automatically, including failed runs; HPCC SLURM jobs are recorded at `fetch`. The plotting skills run their tools through `active-memory exec ... -- <command>`. Common commands:
 
 ```sh
-python3 src/core/memory.py last                                   # most recent runs and notes
-python3 src/core/memory.py find-same examples/epump_C.in          # was this analysis already run?
-python3 src/core/memory.py query --dataset ggHiggsXsec --quantity new_chi2
-python3 src/core/memory.py search "higgs"                         # full text, any part of a word
-python3 src/core/memory.py note "text" --runs <id> --tags a,b
-python3 src/core/memory.py show <id>
+active-memory where                                  # agent, user settings, project and memory folders
+active-memory projects                               # every aCtive project: folder, runs, notes, last use
+active-memory search "higgs" --all-projects          # which project has it, and where
+active-memory last                                   # most recent runs and notes of this project
+active-memory find-same examples/epump_C.in          # was this analysis already run?
+active-memory query --dataset ggHiggsXsec --quantity new_chi2
+active-memory search "higgs"                         # full text, any part of a word
+active-memory note "text" --runs <id> --tags a,b
+active-memory show <id>
 ```
 
 `find-same` compares what is computed, not where: the settings, actions and checksums of the inputs. A change of `SIF`, `OUTPUT_DIR` or SLURM resources still counts as the same analysis.
 
-Records are private. `python3 src/core/memory.py share <id>` marks one as shareable, and `python3 src/core/memory.py export --out file.jsonl` writes only shareable records, without local absolute paths or host names. That file is meant for a future shared knowledge base.
+Records are private. `active-memory share <id>` marks one as shareable, and `active-memory export --out file.jsonl` writes only shareable records, without local absolute paths or host names. That file is meant for a future shared knowledge base.
 
 ## Versions
 
@@ -94,9 +172,9 @@ The welcome message reads the version from `VERSION`, so it is written in only o
 1. Describe the changes under `## [Unreleased]` in `CHANGELOG.md`.
 2. Run `python3 tools/release.py X.Y.Z`.
 
-The script checks the version, runs the tests, updates `VERSION` and `CHANGELOG.md`, and creates the commit and the `vX.Y.Z` tag. Publish them with `git push && git push origin vX.Y.Z`.
+The script checks the version, runs the tests, updates `VERSION` and `CHANGELOG.md`, and creates the commit and the `vX.Y.Z` tag. Publish them with `git push && git push origin vX.Y.Z`. Users receive a release (`cteq-active update`) only once its tag is pushed.
 
-The logos are generated from `src/assets/logo.png` with half-block characters (▀ ▄ █), the same method as the DragonWell logo. After changing the PNG, run `python3 tools/make_logo.py` for the colored `src/assets/logo.ans` (40 columns, used by `./active`) and `python3 tools/make_logo.py --mono` for the monochrome `src/assets/logo_welcome.txt` (20 columns, used by the welcome message). Both need Pillow. `--width N` changes the size.
+The logos are generated from `src/assets/logo.png` with half-block characters (▀ ▄ █), the same method as the DragonWell logo. After changing the PNG, run `python3 tools/make_logo.py` for the colored `src/assets/logo.ans` (40 columns, used by `cteq-active`) and `python3 tools/make_logo.py --mono` for the monochrome `src/assets/logo_welcome.txt` (20 columns, used by the welcome message). Both need Pillow. `--width N` changes the size.
 
 ## Setup and examples
 
@@ -111,7 +189,7 @@ aCtive runs in a conda environment named `cteq-active`, defined in [`environment
 | numpy, matplotlib | latest on conda-forge | plots |
 | pillow | latest on conda-forge | regenerating the logo, optional |
 
-Create it once from this folder:
+Create it once from the agent folder:
 
 ```sh
 conda env create -f environment.yml
@@ -122,23 +200,22 @@ After a new aCtive version, bring it up to date with `conda env update -f enviro
 
 The environment is checked every time aCtive starts:
 
-- `./active` runs the check. It offers to create the environment if it is missing, or to update it if packages are missing. It then starts the agent inside the environment, so you do not need `conda activate`.
+- `cteq-active` runs the check. It offers to create the environment if it is missing, or to update it if packages are missing. It then starts the agent inside the environment, so you do not need `conda activate`.
 - The welcome message shows the state of the environment: `OK`, `INCOMPLETE`, `MISSING` or `NO CONDA`. The agent repeats the fix in its first message.
-- To check by hand, run `./active --check-env` or `python3 tools/check_env.py`. The check uses only the standard library, so it works before the environment exists. It reads the environment name and packages from `environment.yml`, so adding a package there is enough.
+- To check by hand, run `cteq-active --check-env` or `active-check-env`. The check uses only the standard library, so it works before the environment exists. It reads the environment name and packages from `environment.yml`, so adding a package there is enough.
 
 PDF plots need the environment. ePump on HPCC and the local memory need only Python 3.
 
-### Open the agent
+### Examples and tests
 
-Start with `./active`, or open this directory in Claude Code. `CLAUDE.md` loads the shared agent instructions, and `.claude/skills/` supplies the PDF and ePump procedures. For a PDF comparison, provide set locations and ask the agent to make a plot; it creates a configuration and runs `python src/plot/run_plot.py plot.json` as in the tutorial.
-
-For the ePump examples, from this directory:
+For a PDF comparison, give the set locations and ask the agent to make a plot. It writes a configuration in your project and runs `active-plot plot.json`, as in the tutorial. To try the ePump plotting examples in a project folder:
 
 ```sh
-python -m unittest discover -s tests
-python src/epump/run_epump_plot.py examples/correlation.json
-python src/epump/run_epump_plot.py examples/l2.json
+active-examples correlation.json && active-examples pdf.csv
+active-epump-plot correlation.json
 ```
+
+Run the tests from the agent folder with `python3 -m unittest discover -s tests`.
 
 The examples contain invented values only; their plots are not scientific results. The driver saves images relative to the JSON file. It uses Matplotlib's noninteractive backend.
 
@@ -151,14 +228,14 @@ The image is on MSU HPCC at `/mnt/research/CT25NLO/ePump_v2.0/src/epump_v2.0.sif
 ```sh
 # once per session; log in yourself (password/two-factor or SSH key)
 ssh -o ControlMaster=auto -o 'ControlPath=~/.ssh/cm-%r@%h:%p' -o ControlPersist=8h -fN hpcc.msu.edu
-python src/epump/hpcc_epump.py connect --folder /mnt/research/CT25NLO     # finds the image, saves .epump_hpcc.json
-python src/epump/hpcc_epump.py run examples/epump_C.in --dry-run
-python src/epump/hpcc_epump.py run examples/epump_C.in
+active-hpcc connect --folder /mnt/research/CT25NLO     # finds the image, saves .epump_hpcc.json
+active-hpcc run examples/epump_C.in --dry-run
+active-hpcc run examples/epump_C.in
 ```
 
-With `SLURM = True` in the `.in` file, the job is submitted with `sbatch`. Collect its results with `python src/epump/hpcc_epump.py fetch examples/epump_C.in` when it ends. The agent asks for the HPCC connection and the image folder at the start of each session.
+With `SLURM = True` in the `.in` file, the job is submitted with `sbatch`. Collect its results with `active-hpcc fetch examples/epump_C.in` when it ends. The agent asks for the HPCC connection and the image folder at the start of each session.
 
-You can also run without HPCC. Set `export EPUMP_SIF=/path/to/epump_v2.0.sif`, or `export EPUMP_SIF=epump:2.0` for a local Docker image, then run `python src/epump/run_epump_C.py examples/epump_C.in`. Build the image from the ePump 2.0 repository with `bash container/build_sif.sh`.
+You can also run without HPCC. Set `export EPUMP_SIF=/path/to/epump_v2.0.sif`, or `export EPUMP_SIF=epump:2.0` for a local Docker image, then run `active-epump examples/epump_C.in`. Build the image from the ePump 2.0 repository with `bash container/build_sif.sh`.
 
 The outputs in `OUTPUT_DIR` are:
 
@@ -177,8 +254,8 @@ The same `.in` file and inputs always give byte-identical tables. The example us
 
 ```sh
 export L2_SET_DIR=~/Documents/CT18up
-python3 src/epump/run_l2.py examples/l2_dta.in            # locally (engine from the .in)
-python3 src/epump/hpcc_epump.py run examples/l2_dta.in    # on MSU HPCC, C++ engine
+active-l2 examples/l2_dta.in            # locally (engine from the .in)
+active-hpcc run examples/l2_dta.in    # on MSU HPCC, C++ engine
 ```
 
 [`docs/l2_sensitivity.md`](docs/l2_sensitivity.md) explains the formula, the three ways to compute L2 in aCtive (from `.dta`, with ePump's own chi2, from supplied chi2), what each needs, the flavor codes and the validation.

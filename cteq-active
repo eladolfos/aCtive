@@ -1,0 +1,114 @@
+#!/bin/bash
+# cteq-active: start the aCtive agent in the CURRENT folder (your project), keeping the agent's
+# code in its own folder. Prints the colored logo, checks the conda environment, makes the
+# folder an aCtive project (asks first), then runs Claude Code with aCtive loaded as a plugin
+# for this session only:  claude --plugin-dir <agent folder>
+#
+#   cteq-active                  start in the current folder
+#   cteq-active [claude args]    e.g. cteq-active --resume
+#   cteq-active --check-env      only check the conda environment cteq-active
+#   cteq-active --install        put `cteq-active` on your PATH (symlink in ~/.local/bin)
+#   cteq-active update [...]     update aCtive to the latest release (see tools/update.py:
+#                                --check, a version such as v1.1.0, --main, --yes)
+#
+# The agent folder is found from this script (symlinks are followed), so it can live anywhere,
+# e.g. ~/agents/aCtive, and be called from any folder.
+set -euo pipefail
+src="${BASH_SOURCE[0]}"
+while [ -L "$src" ]; do
+  link=$(readlink "$src"); case "$link" in /*) src="$link" ;; *) src="$(dirname "$src")/$link" ;; esac
+done
+AGENT=$(cd "$(dirname "$src")" && pwd)
+WORK=$(pwd)
+
+case "${1:-}" in
+  --check-env) exec python3 "$AGENT/tools/check_env.py" ;;
+  update|--update) shift; exec python3 "$AGENT/tools/update.py" "$@" ;;
+  --install)
+    mkdir -p "$HOME/.local/bin"
+    ln -sf "$AGENT/cteq-active" "$HOME/.local/bin/cteq-active"
+    echo "Linked $HOME/.local/bin/cteq-active -> $AGENT/cteq-active"
+    case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *)
+      echo "Add ~/.local/bin to your PATH (e.g. in ~/.zshrc):  export PATH=\"\$HOME/.local/bin:\$PATH\"" ;; esac
+    exit 0 ;;
+esac
+
+VERSION=$(cat "$AGENT/VERSION" 2>/dev/null || echo unknown)
+ORANGE=$'\033[1;38;2;242;153;74m'; BLUE=$'\033[38;2;138;175;250m'; RESET=$'\033[0m'
+if [ -t 1 ] && [ -f "$AGENT/src/assets/logo.ans" ]; then
+  cols=$(tput cols 2>/dev/null || echo 80)
+  pad=$(( (cols - 40) / 2 )); [ "$pad" -lt 0 ] && pad=0
+  sed "s/^/$(printf '%*s' "$pad" '')/" "$AGENT/src/assets/logo.ans"
+  printf '\n%*s%saCtive%s v%s\n' $(( (cols - 15) / 2 )) '' "$ORANGE" "$RESET" "$VERSION"
+  printf '%*s%sAgent for Common Tasks, Inference & Visual Evaluation%s\n\n' $(( (cols - 53) / 2 )) '' "$BLUE" "$RESET"
+else
+  printf 'aCtive v%s - Agent for Common Tasks, Inference & Visual Evaluation\n\n' "$VERSION"
+fi
+
+# A newer aCtive release? (asks the remote at most once a day, 5 s timeout, never prompts)
+python3 "$AGENT/tools/update.py" --notify || true
+
+# Conda environment cteq-active (environment.yml): check it, offer to create or update it.
+set +e
+python3 "$AGENT/tools/check_env.py" --launcher
+env_rc=$?
+set -e
+if [ "$env_rc" -eq 2 ] || [ "$env_rc" -eq 1 ]; then
+  if [ "$env_rc" -eq 2 ]; then question="Create it now?"; cmd="python3 \"$AGENT/tools/check_env.py\" --create"
+  else question="Update it now?"; cmd="conda env update -f \"$AGENT/environment.yml\" --prune"; fi
+  if [ -t 0 ]; then
+    read -r -p "  $question [y/N] " answer
+    if [ "${answer:-n}" = "y" ] || [ "${answer:-n}" = "Y" ]; then
+      eval "$cmd" && python3 "$AGENT/tools/check_env.py" > /dev/null && env_rc=0 || env_rc=$?
+    fi
+  fi
+fi
+ENV_PATH=""
+if [ "$env_rc" -eq 0 ]; then
+  ENV_PREFIX=$(python3 "$AGENT/tools/check_env.py" --prefix)
+  ENV_PATH="$ENV_PREFIX/bin:"
+  export CONDA_PREFIX="$ENV_PREFIX" CONDA_DEFAULT_ENV="cteq-active"
+else
+  echo "  Continuing without cteq-active: PDF plots need it (ePump on HPCC and the memory do not)."
+fi
+
+# Project folder: the current one (with .active/project.json here or in a parent).
+export ACTIVE_ROOT="$AGENT"
+export PATH="$AGENT/bin:$ENV_PATH$PATH"
+DEV=0
+if [ "$(cd "$WORK" && pwd -P)" = "$(cd "$AGENT" && pwd -P)" ]; then
+  DEV=1
+  echo "  This is the agent folder itself: development mode (the project settings in .claude/ are used)."
+elif project=$(python3 - "$WORK" <<'PY'
+import os, sys
+d = os.path.abspath(sys.argv[1])
+while True:
+    if os.path.isfile(os.path.join(d, ".active", "project.json")):
+        print(d); break
+    if os.path.dirname(d) == d:
+        sys.exit(1)
+    d = os.path.dirname(d)
+PY
+); then
+  echo "  Project: $project"
+else
+  echo "  This folder is not an aCtive project yet: $WORK"
+  if [ -t 0 ]; then
+    read -r -p "  Make it an aCtive project (creates .active/ for its memory)? [Y/n] " answer
+    if [ "${answer:-y}" != "n" ] && [ "${answer:-y}" != "N" ]; then
+      "$AGENT/bin/active-memory" init-project || true
+    else
+      echo "  Not created: runs in this session will not be recorded in the memory."
+    fi
+  fi
+fi
+echo
+
+# Claude Code's fullscreen renderer draws on the terminal's alternate screen, which would hide
+# the logo while the agent runs; the classic renderer keeps it above the conversation.
+export CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1
+STATUS="{\"statusLine\": {\"type\": \"command\", \"command\": \"bash '$AGENT/.claude/statusline.sh'\"}}"
+if [ "$DEV" -eq 1 ]; then
+  exec claude "$@"
+fi
+exec claude --plugin-dir "$AGENT" --settings "$STATUS" "$@"

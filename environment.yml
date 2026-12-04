@@ -2,7 +2,7 @@
 #   conda env create -f environment.yml            create it (once)
 #   conda env update -f environment.yml --prune    bring it up to date after a new aCtive version
 #   conda activate cteq-active
-# Checked at start-up by ./active and the welcome message (tools/check_env.py).
+# Checked at start-up by cteq-active and the welcome message (tools/check_env.py).
 name: cteq-active
 channels:
   - conda-forge

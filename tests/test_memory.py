@@ -29,6 +29,7 @@ def run(*argv):
 class MemoryTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
+        os.environ["ACTIVE_HOME"] = str(self.tmp / "home")          # never the user's ~/.active
         os.environ["ACTIVE_MEMORY_DIR"] = str(self.tmp / "memory")
         self.out = self.tmp / "results"
         self.out.mkdir()
@@ -40,6 +41,7 @@ class MemoryTests(unittest.TestCase):
         while memory._OPEN:
             memory._OPEN.pop().close()
         os.environ.pop("ACTIVE_MEMORY_DIR", None)
+        os.environ.pop("ACTIVE_HOME", None)
         shutil.rmtree(self.tmp)
 
     def record(self):

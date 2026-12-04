@@ -1,0 +1,5 @@
+#!/bin/bash
+# Check the conda environment cteq-active: active-check-env
+set -e
+source "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/_common.sh" 2>/dev/null || source "$(dirname "$0")/_common.sh"
+exec "$PY" "$ACTIVE_ROOT/tools/check_env.py" "$@"

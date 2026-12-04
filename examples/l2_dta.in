@@ -1,6 +1,6 @@
 # L2 sensitivity from the .dta and .pds files of a Hessian eigenvector set.
-#   python3 src/epump/run_l2.py examples/l2_dta.in --dry-run     check the set and settings
-#   python3 src/epump/run_l2.py examples/l2_dta.in               compute
+#   active-l2 examples/l2_dta.in --dry-run     check the set and settings
+#   active-l2 examples/l2_dta.in               compute
 # Format: KEY = VALUE; '#' starts a comment; relative paths are relative to this file;
 # $VARIABLES and ~ are expanded. Method and alternatives: docs/l2_sensitivity.md
 

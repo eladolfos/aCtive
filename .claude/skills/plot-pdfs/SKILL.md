@@ -11,7 +11,7 @@ Goal: a plot made by the tested code, looked at, and explained with the numbers 
 
 1. **Find out where each set is.** Use the supplied folder or check the project’s pdfsets/ directory. Ask for a location if the set is missing. Check that `<folder>/<NAME>/<NAME>.info` exists. Never guess.
 2. **Write `plot.json`.** Its keys are the options below; `sets` is required and maps each set name to the folder that contains it. For a change request, edit the existing file and change only what was asked.
-3. **Run it:** `python3 src/core/memory.py exec --kind plot-pdfs --input plot.json --output plots/<output> -- python src/plot/run_plot.py plot.json` (the plain driver command, recorded in the local memory). It saves the PNG in `plots/` and prints, for each flavour and set, the ratio to the first set and the band half-width at a few x values.
+3. **Run it:** `active-memory exec --kind plot-pdfs --input plot.json --output plots/<output> -- active-plot plot.json` (the plain driver command, recorded in the local memory). It saves the PNG in `plots/` and prints, for each flavour and set, the ratio to the first set and the band half-width at a few x values.
 4. **Open the PNG** (`plots/<output>`). Fix clipped curves or a ratio range that hides the curves by editing `plot.json` and running again.
 5. **Report** in a few lines: what you plotted, the file, what stands out, quoting the printed table.
 

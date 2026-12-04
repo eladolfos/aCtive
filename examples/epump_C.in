@@ -1,6 +1,6 @@
 # ePump (C++) analysis input.   From the project root:
-#   python src/epump/run_epump_C.py examples/epump_C.in --dry-run     validate only
-#   python src/epump/run_epump_C.py examples/epump_C.in               run in the container
+#   active-epump examples/epump_C.in --dry-run     validate only
+#   active-epump examples/epump_C.in               run in the container
 # Format: KEY = VALUE; '#' starts a comment; (repeat) keys may appear on several lines.
 # Relative paths are relative to this file's folder; $VARIABLES and ~ are expanded.
 #

@@ -4,13 +4,14 @@ Make an aCtive release.
 
     python3 tools/release.py 1.2.0            check, update VERSION, commit, tag v1.2.0
     python3 tools/release.py 1.2.0 --check    only run the checks
+    python3 tools/release.py 1.2.0 --co-author "Name <email>"   adds a Co-Authored-By line
 
 Before running it, describe the changes in CHANGELOG.md under "## [Unreleased]". The script:
 1. checks that the version is X.Y.Z, newer than VERSION and not tagged yet, and that the
    working tree is clean apart from CHANGELOG.md;
 2. runs the test suite;
-3. moves the Unreleased notes to "## [X.Y.Z] - <date>", writes VERSION, commits
-   "Release vX.Y.Z" and creates the annotated tag vX.Y.Z.
+3. moves the Unreleased notes to "## [X.Y.Z] - <date>", writes VERSION and the version in
+   .claude-plugin/plugin.json, commits "Release vX.Y.Z" and creates the annotated tag vX.Y.Z.
 Nothing is pushed: `git push && git push origin vX.Y.Z` publishes it.
 """
 import datetime
@@ -32,7 +33,13 @@ def git(*args, check=True):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    argv = sys.argv[1:]
+    coauthor = None
+    if "--co-author" in argv:
+        i = argv.index("--co-author")
+        coauthor = argv[i + 1]
+        del argv[i:i + 2]
+    args = [a for a in argv if not a.startswith("--")]
     if len(args) != 1 or not SEMVER.match(args[0]):
         sys.exit("usage: python3 tools/release.py X.Y.Z [--check]")
     new = args[0]
@@ -69,8 +76,17 @@ def main():
         f.write(log)
     with open(os.path.join(ROOT, "VERSION"), "w") as f:
         f.write(new + "\n")
-    git("add", "VERSION", "CHANGELOG.md")
-    git("commit", "-m", "Release v%s" % new)
+    files = ["VERSION", "CHANGELOG.md"]
+    manifest = os.path.join(ROOT, ".claude-plugin", "plugin.json")
+    if os.path.isfile(manifest):
+        with open(manifest) as f:
+            text = f.read()
+        with open(manifest, "w") as f:
+            f.write(re.sub(r'("version":\s*")[^"]*(")', r"\g<1>%s\g<2>" % new, text, count=1))
+        files.append(".claude-plugin/plugin.json")
+    git("add", *files)
+    message = "Release v%s" % new + ("\n\nCo-Authored-By: %s" % coauthor if coauthor else "")
+    git("commit", "-m", message)
     git("tag", "-a", "v" + new, "-m", "aCtive v%s" % new)
     print("Released v%s (commit and tag created locally). Publish with:\n  git push && git push origin v%s"
           % (new, new))

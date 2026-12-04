@@ -1,29 +1,34 @@
 #!/usr/bin/env python3
 """
-aCtive local memory: a record of every execution and analysis, for fast searches.
+aCtive local memory: a record of every execution and analysis, kept per project, for fast searches.
 
-    python3 src/core/memory.py init --user "Name"          once: who writes the records
-    python3 src/core/memory.py whoami
-    python3 src/core/memory.py exec --kind plot-pdfs --input plot.json --output plots/a.png -- python src/plot/run_plot.py plot.json
-    python3 src/core/memory.py find-same examples/epump_C.in      was this exact ePump analysis already run?
-    python3 src/core/memory.py note "text" [--runs ID ...] [--tags a,b] [--shareable]
-    python3 src/core/memory.py search "text"                       runs and notes (full-text)
-    python3 src/core/memory.py query [--dataset X] [--quantity new_chi2] [--kind K] [--user U] [--since 2026-12-01]
-    python3 src/core/memory.py last [N] | show ID | share ID | rebuild | export --out FILE.jsonl
+    active-memory init --user "Name"            once per user: who signs the records
+    active-memory init-project [--name N]       once per project folder: creates .active/
+    active-memory whoami | where | projects     user, current project, all aCtive projects
+    active-memory exec --kind plot-pdfs --input plot.json --output plots/a.png -- active-plot plot.json
+    active-memory find-same analysis.in          was this exact ePump analysis already run?
+    active-memory note "text" [--runs ID ...] [--tags a,b] [--shareable]
+    active-memory search "text" [--all-projects]
+    active-memory query [--dataset X] [--quantity new_chi2] [--kind K] [--user U] [--since D] [--all-projects]
+    active-memory last [N] [--all-projects] | show ID | share ID | rebuild | export --out FILE.jsonl
+(active-memory = python3 src/core/memory.py, installed in bin/.)
 
-Layout (all under memory/, never committed to git):
-    memory/config.json          {"user": ...}
-    memory/runs/YYYY/MM/ID.json one execution per file, written once
-    memory/notes/YYYY/MM/ID.json analyses / interpretations, linked to runs
-    memory/index.sqlite         search index, rebuilt from the JSON files with `rebuild`
+Per project (the folder where aCtive is started; found by walking up to .active/project.json):
+    <project>/.active/project.json            stable id and name of the project
+    <project>/.active/memory/runs/YYYY/MM/ID.json   one execution per file, written once
+    <project>/.active/memory/notes/YYYY/MM/ID.json  analyses / interpretations, linked to runs
+    <project>/.active/memory/index.sqlite     search index, rebuilt from the JSON files with `rebuild`
+Per user (~/.active, or $ACTIVE_HOME), shared by all projects:
+    config.json     {"user": ...}
+    projects.json   registry of the projects where aCtive ran: path, counts, last activity.
+                    Only summaries: results stay in each project (searched with --all-projects).
 
-The JSON files are the source of truth; the SQLite index can always be deleted and rebuilt.
-Numbers (chi2, theory, PDF errors, alpha_s) are read from the tables the drivers write,
-never typed by hand. ePump runs are recorded automatically by run_epump_C.py (local) and
-hpcc_epump.py (HPCC); other drivers are recorded by running them through `exec`.
-Only the Python standard library is used.
+Records of one project never go to another project's memory. Numbers (chi2, theory, PDF errors,
+alpha_s, L2) are read from the tables the drivers write, never typed by hand. Only the Python
+standard library is used.
 """
 import argparse
+import contextlib
 import datetime
 import getpass
 import hashlib
@@ -34,21 +39,66 @@ import sqlite3
 import subprocess
 import sys
 import time
+import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))       # src/core
 SRC = os.path.dirname(HERE)                               # src
-PROJECT = os.path.dirname(SRC)
+AGENT_ROOT = os.path.dirname(SRC)                         # the aCtive folder (code, never data)
 SCHEMA = 1
 MAX_STDOUT = 20000
+_OVERRIDE = []                                            # memory folder forced by --all-projects
+
+
+class NoProject(Exception):
+    pass
+
+
+def active_home():
+    return os.environ.get("ACTIVE_HOME") or os.path.expanduser("~/.active")
+
+
+def project_root(start=None):
+    """Folder holding .active/project.json: $ACTIVE_PROJECT_DIR, else the nearest one up from start."""
+    if os.environ.get("ACTIVE_PROJECT_DIR"):
+        return os.path.abspath(os.environ["ACTIVE_PROJECT_DIR"])
+    d = os.path.abspath(start or os.getcwd())
+    while True:
+        if os.path.isfile(os.path.join(d, ".active", "project.json")):
+            return d
+        parent = os.path.dirname(d)
+        if parent == d:
+            return None
+        d = parent
+
+
+def project_info(root):
+    try:
+        with open(os.path.join(root, ".active", "project.json")) as f:
+            return json.load(f)
+    except (OSError, ValueError, TypeError):
+        return {}
 
 
 def memory_dir():
-    return os.environ.get("ACTIVE_MEMORY_DIR") or os.path.join(PROJECT, "memory")
+    if _OVERRIDE:
+        return _OVERRIDE[-1]
+    if os.environ.get("ACTIVE_MEMORY_DIR"):
+        return os.environ["ACTIVE_MEMORY_DIR"]
+    root = project_root()
+    if not root:
+        raise NoProject("no aCtive project in %s or its parents: run `active-memory init-project` "
+                        "in the project folder (or start aCtive there with cteq-active)" % os.getcwd())
+    return os.path.join(root, ".active", "memory")
+
+
+def base_dir():
+    """Paths in records are relative to the project (they stay valid if the project moves)."""
+    return project_root() or os.getcwd()
 
 
 def version():
     try:
-        with open(os.path.join(PROJECT, "VERSION")) as f:
+        with open(os.path.join(AGENT_ROOT, "VERSION")) as f:
             return f.read().strip()
     except OSError:
         return "unknown"
@@ -75,9 +125,9 @@ def sha256_json(obj):
 
 
 def rel(path):
-    """Path relative to the project when inside it (records stay valid if the folder moves)."""
-    a = os.path.abspath(path)
-    return os.path.relpath(a, PROJECT) if (a + os.sep).startswith(PROJECT + os.sep) else a
+    """Path relative to the project when inside it, else absolute."""
+    a, base = os.path.abspath(path), base_dir()
+    return os.path.relpath(a, base) if (a + os.sep).startswith(base + os.sep) else a
 
 
 def file_entry(role, path):
@@ -91,10 +141,19 @@ def file_entry(role, path):
     return e
 
 
+def _write_json(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(obj, f, indent=1, sort_keys=True)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
 # --------------------------------------------------------------------------- user
 
 def config_path():
-    return os.path.join(memory_dir(), "config.json")
+    return os.path.join(active_home(), "config.json")
 
 
 def load_config():
@@ -111,13 +170,68 @@ def current_user():
     if name:
         return name, "config"
     try:
-        g = subprocess.run(["git", "config", "user.name"], cwd=PROJECT, stdout=subprocess.PIPE,
+        g = subprocess.run(["git", "config", "user.name"], stdout=subprocess.PIPE,
                            stderr=subprocess.DEVNULL, universal_newlines=True).stdout.strip()
         if g:
             return g, "git"
     except OSError:
         pass
     return getpass.getuser(), "login"
+
+
+# --------------------------------------------------------------------------- projects (global registry)
+
+def registry_path():
+    return os.path.join(active_home(), "projects.json")
+
+
+def load_registry():
+    try:
+        with open(registry_path()) as f:
+            r = json.load(f)
+        r.setdefault("projects", {})
+        return r
+    except (OSError, ValueError):
+        return {"projects": {}}
+
+
+def register_project(root, info, db=None, last=None):
+    """Update the user's registry entry of a project (summary only: path, counts, last activity)."""
+    if not info.get("id"):
+        return
+    r = load_registry()
+    e = r["projects"].setdefault(info["id"], {})
+    e.update({"name": info.get("name"), "path": root, "created": info.get("created")})
+    e["last_used"] = iso(now())
+    if db is not None:
+        e["runs"] = db.execute("SELECT count(*) FROM runs").fetchone()[0]
+        e["notes"] = db.execute("SELECT count(*) FROM notes").fetchone()[0]
+    if last:
+        e["last_record"] = last
+    _write_json(registry_path(), r)
+
+
+def current_project():
+    """(root, info) of the project of the current memory, or (None, {})."""
+    if _OVERRIDE or os.environ.get("ACTIVE_MEMORY_DIR"):
+        root = os.environ.get("ACTIVE_PROJECT_DIR")
+        return (root, project_info(root)) if root else (None, {})
+    root = project_root()
+    return (root, project_info(root)) if root else (None, {})
+
+
+def unsafe_project_folder(root):
+    """Reason why `root` must not hold an aCtive project, or None."""
+    root = os.path.realpath(root)
+    home = os.path.realpath(os.path.expanduser("~"))
+    agent = os.path.realpath(AGENT_ROOT)
+    if root in ("/", home):
+        return "it is %s; use a project folder" % ("the root folder" if root == "/" else "your home folder")
+    if root == agent or (root + os.sep).startswith(agent + os.sep):
+        return "it is inside the aCtive agent folder (%s): keep projects outside the agent" % agent
+    if (root + os.sep).startswith(os.path.realpath(active_home()) + os.sep) or root == os.path.realpath(active_home()):
+        return "it is inside %s (aCtive's per-user folder)" % active_home()
+    return None
 
 
 # --------------------------------------------------------------------------- index
@@ -275,6 +389,8 @@ def record_run(kind, status, inputs=(), outputs=(), metrics=(), environment=None
            "command": list(command), "environment": environment or {"where": "local", "host": socket.gethostname()},
            "inputs": inputs, "outputs": outputs, "metrics": list(metrics), "tags": sorted(set(tags)),
            "visibility": "private"}
+    root, info = current_project()
+    rec["project"] = {"id": info.get("id"), "name": info.get("name")}
     if stdout is not None:
         rec["stdout"] = stdout[-MAX_STDOUT:]
     if extra:
@@ -282,6 +398,9 @@ def record_run(kind, status, inputs=(), outputs=(), metrics=(), environment=None
     path = write_record("runs", rec)
     index_run(db, rec, path)
     db.commit()
+    if root:
+        register_project(root, info, db, {"id": rec["id"], "kind": kind, "created": rec["created"],
+                                          "analysis": analysis, "status": status})
     db.close()
     return rec
 
@@ -373,20 +492,103 @@ def record_epump(in_file, out, status, environment, started=None, seconds=None, 
 # --------------------------------------------------------------------------- commands
 
 def cmd_init(a):
-    os.makedirs(memory_dir(), exist_ok=True)
     cfg = load_config()
     cfg["user"] = a.user.strip()
-    with open(config_path(), "w") as f:
-        json.dump(cfg, f, indent=1)
-        f.write("\n")
-    connect().close()
-    print("Memory in %s; records will be signed by %s" % (memory_dir(), cfg["user"]))
+    _write_json(config_path(), cfg)
+    print("Records will be signed by %s (saved in %s)" % (cfg["user"], config_path()))
+
+
+def cmd_init_project(a):
+    root = os.path.abspath(os.path.expanduser(a.path or os.getcwd()))
+    if not os.path.isdir(root):
+        sys.exit("ERROR: %s is not a folder" % root)
+    existing = project_root(root)
+    if existing:
+        info = project_info(existing)
+        register_project(existing, info)
+        where = "" if existing == root else " (a parent folder; projects are not nested)"
+        print("Already an aCtive project: %s, id %s, at %s%s" % (info.get("name"), info.get("id", "")[:8], existing, where))
+        return 0
+    reason = unsafe_project_folder(root)
+    if reason and not a.force:
+        sys.exit("ERROR: not creating an aCtive project in %s: %s." % (root, reason))
+    info = {"id": uuid.uuid4().hex, "name": a.name or os.path.basename(root.rstrip("/")),
+            "created": iso(now()), "aCtive_version": version()}
+    _write_json(os.path.join(root, ".active", "project.json"), info)
+    with open(os.path.join(root, ".active", ".gitignore"), "w") as f:
+        f.write("# derived from the JSON records; rebuilt with `active-memory rebuild`\nmemory/index.sqlite\n")
+    register_project(root, info)
+    print("aCtive project %r created in %s/.active (id %s); registered in %s"
+          % (info["name"], root, info["id"][:8], registry_path()))
+    return 0
+
+
+def cmd_where(a):
+    root, info = current_project()
+    print("Agent (code)   : %s" % AGENT_ROOT)
+    print("User settings  : %s" % active_home())
+    if root:
+        print("Project        : %s (id %s)" % (info.get("name"), info.get("id", "")[:8]))
+        print("Project folder : %s" % root)
+    else:
+        print("Project        : none here (active-memory init-project)")
+    try:
+        print("Memory         : %s" % memory_dir())
+    except NoProject:
+        pass
+    return 0 if root or os.environ.get("ACTIVE_MEMORY_DIR") else 3
+
+
+def cmd_projects(a):
+    r = load_registry()["projects"]
+    if not r:
+        print("No aCtive projects registered yet (%s)." % registry_path())
+        return 1
+    print("%-22s %-9s %5s %5s  %-20s %s" % ("project", "id", "runs", "notes", "last used", "folder"))
+    for pid, e in sorted(r.items(), key=lambda kv: kv[1].get("last_used") or "", reverse=True):
+        ok = os.path.isfile(os.path.join(e.get("path", ""), ".active", "project.json"))
+        print("%-22s %-9s %5s %5s  %-20s %s%s" % ((e.get("name") or "?")[:22], pid[:8], e.get("runs", 0),
+              e.get("notes", 0), e.get("last_used", ""), e.get("path"), "" if ok else "  (missing)"))
+        last = e.get("last_record")
+        if last and a.verbose:
+            print("    last: %s %s %s %s" % (last.get("created"), last.get("kind"), last.get("analysis") or "", last.get("id")))
+    return 0
+
+
+def all_projects(fn, a):
+    """Run a read command in every registered project (each keeps its own memory) and show
+    only the projects with results, so the answer says where things are."""
+    import io
+    hits, searched = 0, 0
+    for pid, e in sorted(load_registry()["projects"].items(), key=lambda kv: kv[1].get("name") or ""):
+        mem = os.path.join(e.get("path", ""), ".active", "memory")
+        if not os.path.isdir(mem):
+            continue
+        searched += 1
+        buf = io.StringIO()
+        _OVERRIDE.append(mem)
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc = fn(a)
+        finally:
+            _OVERRIDE.pop()
+            while _OPEN:
+                _OPEN.pop().close()
+        if not rc and buf.getvalue().strip():
+            hits += 1
+            print("== project %s  (%s)" % (e.get("name"), e.get("path")))
+            sys.stdout.write(buf.getvalue())
+    if not hits:
+        print("Nothing found in the %d registered project(s) (active-memory projects lists them)." % searched)
+    return 0 if hits else 1
 
 
 def cmd_whoami(a):
     name, source = current_user()
     print("%s  (%s)" % (name, "set with init" if source == "config" else
-                        "not set: from %s; run: python3 src/core/memory.py init --user \"Your Name\"" % source))
+                        "not set: from %s; run: active-memory init --user \"Your Name\"" % source))
+    root, info = current_project()
+    print("project: %s" % ("%s (%s)" % (info.get("name"), root) if root else "none in this folder"))
     return 0 if source == "config" else 3
 
 
@@ -425,9 +627,13 @@ def cmd_note(a):
          "user_source": source, "created": iso(t), "aCtive_version": version(), "text": a.text,
          "runs": a.runs, "tags": sorted(set(split_tags(a.tags))),
          "visibility": "shareable" if a.shareable else "private"}
+    root, info = current_project()
+    n["project"] = {"id": info.get("id"), "name": info.get("name")}
     path = write_record("notes", n)
     index_note(db, n, path)
     db.commit()
+    if root:
+        register_project(root, info, db, {"id": n["id"], "kind": "note", "created": n["created"]})
     print("[memory] note %s" % n["id"])
 
 
@@ -510,7 +716,11 @@ def find_json(db, iid):
     row = db.execute("SELECT json_path FROM runs WHERE id=? UNION SELECT json_path FROM notes WHERE id=?", (iid, iid)).fetchone()
     if not row:
         sys.exit("unknown id: %s" % iid)
-    path = row[0] if os.path.isabs(row[0]) else os.path.join(PROJECT, row[0])
+    if os.path.isabs(row[0]):
+        return row[0]
+    path = os.path.join(base_dir(), row[0])
+    if not os.path.isfile(path):                    # --all-projects: relative to that project
+        path = os.path.join(os.path.dirname(os.path.dirname(memory_dir())), row[0])
     return path
 
 
@@ -580,7 +790,14 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("init", help="set the user name that signs the records")
     s.add_argument("--user", required=True)
-    sub.add_parser("whoami", help="show the user name used in the records")
+    sub.add_parser("whoami", help="show the user name used in the records and the current project")
+    s = sub.add_parser("init-project", help="make this folder an aCtive project (.active/)")
+    s.add_argument("--name", help="project name (default: the folder name)")
+    s.add_argument("--path", help="project folder (default: current folder)")
+    s.add_argument("--force", action="store_true", help="allow a folder normally refused (home, agent folder)")
+    sub.add_parser("where", help="show the agent, user-settings, project and memory folders")
+    s = sub.add_parser("projects", help="list the projects where aCtive ran (global registry)")
+    s.add_argument("-v", "--verbose", action="store_true", help="also show the last record of each")
     s = sub.add_parser("exec", help="run a command and record it")
     s.add_argument("--kind", required=True, help="e.g. plot-pdfs, epump-analysis")
     s.add_argument("--input", action="append", default=[], help="input file (repeat)")
@@ -590,6 +807,7 @@ def main(argv=None):
     s.add_argument("command", nargs=argparse.REMAINDER)
     s = sub.add_parser("find-same", help="earlier runs of the same ePump analysis .in")
     s.add_argument("input")
+    s.add_argument("--all-projects", action="store_true")
     s = sub.add_parser("note", help="save an analysis or interpretation")
     s.add_argument("text")
     s.add_argument("--runs", nargs="*", default=[])
@@ -598,12 +816,15 @@ def main(argv=None):
     s = sub.add_parser("search", help="full-text search in runs and notes")
     s.add_argument("text")
     s.add_argument("--limit", type=int, default=20)
+    s.add_argument("--all-projects", action="store_true", help="search every registered project")
     s = sub.add_parser("query", help="numbers recorded from results (LIKE patterns allowed)")
     for k in ("dataset", "quantity", "kind", "user", "since"):
         s.add_argument("--" + k)
     s.add_argument("--limit", type=int, default=200)
+    s.add_argument("--all-projects", action="store_true")
     s = sub.add_parser("last", help="most recent runs and notes")
     s.add_argument("n", nargs="?", type=int, default=10)
+    s.add_argument("--all-projects", action="store_true")
     s = sub.add_parser("show", help="print a record")
     s.add_argument("id")
     s = sub.add_parser("share", help="mark a record shareable (for export)")
@@ -616,11 +837,17 @@ def main(argv=None):
     s.add_argument("--include-private", action="store_true")
     s.add_argument("--with-stdout", action="store_true")
     a = ap.parse_args(argv)
-    fn = {"init": cmd_init, "whoami": cmd_whoami, "exec": cmd_exec, "find-same": cmd_find_same,
+    fn = {"init": cmd_init, "init-project": cmd_init_project, "where": cmd_where, "projects": cmd_projects,
+          "whoami": cmd_whoami, "exec": cmd_exec, "find-same": cmd_find_same,
           "note": cmd_note, "search": cmd_search, "query": cmd_query, "last": cmd_last, "show": cmd_show,
           "share": cmd_share, "rebuild": cmd_rebuild, "export": cmd_export}[a.cmd]
     try:
+        if getattr(a, "all_projects", False):
+            return all_projects(fn, a)
         return fn(a) or 0
+    except NoProject as e:
+        print("ERROR: %s" % e)
+        return 4
     finally:
         while _OPEN:
             _OPEN.pop().close()

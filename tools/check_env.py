@@ -5,8 +5,8 @@ Check the conda environment of aCtive (name and packages from environment.yml).
     python3 tools/check_env.py            report and fix commands
     python3 tools/check_env.py --create   create the environment if it does not exist
     python3 tools/check_env.py --json     machine-readable (used by the welcome hook)
-    python3 tools/check_env.py --prefix   print the environment folder (used by ./active)
-    python3 tools/check_env.py --launcher report without the "conda activate" hint (./active)
+    python3 tools/check_env.py --prefix   print the environment folder (used by cteq-active)
+    python3 tools/check_env.py --launcher report without the "conda activate" hint (cteq-active)
 
 Exit code: 0 ready, 1 packages missing, 2 environment missing, 3 conda not found.
 Runs with any Python 3 (standard library only), so it works before the environment exists.
@@ -109,7 +109,7 @@ def status():
             name, r["packages"].get("python"),
             ", ".join("%s %s" % (p, r["packages"][p]) for p in pkgs if r["packages"].get(p)))
         if not r["active"]:
-            r["fix"] = "conda activate %s   (./active does this for you)" % name
+            r["fix"] = "conda activate %s   (cteq-active does this for you)" % name
     return r
 
 
@@ -133,7 +133,7 @@ def main():
     print("Environment: [%s] %s" % (mark, r["message"]))
     if r["optional_missing"]:
         print("  optional, for tools/make_logo.py: %s" % ", ".join(r["optional_missing"]))
-    if r.get("fix") and not (r["code"] == 0 and "--launcher" in args):   # ./active activates it itself
+    if r.get("fix") and not (r["code"] == 0 and "--launcher" in args):   # cteq-active activates it itself
         print("  fix: %s" % r["fix"])
     return r["code"]
 

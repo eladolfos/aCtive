@@ -17,7 +17,8 @@ class HpccTests(unittest.TestCase):
     def test_remote_in_mirrors_paths(self):
         p = drv.read_input(str(EXAMPLE))
         name, base, mirror = hp.remote_layout(CFG, p["IN_FILE"])
-        self.assertEqual((name, mirror), ("epump_C", "/mnt/home/u/ePump/runs/epump_C/m"))
+        self.assertEqual(name, "epump_C")      # <workdir>/<project>-<id8>/<input>/m, or no-project/
+        self.assertTrue(mirror.startswith("/mnt/home/u/ePump/runs/") and mirror.endswith("/epump_C/m"), mirror)
         text = hp.remote_in_text(p, CFG, mirror)
         self.assertIn("SIF = " + CFG["sif"], text)
         self.assertIn("OUTPUT_DIR = " + mirror + str(ROOT / "examples" / "epump_C_results"), text)

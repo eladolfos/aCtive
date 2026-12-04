@@ -29,7 +29,7 @@ class VersionTests(unittest.TestCase):
         msg = json.loads(out)
         self.assertIn("aCtive v" + self.version(), msg["systemMessage"])
         self.assertIn("\u2588", msg["systemMessage"])                  # block logo
-        self.assertNotIn("\x1b", out)                 # plain text: the logo is printed by ./active
+        self.assertNotIn("\x1b", out)                 # plain text: the logo is printed by cteq-active
         self.assertLess(len(out), 9000)                # hook output is size-limited
         self.assertIn("/mnt/research/CT25NLO", msg["hookSpecificOutput"]["additionalContext"])
 
