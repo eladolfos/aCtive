@@ -1,0 +1,17 @@
+# E203: E866 sigma_pd/2sigma_pp. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 203
+name: E866 sigma_pd/2sigma_pp
+type: FT
+tags: [cross_section_ratio, deuteron_target]
+collab: E866_NuSea
+ecm_GeV: 38.76
+beam: pH_pD
+process: [gamma_star]
+description: E866/NuSea sigma_pd/(2 sigma_pp), p+H and p+d Drell-Yan
+paper:
+  bibkey: Towell:2001nh
+  arxiv: hep-ex/0103030
+  journal: Phys. Rev. D64 (2001) 052002
+  doi: 10.1103/PhysRevD.64.052002
+  url: https://arxiv.org/abs/hep-ex/0103030
+data_file: e866f

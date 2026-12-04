@@ -1,0 +1,16 @@
+# E580: ATLAS 8 TeV ttbar. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 580
+name: ATLAS 8 TeV ttbar
+type: top
+tags: [ttbar]
+collab: ATLAS
+ecm_GeV: 8000
+beam: pp
+lumi_fb: 20.3
+description: ATLAS 8 TeV ttbar, 20.3 fb-1, absolute pT_t and m_ttbar spectra
+paper:
+  bibkey: Aad:2015mbv
+  arxiv: '1511.04716'
+  journal: Eur. Phys. J. C76 (2016) 538
+  doi: 10.1140/epjc/s10052-016-4366-4
+data_file: ATL8ttcoma

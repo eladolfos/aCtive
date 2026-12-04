@@ -1,0 +1,26 @@
+# E281: D0 e asymmetry. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 281
+name: D0 e asymmetry
+type: DY
+tags: [W, charge_asymmetry]
+collab: D0
+ecm_GeV: 1960
+beam: ppbar
+lumi_fb: 9.7
+process: [Wp, Wm]
+description: D0 A_e^charge, 9.7 fb-1, W->e nu, |eta_e|<=3.2, pT_e,nu>25 GeV
+paper:
+  bibkey: D0:2014kma
+  arxiv: '1412.2862'
+  journal: Phys. Rev. D91 (2015) 032007
+  doi: 10.1103/PhysRevD.91.032007, 10.1103/PhysRevD.91.079901
+  url: INSPIRE-texkey:D0:2014kma
+paper_cuts_text:
+- 'Wp+Wm: W -> e nu charge asymmetry: pT_e > 25 GeV, pT_nu > 25 GeV, |eta_e| < 3.2.'
+cuts:
+  all:
+    pT_l: [25, null]
+    pT_nu: [25, null]
+    abs_eta_l: [null, 3.2]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+data_file: d02Easy5

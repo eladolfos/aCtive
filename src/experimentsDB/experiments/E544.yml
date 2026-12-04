@@ -1,0 +1,21 @@
+# E544: ATLAS 7 TeV jets. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 544
+name: ATLAS 7 TeV jets
+type: jets
+tags: [inclusive_jet]
+collab: ATLAS
+ecm_GeV: 7000
+beam: pp
+lumi_fb: 4.5
+description: ATLAS 7 TeV inclusive jet d2sigma/(dpT d|y|), 4.5 fb-1, R=0.6
+paper:
+  bibkey: ATLAS:2014riz
+  arxiv: '1410.8857'
+  journal: JHEP 02 (2015) 153
+  doi: 10.1007/JHEP02(2015)153
+cuts:
+  all:
+    abs_y_jet: [null, 3.0]
+    pT_jet: [100, 2000]
+cuts_source: CT25 paper table
+data_file: ATL7jtR6u

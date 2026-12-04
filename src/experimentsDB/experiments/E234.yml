@@ -1,0 +1,26 @@
+# E234: D0 mu asymmetry. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 234
+name: D0 mu asymmetry
+type: DY
+tags: [W, charge_asymmetry]
+collab: D0
+ecm_GeV: 1960
+beam: ppbar
+lumi_fb: 0.3
+process: [Wp, Wm]
+description: D0 A_mu^charge, 0.3 fb-1, W->mu nu, |eta_mu|<2.0, pT_mu>20 GeV, mT>40 GeV
+paper:
+  bibkey: Abazov:2007pm
+  arxiv: '0709.4254'
+  journal: Phys. Rev. D77 (2008) 011106
+  doi: 10.1103/PhysRevD.77.011106
+  url: INSPIRE-texkey:Abazov:2007pm
+paper_cuts_text:
+- 'Wp+Wm: W -> mu nu charge asymmetry: pT_mu > 20 GeV, |eta_mu| < 2.0, m_T > 40 GeV (02framework.tex).'
+cuts:
+  all:
+    pT_l: [20, null]
+    abs_eta_l: [null, 2.0]
+    mT: [40, null]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+data_file: d02Masy1

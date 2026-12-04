@@ -1,0 +1,15 @@
+# E204: E866 p+p Drell-Yan. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 204
+name: E866 p+p Drell-Yan
+type: FT
+tags: []
+collab: E866_NuSea
+ecm_GeV: 38.75
+beam: pp
+process: [gamma_star]
+description: E866/NuSea Q^3 d2sigma_pp/(dQ dxF), p+p Drell-Yan
+paper:
+  bibkey: Webb:2003ps
+  arxiv: hep-ex/0302019
+  url: https://arxiv.org/abs/hep-ex/0302019
+data_file: e866ppxf

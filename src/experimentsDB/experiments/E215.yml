@@ -1,0 +1,32 @@
+# E215: ATLAS 5.02 TeV W/Z. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 215
+name: ATLAS 5.02 TeV W/Z
+type: DY
+tags: [W, Z, Z_rapidity]
+collab: ATLAS
+ecm_GeV: 5020
+beam: pp
+lumi_fb: 0.025
+process: [Wp, Wm, Z0]
+description: 'ATLAS 5.02 TeV W/Z, 25 pb-1; W: pT_l,nu>25, |eta_l|<2.5, mT>40 GeV; Z: pT_l>20, |eta_l|<2.5, 66<m_ll<116 GeV'
+paper:
+  bibkey: ATLAS:2018pyl
+  arxiv: '1810.08424'
+  journal: Eur. Phys. J. C 79 (2019) 128
+  doi: 10.1140/epjc/s10052-019-6622-x
+  url: https://arxiv.org/pdf/1810.08424
+paper_cuts_text:
+- 'Wp+Wm: W -> l nu: pT_l > 25 GeV, pT_nu > 25 GeV, |eta_l| < 2.5, m_T > 40 GeV (paper Sec. 7).'
+- 'Z0: Z/gamma* -> ll: pT_l > 20 GeV, |eta_l| < 2.5 for both leptons, 66 < m_ll < 116 GeV (paper Sec. 7).'
+cuts:
+  W:
+    pT_l: [25, null]
+    pT_nu: [25, null]
+    abs_eta_l: [null, 2.5]
+    mT: [40, null]
+  Z:
+    pT_l: [20, null]
+    abs_eta_l: [null, 2.5]
+    m_ll: [66, 116]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+data_file: ATL5WZunc.data_up2025

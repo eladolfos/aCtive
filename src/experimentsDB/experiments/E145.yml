@@ -1,0 +1,15 @@
+# E145: H1 sigma_r^b. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 145
+name: H1 sigma_r^b
+type: DIS
+tags: [heavy_flavor, HERA]
+collab: H1
+ecm_GeV: null
+beam: e+-p
+description: H1 sigma_r^b (bottom reduced cross section)
+paper:
+  bibkey: Aktas:2004az
+  arxiv: hep-ex/0411046
+  journal: Eur. Phys. J. C40 (2005) 349
+  doi: 10.1140/epjc/s2005-02154-8
+data_file: Hn+9900x0b

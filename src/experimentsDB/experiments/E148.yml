@@ -1,0 +1,15 @@
+# E148: H1/ZEUS charm. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 148
+name: H1/ZEUS charm
+type: DIS
+tags: [heavy_flavor, HERA]
+collab: H1+ZEUS
+ecm_GeV: null
+beam: e+-p
+description: H1/ZEUS charm, NC DIS
+paper:
+  bibkey: H1:2018flt
+  arxiv: '1804.01019'
+  journal: Eur. Phys. J. C 78 (2018) 473
+  doi: 10.1140/epjc/s10052-018-5848-3
+data_file: Hn1X0ccom

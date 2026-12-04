@@ -1,0 +1,28 @@
+# E212: CMS 13 TeV Z. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 212
+name: CMS 13 TeV Z
+type: DY
+tags: [Z, Z_rapidity]
+collab: CMS
+ecm_GeV: 13000
+beam: pp
+lumi_fb: 35.9
+process: [Z0]
+description: CMS 13 TeV Z dsigma/dy_Z, 35.9 fb-1, pT_l>20 GeV, |eta_l|<2.4, |m_ll-M_Z|<15 GeV
+paper:
+  bibkey: CMS:2019raw
+  arxiv: '1909.04133'
+  journal: JHEP 12 (2019) 061
+  doi: 10.1007/JHEP12(2019)061
+  url: https://arxiv.org/pdf/1909.04133
+paper_cuts_text:
+- 'Z0: Z/gamma* -> ll: pT_l > 25 GeV, |eta_l| < 2.4 for both leptons, |m_ll - m_Z| < 15 GeV (paper Sec. 6; 02framework.tex says pT_l
+  > 20 GeV).'
+cuts:
+  all:
+    pT_l: [25, null]
+    abs_eta_l: [null, 2.4]
+    abs_mll_minus_mZ: [null, 15]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+cuts_notes: ['pT_l: CT25 table lists pT_l > 20 GeV']
+data_file: CMS13Zmu_new2

@@ -1,0 +1,15 @@
+# E104: NMC F2d/F2p. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 104
+name: NMC F2d/F2p
+type: DIS
+tags: [cross_section_ratio, deuteron_target]
+collab: NMC
+ecm_GeV: null
+beam: mu p, mu d
+description: NMC F2^d/F2^p
+paper:
+  bibkey: Arneodo:1996qe
+  arxiv: hep-ph/9610231
+  journal: Nucl. Phys. B483 (1997) 3-43
+  doi: 10.1016/S0550-3213(96)00538-X
+data_file: NmcRatCor

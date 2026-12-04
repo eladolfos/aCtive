@@ -1,0 +1,96 @@
+# ---------------------------------------------------------------------------------------------
+# Convention of the Resbos_legacy .root files (TTree 'h10;1'). Branches (in file order):
+#   ['pT_d1','pT_d2','y_d1','y_d2','pT_B','y_B','M_B','D_phi','cos_the_','phi_sta','DelR34','WT00','dummy','','','']
+#
+#   pT_d1, pT_d2 : transverse momentum [GeV] of the decay particles 1 and 2.
+#                    W -> l nu : d1 = charged lepton, d2 = neutrino (pT_d2 = missing ET)
+#                    Z -> l l  : d1, d2 = the two leptons
+#   y_d1,  y_d2  : rapidity of decay particle 1 / 2 (= pseudorapidity, massless leptons)
+#   pT_B,  y_B   : transverse momentum [GeV] and rapidity of the parent boson (W or Z)
+#   M_B          : invariant mass [GeV] of the parent boson (= m_ll for Z)
+#   D_phi        : azimuthal opening angle between d1 and d2, in [0, pi]
+#   cos_the_     : cos(theta*), polar angle of d1 in the Collins-Soper frame, in [-1, 1]
+#   phi_sta      : phi*, azimuthal angle of d1 in the Collins-Soper frame, in [0, 2pi]
+#   DelR34       : Delta R = sqrt(Delta y^2 + Delta phi^2) between the two decay particles
+#   WT00         : event weight (cross section in pb per event; can be slightly negative)
+#   dummy        : always 0 (unused); the last three branches have empty names (unused)
+#
+# Derived variables (computed in the notebook, usable in BinVariable / CUTS):
+#   abs_<var>    : |<var>|, e.g. abs_y_d1, abs_y_B, abs_y_d2
+#   M_T          : transverse mass = sqrt(2 * pT_d1 * pT_d2 * (1 - cos(D_phi)))
+#
+# Keys:
+#   ScaleFactor  : dcross = N_bin / (ScaleFactor * bin_width). Use 2 when the +y and -y halves
+#                  are folded into |y| (central, abs_ variables); 1 for signed variables
+#                  (forward LHCb) and for pT_B.
+#   CUTS         : {variable: [min, max]}, null = open bound.
+#   ASYMMETRY    : (optional) present only if the measurement is an asymmetry. A = (PLUS - MINUS) / (PLUS + MINUS),
+#                  computed bin by bin from the two listed PROCESSES (same BINS, CUTS and ScaleFactor for both).
+#                  Absent -> the data are plain (differential) cross sections.
+#   Lepton cuts of the paper (pT_l, eta_l) are applied to d1 for W and to BOTH d1 and d2 for Z.
+#   REFERENCE    : paper (arXiv, CT25 bib key, journal); written with RefUrl in the header of the extracted .txt.
+#   YAO_HIST     : Yao histogram (Simulations/Yao/<ECM>_BLNY/MC_results_*.root) this dataset reproduces; W- uses WMinus.
+#   PAPER_CUTS   : fiducial cuts of the paper.  CUTS_WHY: what is applied here and why it differs (Yao, binning).
+#                  PAPER_CUTS, the applied CUTS and CUTS_WHY are copied as '#' comments into the extracted .txt.
+# ---------------------------------------------------------------------------------------------
+
+ExpID: E248
+COLABORATION: ATLAS #name of the colaboration or experiment
+RefUrl: https://inspirehep.net/search?p=Aaboud:2016btc
+REFERENCE: "arXiv:1612.03016 (CT25 bib Aaboud:2016btc), Eur.Phys.J.C 77 (2017) 367"
+iBeam: pp # options pp->(proton-proton), ppbar->(proton-antiproton)
+ECM: 7000 #GeV (center of mass energy of the experiment)
+TYPE: DY # DY->Drell-Yan, FT->Fixed Target
+
+# This experiment has several observables with different bins/cuts/processes:
+DATASETS:
+  # Bins from Yao hist 'E248_ATLAS7TeV_WPlus' in Simulations/Yao/7TeV_BLNY/MC_results_NLO.root
+  - PROCESS: Wp, Wm
+    BinVariable: abs_y_d1
+    BINS: [0.0, 0.21, 0.42, 0.63, 0.84, 1.05, 1.37, 1.52, 1.74, 1.95, 2.18, 2.5]
+    ScaleFactor: 2
+
+    YAO_HIST: E248_ATLAS7TeV_WPlus
+    PAPER_CUTS: "W -> l nu: pT_l > 25 GeV, pT_nu > 25 GeV, |eta_l| < 2.5, m_T > 40 GeV (paper Sec. 2.3; 02framework.tex lists only |eta_l| < 2.5)."
+    CUTS_WHY: "Paper cuts (also needed to reproduce Yao). ScaleFactor 2 folds +y and -y into |y| and divides by 2 (per unit of signed rapidity, as the data); Yao's |y| hists are not divided by 2, so ours = 0.5 x Yao there. Checked 2026-10-09: ratio to the Yao hist flat within 1% and K-factor within 0.6% of Yao."
+    CUTS:
+      pT_d1: [25.0, null]  # not in table; needed to reproduce Yao hist (flat ratio within 1%)
+      pT_d2: [25.0, null]  # idem
+      M_T: [40.0, null]  # idem (indistinguishable from no M_T cut)
+      abs_y_d1: [null, 2.5]
+
+  # Bins from Yao hist 'E248_ATLAS7TeV_Z' in Simulations/Yao/7TeV_BLNY/MC_results_NLO.root
+  - PROCESS: Z0
+    BinVariable: abs_y_B
+    BINS: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4]
+    ScaleFactor: 2
+    # PROVISIONAL (2026-10-08): the Z0 events of the Legacy/resbos chain give ~2x the expected cross section
+    # (CDF 1.96 TeV total sigma: 509.5 pb simulated vs 256.6 pb measured; same factor ~1.9-2 in every Z0 comparison).
+    # The cause is not found yet; remove this key once the Z0 normalization is fixed in the code.
+    PROVISIONAL_NORMALIZATION_DIVISOR: 2
+
+    YAO_HIST: E248_ATLAS7TeV_Z
+    PAPER_CUTS: "Central Z/gamma* -> ll: pT_l > 20 GeV, |eta_l| < 2.5 for both leptons, 66 < m_ll < 116 GeV, |y_ll| < 2.4 (paper Sec. 2.3)."
+    CUTS_WHY: "Paper cuts; the 46-66 and 116-150 GeV windows of the paper are not in this data block. ScaleFactor 2 folds +y and -y into |y| and divides by 2 (per unit of signed rapidity, as the data); Yao's |y| hists are not divided by 2, so ours = 0.5 x Yao there. PROCESS Z0 = pure Z resonance (no gamma*/interference; ZU/ZD files exist only at 8 TeV): on-peak shape and K-factor unaffected, normalization ~2x (PROVISIONAL divisor 2). Checked 2026-10-09: ratio to the Yao hist flat within 1.2% and K-factor within 0.7% of Yao."
+    CUTS:
+      pT_d1: [20.0, null]       # arXiv:1612.03016 Sec. 2.3, central Z/gamma*: pT_l > 20 GeV for BOTH leptons
+      pT_d2: [20.0, null]
+      abs_y_d1: [null, 2.5]     # |eta_l| < 2.5
+      abs_y_d2: [null, 2.5]
+      M_B: [66.0, 116.0]        # Z-peak window of the tabulated dsigma/d|y_ll| (46-66 and 116-150 are not in this data block)
+      abs_y_B: [null, 2.4]
+
+
+NOTES: "dsigma(W/Z)/deta_l/dy_Z, ATLAS 7 TeV central region (4.6 fb-1). Table of 02framework.tex lists only |eta_l|<2.5 and |y_Z|<2.4. For W, Yao's hist needs pT_l>25, pT_nu>25 (M_T>40 optional) to be reproduced (checked against pp7TeV Wp NLO file). Z: the lepton fiducial cuts of arXiv:1612.03016 Sec. 2.3 (pT_l>20, |eta_l|<2.5 on both leptons) and the 66<m_ll<116 window are applied. Without them sim/data was 2.4 to 12 and rising with |y_Z|; with them it is flat in |y_Z| (the remaining overall ~1.93 is the Z0 sample normalization, not a cut)."
+
+# Layout of the CTEQ data table in data2025d/ (read by make_final_tables.py); rows are 0-based and inclusive.
+DATATABLE:
+  FILE: ATL7ZW_up2025
+  SKIPROWS: 6      # first data row = line of the 'Norm' header + 3
+  HEADER: false      # informational: the column-names line has as many names as data columns
+  MERGE_ON: edges   # center -> column 0 is the bin centre | edges -> columns 1,2 are the bin edges
+  KCOLUMNS: single      # single -> KW321/NLO | asy4 -> KF(W321,W+) KF(W321,W-) K(W-)/K(W+) KW321/NLO
+  BLOCKS:
+    - {rows: [0, 11], dataset: 1, quantity: Z0}
+    - {rows: [12, 22], dataset: 0, quantity: Wp}
+    - {rows: [23, 33], dataset: 0, quantity: Wm}

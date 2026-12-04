@@ -1,0 +1,50 @@
+# CT18NNLO: CT18 baseline. Details (npt, chi2, theory, cuts) of each experiment are in CT18family.yml.
+fit: CT18NNLO
+parent: CT18family
+baseline: true
+description: "CT18 baseline"
+rule: "all data sets of the family except E248 (ATLAS 7 TeV W/Z 4.6 fb-1)"
+settings:
+  DIS_factorization_scale: "mu_F^2 = Q^2"
+  pole_charm_mass_GeV: 1.3
+n_experiments: 39
+experiments:
+  - 101  # BCDMS F2p
+  - 102  # BCDMS F2d
+  - 104  # NMC F2d/F2p
+  - 108  # CDHSW F2p
+  - 109  # CDHSW xF3p
+  - 110  # CCFR F2p
+  - 111  # CCFR xF3p
+  - 124  # NuTeV nu dimuon
+  - 125  # NuTeV nubar dimuon
+  - 126  # CCFR nu dimuon
+  - 127  # CCFR nubar dimuon
+  - 145  # H1 sigma_r^b
+  - 147  # HERA combined charm
+  - 160  # HERA I+II NC/CC DIS
+  - 169  # H1 F_L
+  - 201  # E605 p+Cu Drell-Yan
+  - 203  # E866 sigma_pd/2sigma_pp
+  - 204  # E866 p+p Drell-Yan
+  - 225  # CDF 1.8 TeV W asymmetry
+  - 227  # CDF 1.96 TeV e asymmetry
+  - 234  # D0 mu asymmetry
+  - 245  # LHCb 7 TeV W/Z
+  - 246  # LHCb 8 TeV Z
+  - 249  # CMS 8 TeV mu asymmetry
+  - 250  # LHCb 8 TeV W/Z
+  - 253  # ATLAS 8 TeV Z pT
+  - 260  # D0 Z rapidity
+  - 261  # CDF Z rapidity
+  - 266  # CMS 7 TeV mu asymmetry
+  - 267  # CMS 7 TeV e asymmetry
+  - 268  # ATLAS 7 TeV W/Z (35 pb-1)
+  - 281  # D0 e asymmetry
+  - 504  # CDF jets
+  - 514  # D0 jets
+  - 542  # CMS 7 TeV jets (2014)
+  - 544  # ATLAS 7 TeV jets
+  - 545  # CMS 8 TeV jets (2016)
+  - 573  # CMS 8 TeV ttbar
+  - 580  # ATLAS 8 TeV ttbar

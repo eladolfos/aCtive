@@ -1,0 +1,21 @@
+# E545: CMS 8 TeV jets (2016). One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 545
+name: CMS 8 TeV jets (2016)
+type: jets
+tags: [inclusive_jet]
+collab: CMS
+ecm_GeV: 8000
+beam: pp
+lumi_fb: 19.7
+description: CMS 8 TeV 19.7 fb-1, single inclusive jet cross section, R=0.7 (extended in y)
+paper:
+  bibkey: Khachatryan:2016mlc
+  arxiv: '1609.05331'
+  journal: JHEP 03 (2017) 156
+  doi: 10.1007/JHEP03(2017)156
+cuts:
+  all:
+    abs_y_jet: [null, 3.0]
+    pT_jet: [74, 2500]
+cuts_source: CT18 paper, section on LHC inclusive jet production
+data_file: CMS8jtR7

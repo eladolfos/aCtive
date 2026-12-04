@@ -1,0 +1,25 @@
+# E267: CMS 7 TeV e asymmetry. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 267
+name: CMS 7 TeV e asymmetry
+type: DY
+tags: [W, charge_asymmetry]
+collab: CMS
+ecm_GeV: 7000
+beam: pp
+lumi_fb: 0.84
+process: [Wp, Wm]
+description: CMS 7 TeV A_e^charge, 840 pb-1, W->e nu, 0<=|eta_e|<=2.4, pT_e>35 GeV
+paper:
+  bibkey: Chatrchyan:2012xt
+  arxiv: '1206.2598'
+  journal: Phys. Rev. Lett. 109 (2012) 111806
+  doi: 10.1103/PhysRevLett.109.111806
+  url: INSPIRE-texkey:Chatrchyan:2012xt
+paper_cuts_text:
+- 'Wp+Wm: W -> e nu charge asymmetry: pT_e > 35 GeV, |eta_e| < 2.4.'
+cuts:
+  all:
+    pT_l: [35, null]
+    abs_eta_l: [null, 2.4]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+data_file: CMS7Easy

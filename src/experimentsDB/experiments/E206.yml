@@ -1,0 +1,18 @@
+# E206: SeaQuest sigma_pd/2sigma_pp. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 206
+name: SeaQuest sigma_pd/2sigma_pp
+type: FT
+tags: [cross_section_ratio, deuteron_target]
+collab: SeaQuest_E906
+ecm_GeV: 15.07
+beam: pH_pD
+process: [gamma_star]
+description: SeaQuest/E906 sigma_pd/(2 sigma_pp), p+H and p+d Drell-Yan
+paper:
+  bibkey: SeaQuest:2021zxb
+  arxiv: '2103.04024'
+  journal: Nature 590 (2021) 561--565
+  doi: 10.1038/s41586-022-04707-z
+  url: https://arxiv.org/abs/2103.04024
+data_file: e906aF
+notes: Table prints N_pt as '6.0' in the Experimental-data-set column and 6 in the next; the chi2 column is 6.

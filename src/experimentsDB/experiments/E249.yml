@@ -1,0 +1,25 @@
+# E249: CMS 8 TeV mu asymmetry. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 249
+name: CMS 8 TeV mu asymmetry
+type: DY
+tags: [W, charge_asymmetry]
+collab: CMS
+ecm_GeV: 8000
+beam: pp
+lumi_fb: 18.8
+process: [Wp, Wm]
+description: CMS 8 TeV A_mu^charge, 18.8 fb-1, W->mu nu, 0<=|eta_mu|<=2.4, pT_mu>=25 GeV
+paper:
+  bibkey: Khachatryan:2016pev
+  arxiv: '1603.01803'
+  journal: Eur. Phys. J. C76 (2016) 469
+  doi: 10.1140/epjc/s10052-016-4293-4
+  url: INSPIRE-texkey:Khachatryan:2016pev
+paper_cuts_text:
+- 'Wp+Wm: W -> mu nu charge asymmetry: pT_mu > 25 GeV, |eta_mu| < 2.4.'
+cuts:
+  all:
+    pT_l: [25, null]
+    abs_eta_l: [null, 2.4]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+data_file: CMS8Wxa_up2025

@@ -1,0 +1,21 @@
+# E504: CDF jets. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 504
+name: CDF jets
+type: jets
+tags: [inclusive_jet]
+collab: CDF
+ecm_GeV: 1960
+beam: ppbar
+lumi_fb: 1.13
+description: CDF inclusive jet d2sigma/(dpT d|y|), 1.13 fb-1, R=0.7
+paper:
+  bibkey: CDF:2008hmn
+  arxiv: '0807.2204'
+  journal: Phys. Rev. D 78 (2008) 052006
+  doi: 10.1103/PhysRevD.78.052006
+cuts:
+  all:
+    abs_y_jet: [null, 2.1]
+    pT_jet: [50, 700]
+cuts_source: CT25 paper table
+data_file: cdf2jtCor2

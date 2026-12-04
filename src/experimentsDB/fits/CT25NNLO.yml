@@ -1,0 +1,387 @@
+# CT25NNLO: the full fit. npt, chi2 and S_E, theory and fit cuts of each experiment live here, once.
+# The variants (CT25pd.yml, CT25FlatP.yml) only list which of these experiments they contain.
+fit: CT25NNLO
+order: NNLO
+description: CT25 global analysis, all data sets
+source: 'CT25 paper (CT25mainpaper/sections/02framework.tex): tables datasets-1/2 (npt, chi2, S_E) and theory-1/2. chi2 and S_E are
+  the values at the global minimum of this fit.'
+global_cuts: null
+cuts_status: unconfirmed
+cuts_note: Per-experiment cuts of the fit and the global cuts (DIS Q and W, ...) are not stated in the paper tables and are not confirmed.
+  Only the cuts listed under an experiment's `cuts` are known.
+experiments:
+  101:
+    npt: 337
+    chi2: 382.8
+    S_E: 1.7
+  102:
+    npt: 250
+    chi2: 295.2
+    S_E: 1.9
+    paper_flag: dagger
+  104:
+    npt: 123
+    chi2: 121.0
+    S_E: -0.08
+    paper_flag: dagger
+  124:
+    npt: 38
+    chi2: 28.4
+    S_E: -1.1
+    paper_flag: star
+  125:
+    npt: 33
+    chi2: 51.7
+    S_E: 2.1
+    paper_flag: star
+  126:
+    npt: 40
+    chi2: 32.8
+    S_E: -0.8
+    paper_flag: star
+  127:
+    npt: 38
+    chi2: 19.1
+    S_E: -2.56
+    paper_flag: star
+  148:
+    npt: 47
+    chi2: 93.9
+    S_E: 3.86
+  149:
+    npt: 26
+    chi2: 32.9
+    S_E: 1.0
+  160:
+    npt: 1120
+    chi2: 1385.2
+    S_E: 5.2
+  201:
+    npt: 119
+    chi2: 90.8
+    S_E: -2.0
+    paper_flag: star
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  203:
+    npt: 15
+    chi2: 17.8
+    S_E: 0.6
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  204:
+    npt: 184
+    chi2: 219.4
+    S_E: 1.8
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  206:
+    npt: 6
+    chi2: 6.0
+    S_E: 0.2
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  211:
+    npt: 22
+    chi2: 44.6
+    S_E: 2.8
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  212:
+    npt: 12
+    chi2: 24.2
+    S_E: 2.1
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  214:
+    npt: 188
+    chi2: 217.7
+    S_E: 1.5
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: xFitter
+      scale: M_ll
+  215:
+    npt: 27
+    chi2: 16.8
+    S_E: -1.5
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  217:
+    npt: 14
+    chi2: 19.4
+    S_E: 1.0
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  218:
+    npt: 16
+    chi2: 17.5
+    S_E: 0.4
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  225:
+    npt: 11
+    chi2: 12.4
+    S_E: 0.4
+    theory:
+      nlo_code: APPLgrid
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  227:
+    npt: 11
+    chi2: 18.6
+    S_E: 1.5
+    theory:
+      nlo_code: APPLgrid
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  234:
+    npt: 9
+    chi2: 6.2
+    S_E: -0.6
+    theory:
+      nlo_code: APPLgrid
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  245:
+    npt: 33
+    chi2: 45.0
+    S_E: 1.4
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  246:
+    npt: 17
+    chi2: 15.9
+    S_E: -0.1
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  248:
+    npt: 34
+    chi2: 70.3
+    S_E: 3.5
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  249:
+    npt: 11
+    chi2: 6.3
+    S_E: -1.1
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  250:
+    npt: 34
+    chi2: 52.3
+    S_E: 2.0
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  253:
+    npt: 27
+    chi2: 26.8
+    S_E: 0.1
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: NNLOJET
+      scale: sqrt(pT_ll^2 + M_ll^2)
+    cuts:
+      pT_ll: [45, 150]
+  260:
+    npt: 28
+    chi2: 17.1
+    S_E: -1.6
+    theory:
+      nlo_code: APPLgrid
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  261:
+    npt: 29
+    chi2: 49.5
+    S_E: 2.3
+    theory:
+      nlo_code: APPLgrid
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  266:
+    npt: 11
+    chi2: 11.4
+    S_E: 0.2
+    theory:
+      nlo_code: APPLgrid
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  267:
+    npt: 11
+    chi2: 9.4
+    S_E: -0.2
+    theory:
+      nlo_code: APPLgrid
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  281:
+    npt: 13
+    chi2: 31.7
+    S_E: 2.8
+    theory:
+      nlo_code: APPLgrid
+      nnlo_kfactor: ResBos2
+      scale: M_T
+  504:
+    npt: 72
+    chi2: 108.6
+    S_E: 2.7
+    theory:
+      fast_table: fastNLO
+      nlo_code: NLOJet++
+      nnlo_kfactor: NNLOJET
+      scale: pT_jet
+  514:
+    npt: 110
+    chi2: 113.9
+    S_E: 0.3
+    theory:
+      fast_table: fastNLO
+      nlo_code: NLOJet++
+      nnlo_kfactor: NNLOJET
+      scale: pT_jet
+  521:
+    npt: 12
+    chi2: 13.3
+    S_E: 0.4
+    theory:
+      fast_table: APPLgrid/fastNLO
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: fastNLO/Matrix
+      scale: HT/2
+  528:
+    npt: 10
+    chi2: 12.8
+    S_E: 0.7
+    theory:
+      fast_table: APPLgrid/fastNLO
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: fastNLO/Matrix
+      scale: HT/2
+  544:
+    npt: 140
+    chi2: 201.6
+    S_E: 3.3
+    theory:
+      fast_table: APPLgrid
+      nlo_code: NLOJet++
+      nnlo_kfactor: NNLOJET
+      scale: pT_jet
+  553:
+    npt: 171
+    chi2: 273.4
+    S_E: 4.7
+    theory:
+      fast_table: APPLgrid
+      nlo_code: NLOJet++/NNLOJET
+      nnlo_kfactor: NNLOJET
+      scale: pT_jet
+  554:
+    npt: 177
+    chi2: 232.5
+    S_E: 2.7
+    theory:
+      fast_table: APPLgrid
+      nlo_code: NLOJet++/NNLOJET
+      nnlo_kfactor: NNLOJET
+      scale: pT_jet
+  555:
+    npt: 78
+    chi2: 88.6
+    S_E: 0.9
+    theory:
+      fast_table: APPLgrid
+      nlo_code: NLOJet++/NNLOJET
+      nnlo_kfactor: NNLOJET
+      scale: pT_jet
+  556:
+    npt: 118
+    chi2: 87.3
+    S_E: -2.1
+    theory:
+      fast_table: APPLgrid
+      nlo_code: NLOJet++/NNLOJET
+      nnlo_kfactor: NNLOJET
+      scale: pT_jet
+  557:
+    npt: 164
+    chi2: 192.8
+    S_E: 1.5
+    theory:
+      fast_table: APPLgrid
+      nlo_code: NLOJet++/NNLOJET
+      nnlo_kfactor: NNLOJET
+      scale: pT_jet
+  573:
+    npt: 16
+    chi2: 18.4
+    S_E: 0.6
+    theory:
+      nlo_code: fastNLO
+      scale: HT/4, mT/2
+  580:
+    npt: 15
+    chi2: 12.9
+    S_E: -1.1
+    theory:
+      nlo_code: fastNLO
+      scale: HT/4, mT/2
+  581:
+    npt: 15
+    chi2: 17.0
+    S_E: 0.5
+    theory:
+      fast_table: APPLgrid/fastNLO
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: fastNLO/Matrix
+      scale: HT/2
+  587:
+    npt: 34
+    chi2: 36.2
+    S_E: 0.3
+    theory:
+      fast_table: APPLgrid/fastNLO
+      nlo_code: MCFM+MCfast
+      nnlo_kfactor: fastNLO/Matrix
+      scale: HT/2

@@ -1,0 +1,23 @@
+# E201: E605 p+Cu Drell-Yan. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 201
+name: E605 p+Cu Drell-Yan
+type: FT
+tags: [nuclear_target]
+collab: E605
+ecm_GeV: 38.8
+beam: pCu
+process: [gamma_star]
+description: E605 sigma_mumu, p+Cu Drell-Yan
+paper:
+  bibkey: Moreno:1990sf
+  journal: Phys. Rev. D43 (1991) 2815-2836
+  doi: 10.1103/PhysRevD.43.2815
+  url: https://doi.org/10.1103/PhysRevD.43.2815
+  hepdata: https://www.hepdata.net/record/ins302822
+exclude:
+  m_ll:
+  - [9.0, 10.5]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+cuts_notes:
+- 'm_ll: Upsilon region removed (Sec. IV.A of the paper), from KineticCuts/E201.yml'
+data_file: e605

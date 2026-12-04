@@ -1,0 +1,24 @@
+# E218: LHCb 13 TeV Z. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 218
+name: LHCb 13 TeV Z
+type: DY
+tags: [Z, Z_rapidity]
+collab: LHCb
+ecm_GeV: 13000
+beam: pp
+lumi_fb: 0.29
+process: [Z0]
+description: LHCb 13 TeV Z, 0.29 fb-1, pT_l>20 GeV, 2.0<eta<4.5, 60<m_ll<120 GeV
+paper:
+  bibkey: LHCb:2021huf
+  arxiv: '2112.07458'
+  url: https://arxiv.org/pdf/2112.07458
+paper_cuts_text:
+- 'Z0: Z/gamma* -> mu mu: pT_mu > 20 GeV, 2.0 < eta_mu < 4.5 for both muons, 60 < m_mumu < 120 GeV.'
+cuts:
+  all:
+    pT_l: [20, null]
+    eta_l: [2.0, 4.5]
+    m_ll: [60, 120]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+data_file: LHCb13Zy2_Decom.data_up2025

@@ -1,0 +1,24 @@
+# E217: LHCb 8 TeV W. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 217
+name: LHCb 8 TeV W
+type: DY
+tags: [W]
+collab: LHCb
+ecm_GeV: 8000
+beam: pp
+lumi_fb: 2.0
+process: [Wp, Wm]
+description: LHCb 8 TeV W->e nu, 2.0 fb-1, pT_e>20 GeV, 2.00<eta<4.25
+paper:
+  bibkey: LHCb:2016zpq
+  arxiv: '1608.01484'
+  journal: JHEP 10 (2016) 030
+  doi: 10.1007/JHEP10(2016)030
+  url: https://arxiv.org/pdf/1608.01484
+paper_cuts_text: ['Wp+Wm: W -> e nu: pT_e > 20 GeV, 2.00 < eta_e < 4.25.']
+cuts:
+  all:
+    pT_l: [20, null]
+    eta_l: [2.0, 4.25]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+data_file: LHCb8W_Lastm2.data_up2025

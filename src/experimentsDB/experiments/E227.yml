@@ -1,0 +1,26 @@
+# E227: CDF 1.96 TeV e asymmetry. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 227
+name: CDF 1.96 TeV e asymmetry
+type: DY
+tags: [W, charge_asymmetry]
+collab: CDF
+ecm_GeV: 1960
+beam: ppbar
+lumi_fb: 0.17
+process: [Wp, Wm]
+description: CDF A_e^charge, 0.17 fb-1, W->e nu, |eta_e|<2.5, pT_e,nu>25 GeV
+paper:
+  bibkey: Acosta:2005ud
+  arxiv: hep-ex/0501023
+  journal: Phys. Rev. D71 (2005) 051104
+  doi: 10.1103/PhysRevD.71.051104
+  url: INSPIRE-texkey:Acosta:2005ud
+paper_cuts_text:
+- 'Wp+Wm: W -> e nu charge asymmetry: pT_e > 25 GeV, pT_nu > 25 GeV, |eta_e| < 2.5 (02framework.tex).'
+cuts:
+  all:
+    pT_l: [25, null]
+    pT_nu: [25, null]
+    abs_eta_l: [null, 2.5]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+data_file: cdfLasy2

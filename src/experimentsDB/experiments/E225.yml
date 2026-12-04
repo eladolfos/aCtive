@@ -1,0 +1,26 @@
+# E225: CDF 1.8 TeV W asymmetry. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 225
+name: CDF 1.8 TeV W asymmetry
+type: DY
+tags: [W, charge_asymmetry]
+collab: CDF
+ecm_GeV: 1800
+beam: ppbar
+lumi_fb: 0.11
+process: [Wp, Wm]
+description: CDF A_l^charge, 0.11 fb-1, W->l nu, 0<|y_l|<2.5, pT_l,nu>25 GeV
+paper:
+  bibkey: Abe:1998rv
+  arxiv: hep-ex/9809001
+  journal: Phys. Rev. Lett. 81 (1998) 5754--5759
+  doi: 10.1103/PhysRevLett.81.5754
+  url: INSPIRE-texkey:Abe:1998rv
+paper_cuts_text:
+- 'Wp+Wm: W -> l nu charge asymmetry: pT_l > 25 GeV, pT_nu > 25 GeV, |y_l| < 2.5 (02framework.tex).'
+cuts:
+  all:
+    pT_l: [25, null]
+    pT_nu: [25, null]
+    abs_y_l: [null, 2.5]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+data_file: cdfLasy

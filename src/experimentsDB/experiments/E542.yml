@@ -1,0 +1,21 @@
+# E542: CMS 7 TeV jets (2014). One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 542
+name: CMS 7 TeV jets (2014)
+type: jets
+tags: [inclusive_jet]
+collab: CMS
+ecm_GeV: 7000
+beam: pp
+lumi_fb: 5.0
+description: CMS 7 TeV 5 fb-1, single inclusive jet cross section, R=0.7 (extended in y)
+paper:
+  bibkey: Chatrchyan:2014gia
+  arxiv: '1406.0324'
+  journal: Phys. Rev. D90 (2014) 072006
+  doi: 10.1103/PhysRevD.90.072006
+cuts:
+  all:
+    abs_y_jet: [null, 3.0]
+    pT_jet: [56, 1327]
+cuts_source: CT18 paper, section on LHC inclusive jet production
+data_file: CMS7jtR7y6

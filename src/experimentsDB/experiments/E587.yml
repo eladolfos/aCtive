@@ -1,0 +1,16 @@
+# E587: ATLAS 13 TeV ttbar l+jets. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 587
+name: ATLAS 13 TeV ttbar l+jets
+type: top
+tags: [ttbar]
+collab: ATLAS
+ecm_GeV: 13000
+beam: pp
+lumi_fb: 36.0
+description: ATLAS 13 TeV l+jets y_ttbar + m_ttbar + y_ttbar^B + HT_ttbar, 36 fb-1, absolute cross sections
+paper:
+  bibkey: ATLAS:2019hxz
+  arxiv: '1908.07305'
+  journal: Eur. Phys. J. C 79 (2019) 1028
+  doi: 10.1140/epjc/s10052-019-7525-6
+data_file: ATL13LepJ_MttYttYBHTtt

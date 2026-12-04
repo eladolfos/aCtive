@@ -1,0 +1,27 @@
+# E261: CDF Z rapidity. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 261
+name: CDF Z rapidity
+type: DY
+tags: [Z, Z_rapidity]
+collab: CDF
+ecm_GeV: 1960
+beam: ppbar
+lumi_fb: 2.1
+process: [Z0]
+description: CDF dsigma(Z)/dy_Z, 2.1 fb-1, Z->ee, 0<y_Z<2.9, 66<m_ee<116 GeV
+paper:
+  bibkey: Aaltonen:2010zza
+  arxiv: '0908.3914'
+  journal: Phys. Lett. B692 (2010) 232-239
+  doi: 10.1016/j.physletb.2010.06.043
+  url: INSPIRE-texkey:Aaltonen:2010zza
+paper_cuts_text:
+- 'Z0: Z/gamma* -> e e: 66 < m_ee < 116 GeV, 0 < |y_Z| < 2.9; data corrected to full lepton acceptance (no lepton pT/eta cuts).'
+cuts:
+  all:
+    m_ll: [66, 116]
+    abs_y_Z: [null, 2.9]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+cuts_notes:
+- 'abs_y_Z: data corrected to full lepton acceptance: no lepton cuts'
+data_file: ZyCDF2_up2025

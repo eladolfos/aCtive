@@ -1,0 +1,15 @@
+# E169: H1 F_L. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 169
+name: H1 F_L
+type: DIS
+tags: [HERA]
+collab: H1
+ecm_GeV: null
+beam: e+-p
+description: H1 longitudinal structure function F_L
+paper:
+  bibkey: Collaboration:2010ry
+  arxiv: '1012.4355'
+  journal: Eur. Phys. J. C71 (2011) 1579
+  doi: 10.1140/epjc/s10052-011-1579-4
+data_file: H1FL10

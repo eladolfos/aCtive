@@ -1,0 +1,14 @@
+# E101: BCDMS F2p. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 101
+name: BCDMS F2p
+type: DIS
+tags: []
+collab: BCDMS
+ecm_GeV: null
+beam: mu p
+description: BCDMS F2^p
+paper:
+  bibkey: Benvenuti:1989rh
+  journal: Phys. Lett. B223 (1989) 485-489
+  doi: 10.1016/0370-2693(89)91637-7
+data_file: BcdF2pCor

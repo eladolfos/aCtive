@@ -1,0 +1,16 @@
+# Allowed tags of experiments/E*.yml (a test checks that every tag used is here and that none is unused).
+W: W production (the measurement contains W data)
+Z: Z/gamma* production at collider energies (the measurement contains Z data)
+charge_asymmetry: W charge asymmetry
+Z_rapidity: Z (or dilepton) rapidity distribution
+Z_pT: Z transverse-momentum distribution
+Z_3D: triple-differential Drell-Yan (|y|, cos theta*, mass)
+cross_section_ratio: cross-section ratio (sigma_pd/2sigma_pp, F2d/F2p)
+dimuon_DIS: charged-current DIS dimuon production (strangeness)
+heavy_flavor: charm or bottom production in DIS
+HERA: HERA data
+nuclear_target: 'heavy nuclear target (Fe, Cu): nuclear corrections matter'
+deuteron_target: 'deuteron target: deuteron corrections matter'
+inclusive_jet: inclusive jet production
+ttbar: top-quark pair production
+neutrino_DIS: 'neutrino (or antineutrino) DIS on a heavy target: structure functions or dimuon production'

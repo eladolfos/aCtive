@@ -1,0 +1,447 @@
+# CT18family: data catalog of CT18, CT18A, CT18X and CT18Z. Details of each experiment live here, once.
+# The members (CT18NNLO.yml, ...) only list which of these experiments they contain.
+fit: CT18family
+member: false
+order: NNLO
+description: 'Data catalog of the CT18 family (CT18, CT18A, CT18X, CT18Z): every data set used by any of them, with its details once.
+  Not a fit itself; its members list which data sets they use.'
+source: CT18 paper (arXiv:1912.10053), tables EXP_1 and EXP_2 (npt, chi2, S_E; CT18 and CT18Z), and the theory tables of Sec. 3. chi2
+  and S_E are given per member; '-' where the paper gives none (CT18A and CT18X, except E248 in CT18A).
+global_cuts: null
+cuts_status: unconfirmed
+cuts_note: The global cuts (DIS Q and W, ...) are not stated in the paper text and are not confirmed. Only the cuts listed under an
+  experiment's `cuts` are known.
+experiments:
+  101:
+    npt: 337
+    chi2:
+      CT18NNLO: 374
+      CT18ZNNLO: 384
+    S_E:
+      CT18NNLO: 1.4
+      CT18ZNNLO: 1.8
+  102:
+    npt: 250
+    chi2:
+      CT18NNLO: 280
+      CT18ZNNLO: 287
+    S_E:
+      CT18NNLO: 1.3
+      CT18ZNNLO: 1.6
+  104:
+    npt: 123
+    chi2:
+      CT18NNLO: 126
+      CT18ZNNLO: 116
+    S_E:
+      CT18NNLO: 0.2
+      CT18ZNNLO: -0.4
+  108:
+    npt: 85
+    chi2:
+      CT18NNLO: 85.6
+    S_E:
+      CT18NNLO: 0.1
+    paper_flag: dagger
+    notes: Not fitted in CT18Z; the paper's CT18Z value (chi2 86.8, S_E 0.2) is a prediction.
+  109:
+    npt: 96
+    chi2:
+      CT18NNLO: 86.5
+    S_E:
+      CT18NNLO: -0.7
+    paper_flag: dagger
+    notes: Not fitted in CT18Z; the paper's CT18Z value (chi2 85.6, S_E -0.7) is a prediction.
+  110:
+    npt: 69
+    chi2:
+      CT18NNLO: 78.8
+      CT18ZNNLO: 76.0
+    S_E:
+      CT18NNLO: 0.9
+      CT18ZNNLO: 0.6
+  111:
+    npt: 86
+    chi2:
+      CT18NNLO: 33.8
+      CT18ZNNLO: 31.4
+    S_E:
+      CT18NNLO: -5.2
+      CT18ZNNLO: -5.6
+  124:
+    npt: 38
+    chi2:
+      CT18NNLO: 18.5
+      CT18ZNNLO: 30.3
+    S_E:
+      CT18NNLO: -2.7
+      CT18ZNNLO: -0.9
+  125:
+    npt: 33
+    chi2:
+      CT18NNLO: 38.5
+      CT18ZNNLO: 56.7
+    S_E:
+      CT18NNLO: 0.7
+      CT18ZNNLO: 2.5
+  126:
+    npt: 40
+    chi2:
+      CT18NNLO: 29.9
+      CT18ZNNLO: 35.0
+    S_E:
+      CT18NNLO: -1.1
+      CT18ZNNLO: -0.5
+  127:
+    npt: 38
+    chi2:
+      CT18NNLO: 19.8
+      CT18ZNNLO: 18.7
+    S_E:
+      CT18NNLO: -2.5
+      CT18ZNNLO: -2.7
+  145:
+    npt: 10
+    chi2:
+      CT18NNLO: 6.8
+      CT18ZNNLO: 7.0
+    S_E:
+      CT18NNLO: -0.6
+      CT18ZNNLO: -0.6
+  147:
+    npt: 47
+    chi2:
+      CT18NNLO: 58.3
+      CT18ZNNLO: 56.4
+    S_E:
+      CT18NNLO: 1.1
+      CT18ZNNLO: 1.0
+  160:
+    npt: 1120
+    chi2:
+      CT18NNLO: 1408
+      CT18ZNNLO: 1378
+    S_E:
+      CT18NNLO: 5.7
+      CT18ZNNLO: 5.1
+  169:
+    npt: 9
+    chi2:
+      CT18NNLO: 17.0
+      CT18ZNNLO: 15.4
+    S_E:
+      CT18NNLO: 1.7
+      CT18ZNNLO: 1.4
+  201:
+    npt: 119
+    chi2:
+      CT18NNLO: 103.4
+      CT18ZNNLO: 102.4
+    S_E:
+      CT18NNLO: -1.0
+      CT18ZNNLO: -1.1
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: FEWZ
+      scale: M_ll
+  203:
+    npt: 15
+    chi2:
+      CT18NNLO: 16.1
+      CT18ZNNLO: 17.9
+    S_E:
+      CT18NNLO: 0.3
+      CT18ZNNLO: 0.6
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: FEWZ
+      scale: M_ll
+  204:
+    npt: 184
+    chi2:
+      CT18NNLO: 244
+      CT18ZNNLO: 240
+    S_E:
+      CT18NNLO: 2.9
+      CT18ZNNLO: 2.7
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: FEWZ
+      scale: M_ll
+  225:
+    npt: 11
+    chi2:
+      CT18NNLO: 9.0
+      CT18ZNNLO: 9.3
+    S_E:
+      CT18NNLO: -0.3
+      CT18ZNNLO: -0.2
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: ResBos
+      scale: M_ll
+  227:
+    npt: 11
+    chi2:
+      CT18NNLO: 13.5
+      CT18ZNNLO: 13.4
+    S_E:
+      CT18NNLO: 0.6
+      CT18ZNNLO: 0.6
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: ResBos
+      scale: M_W
+  234:
+    npt: 9
+    chi2:
+      CT18NNLO: 9.1
+      CT18ZNNLO: 9.0
+    S_E:
+      CT18NNLO: 0.2
+      CT18ZNNLO: 0.1
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: ResBos
+      scale: M_W
+  245:
+    npt: 33
+    chi2:
+      CT18NNLO: 53.8
+      CT18ZNNLO: 39.9
+    S_E:
+      CT18NNLO: 2.2
+      CT18ZNNLO: 0.9
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM/aMCfast
+      nnlo_kfactor: FEWZ/MCFM
+      scale: M_W, M_ll
+  246:
+    npt: 17
+    chi2:
+      CT18NNLO: 17.7
+      CT18ZNNLO: 18.0
+    S_E:
+      CT18NNLO: 0.2
+      CT18ZNNLO: 0.3
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM/aMCfast
+      nnlo_kfactor: FEWZ/MCFM
+      scale: M_W, M_ll
+  248:
+    npt: 34
+    chi2:
+      CT18ZNNLO: 88.7
+      CT18ANNLO: 88
+    S_E:
+      CT18ZNNLO: 4.8
+      CT18ANNLO: 4.7
+    paper_flag: double_dagger
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM/aMCfast
+      nnlo_kfactor: FEWZ/MCFM/DYNNLO
+      scale: M_W, M_ll
+    notes: 'Only 34 of the 61 published points are fitted (W+, W- and the central Z peak, 66 < m_ll < 116 GeV). In CT18NNLO and CT18XNNLO
+      the set is not fitted: the paper''s CT18 value (chi2 287.3, S_E 13.7) is a prediction.'
+  249:
+    npt: 11
+    chi2:
+      CT18NNLO: 11.4
+      CT18ZNNLO: 12.1
+    S_E:
+      CT18NNLO: 0.2
+      CT18ZNNLO: 0.4
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM/aMCfast
+      nnlo_kfactor: FEWZ/MCFM
+      scale: M_W, M_ll
+  250:
+    npt: 34
+    chi2:
+      CT18NNLO: 73.7
+      CT18ZNNLO: 59.4
+    S_E:
+      CT18NNLO: 3.7
+      CT18ZNNLO: 2.6
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM/aMCfast
+      nnlo_kfactor: FEWZ/MCFM
+      scale: M_W, M_ll
+  253:
+    npt: 27
+    chi2:
+      CT18NNLO: 30.2
+      CT18ZNNLO: 28.3
+    S_E:
+      CT18NNLO: 0.5
+      CT18ZNNLO: 0.3
+    theory:
+      fast_table: APPLgrid
+      nlo_code: MCFM
+      nnlo_kfactor: NNLOJET
+      scale: sqrt(pT_ll^2 + M_ll^2)
+    cuts:
+      pT_ll: [45, 150]
+  260:
+    npt: 28
+    chi2:
+      CT18NNLO: 16.9
+      CT18ZNNLO: 18.7
+    S_E:
+      CT18NNLO: -1.7
+      CT18ZNNLO: -1.3
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: Vrap
+      scale: M_ll
+  261:
+    npt: 29
+    chi2:
+      CT18NNLO: 48.7
+      CT18ZNNLO: 61.1
+    S_E:
+      CT18NNLO: 2.2
+      CT18ZNNLO: 3.3
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: Vrap
+      scale: M_ll
+  266:
+    npt: 11
+    chi2:
+      CT18NNLO: 7.9
+      CT18ZNNLO: 12.2
+    S_E:
+      CT18NNLO: -0.6
+      CT18ZNNLO: 0.4
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: ResBos
+      scale: M_W
+  267:
+    npt: 11
+    chi2:
+      CT18NNLO: 4.6
+      CT18ZNNLO: 5.5
+    S_E:
+      CT18NNLO: -1.6
+      CT18ZNNLO: -1.3
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: ResBos
+      scale: M_W
+  268:
+    npt: 41
+    chi2:
+      CT18NNLO: 44.4
+    S_E:
+      CT18NNLO: 0.4
+    paper_flag: double_dagger_2
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: ResBos
+      scale: M_W, M_ll
+    notes: Replaced by E248 in CT18A and CT18Z. The paper's CT18Z value (chi2 50.6, S_E 1.1) is a prediction, the set is not fitted
+      there.
+  281:
+    npt: 13
+    chi2:
+      CT18NNLO: 22.8
+      CT18ZNNLO: 20.5
+    S_E:
+      CT18NNLO: 1.7
+      CT18ZNNLO: 1.4
+    theory:
+      nlo_code: CTEQ
+      nnlo_kfactor: ResBos
+      scale: M_W
+  504:
+    npt: 72
+    chi2:
+      CT18NNLO: 122
+      CT18ZNNLO: 117
+    S_E:
+      CT18NNLO: 3.5
+      CT18ZNNLO: 3.2
+  514:
+    npt: 110
+    chi2:
+      CT18NNLO: 113.8
+      CT18ZNNLO: 115.2
+    S_E:
+      CT18NNLO: 0.3
+      CT18ZNNLO: 0.4
+  542:
+    npt: 158
+    chi2:
+      CT18NNLO: 194.7
+      CT18ZNNLO: 188.6
+    S_E:
+      CT18NNLO: 2.0
+      CT18ZNNLO: 1.7
+    theory:
+      fast_table: fastNLO
+      nlo_code: NLOJet++
+      nnlo_kfactor: NNLOJET
+      scale: pT
+  544:
+    npt: 140
+    chi2:
+      CT18NNLO: 202.7
+      CT18ZNNLO: 203.0
+    S_E:
+      CT18NNLO: 3.3
+      CT18ZNNLO: 3.4
+    theory:
+      fast_table: APPLgrid
+      nlo_code: NLOJet++
+      nnlo_kfactor: NNLOJET
+      scale: pT
+  545:
+    npt: 185
+    chi2:
+      CT18NNLO: 210.3
+      CT18ZNNLO: 207.6
+    S_E:
+      CT18NNLO: 1.3
+      CT18ZNNLO: 1.2
+    theory:
+      fast_table: fastNLO
+      nlo_code: NLOJet++
+      nnlo_kfactor: NNLOJET
+      scale: pT
+  573:
+    npt: 16
+    chi2:
+      CT18NNLO: 18.9
+      CT18ZNNLO: 19.1
+    S_E:
+      CT18NNLO: 0.6
+      CT18ZNNLO: 0.6
+    theory:
+      fast_table: fastNNLO
+      nlo_code: fastNNLO
+      nnlo_kfactor: fastNNLO
+      scale: H_T/4, m_T/2
+  580:
+    npt: 15
+    chi2:
+      CT18NNLO: 9.4
+      CT18ZNNLO: 10.7
+    S_E:
+      CT18NNLO: -1.1
+      CT18ZNNLO: -0.8
+    theory:
+      fast_table: fastNNLO
+      nlo_code: fastNNLO
+      nnlo_kfactor: fastNNLO
+      scale: H_T/4, m_T/2
+paper_flags:
+  dagger: CDHSW data, not included in CT18Z
+  double_dagger: included in CT18A and CT18Z, not in CT18 and CT18X
+  double_dagger_2: replaced by E248 in CT18A and CT18Z

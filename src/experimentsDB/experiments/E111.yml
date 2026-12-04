@@ -1,0 +1,15 @@
+# E111: CCFR xF3p. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 111
+name: CCFR xF3p
+type: DIS
+tags: [neutrino_DIS, nuclear_target]
+collab: CCFR
+ecm_GeV: null
+beam: nu Fe
+description: CCFR x_B F3^p
+paper:
+  bibkey: Seligman:1997mc
+  arxiv: hep-ex/9701017
+  journal: Phys. Rev. Lett. 79 (1997) 1213
+  doi: 10.1103/PhysRevLett.79.1213
+data_file: ccfrf3.md

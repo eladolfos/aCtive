@@ -1,0 +1,16 @@
+# E521: ATLAS 13 TeV ttbar all-hadronic. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 521
+name: ATLAS 13 TeV ttbar all-hadronic
+type: top
+tags: [ttbar]
+collab: ATLAS
+ecm_GeV: 13000
+beam: pp
+lumi_fb: 36.1
+description: ATLAS 13 TeV all-hadronic y_ttbar, 36.1 fb-1, absolute cross section
+paper:
+  bibkey: ATLAS:2020ccu
+  arxiv: '2006.09274'
+  journal: JHEP 01 (2021) 033
+  doi: 10.1007/JHEP01(2021)033
+data_file: ATL13ytt

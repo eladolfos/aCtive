@@ -1,0 +1,21 @@
+# E553: ATLAS 8 TeV jets. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 553
+name: ATLAS 8 TeV jets
+type: jets
+tags: [inclusive_jet]
+collab: ATLAS
+ecm_GeV: 8000
+beam: pp
+lumi_fb: 20.3
+description: ATLAS 8 TeV inclusive jet d2sigma/(dpT d|y|), 20.3 fb-1, R=0.6
+paper:
+  bibkey: ATLAS:2017kux
+  arxiv: '1706.03192'
+  journal: JHEP 09 (2017) 020
+  doi: 10.1007/JHEP09(2017)020
+cuts:
+  all:
+    abs_y_jet: [null, 3.0]
+    pT_jet: [70, 2500]
+cuts_source: CT25 paper table
+data_file: ATL8_Inc_HTDecor

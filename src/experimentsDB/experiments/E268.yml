@@ -1,0 +1,16 @@
+# E268: ATLAS 7 TeV W/Z (35 pb-1). One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 268
+name: ATLAS 7 TeV W/Z (35 pb-1)
+type: DY
+tags: [W, Z, charge_asymmetry]
+collab: ATLAS
+ecm_GeV: 7000
+beam: pp
+lumi_fb: 0.035
+description: ATLAS 7 TeV 35 pb-1 W/Z cross sections, A_ch
+paper:
+  bibkey: Aad:2011dm
+  arxiv: '1109.5141'
+  journal: Phys. Rev. D85 (2012) 072004
+  doi: 10.1103/PhysRevD.85.072004
+data_file: ATL7_WZ

@@ -1,0 +1,14 @@
+# E109: CDHSW xF3p. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 109
+name: CDHSW xF3p
+type: DIS
+tags: [neutrino_DIS, nuclear_target]
+collab: CDHSW
+ecm_GeV: null
+beam: nu Fe
+description: CDHSW x_B F3^p (single-nucleon structure function from neutrino-iron DIS)
+paper:
+  bibkey: Berge:1989hr
+  journal: Z. Phys. C49 (1991) 187
+  doi: 10.1007/BF01555493
+data_file: cdhswf3

@@ -1,0 +1,23 @@
+# E554: ATLAS 13 TeV jets. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 554
+name: ATLAS 13 TeV jets
+type: jets
+tags: [inclusive_jet]
+collab: ATLAS
+ecm_GeV: 13000
+beam: pp
+lumi_fb: 3.2
+description: ATLAS 13 TeV inclusive jet d2sigma/(dpT d|y|), 3.2 fb-1, R=0.4
+paper:
+  bibkey: ATLAS:2017ble
+  arxiv: '1711.02692'
+  journal: JHEP 05 (2018) 195
+  doi: 10.1007/JHEP05(2018)195
+cuts:
+  all:
+    abs_y_jet: [null, 3.0]
+    pT_jet: [100, 3937]
+cuts_source: CT25 paper table
+data_file: ATL13_Inc_HTDecor
+notes: Table 2 of the paper prints bib key CMS:2016lna for this ATLAS set (a CMS 8 TeV paper); the text (Inclusive Jet Production) cites
+  ATLAS:2017ble for ATLAS 13 TeV, used here.

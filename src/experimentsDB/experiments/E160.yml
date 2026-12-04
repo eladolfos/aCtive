@@ -1,0 +1,15 @@
+# E160: HERA I+II NC/CC DIS. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 160
+name: HERA I+II NC/CC DIS
+type: DIS
+tags: [HERA]
+collab: H1+ZEUS
+ecm_GeV: null
+beam: e+-p
+description: HERA I+II combined NC/CC DIS, 1.0 fb-1
+paper:
+  bibkey: Abramowicz:2015mha
+  arxiv: '1506.06042'
+  journal: Eur. Phys. J. C75 (2015) 580
+  doi: 10.1140/epjc/s10052-015-3710-4
+data_file: HERAIpII

@@ -1,0 +1,48 @@
+# CT25FlatP: CT25NNLO without the data sets marked with a star or a dagger in the paper. Details (npt, chi2, theory, cuts) of each experiment are in CT25NNLO.yml.
+fit: CT25FlatP
+parent: CT25NNLO
+description: "CT25NNLO without the data sets marked with a star or a dagger in the paper"
+rule: "all data sets except those marked with a star or a dagger (paper_flag in CT25NNLO.yml)"
+n_experiments: 41
+experiments:
+  - 101  # BCDMS F2p
+  - 148  # H1/ZEUS charm
+  - 149  # H1/ZEUS bottom
+  - 160  # HERA I+II NC/CC DIS
+  - 203  # E866 sigma_pd/2sigma_pp
+  - 204  # E866 p+p Drell-Yan
+  - 206  # SeaQuest sigma_pd/2sigma_pp
+  - 211  # ATLAS 8 TeV W
+  - 212  # CMS 13 TeV Z
+  - 214  # ATLAS 8 TeV Z 3D
+  - 215  # ATLAS 5.02 TeV W/Z
+  - 217  # LHCb 8 TeV W
+  - 218  # LHCb 13 TeV Z
+  - 225  # CDF 1.8 TeV W asymmetry
+  - 227  # CDF 1.96 TeV e asymmetry
+  - 234  # D0 mu asymmetry
+  - 245  # LHCb 7 TeV W/Z
+  - 246  # LHCb 8 TeV Z
+  - 248  # ATLAS 7 TeV W/Z
+  - 249  # CMS 8 TeV mu asymmetry
+  - 250  # LHCb 8 TeV W/Z
+  - 253  # ATLAS 8 TeV Z pT
+  - 260  # D0 Z rapidity
+  - 261  # CDF Z rapidity
+  - 266  # CMS 7 TeV mu asymmetry
+  - 267  # CMS 7 TeV e asymmetry
+  - 281  # D0 e asymmetry
+  - 504  # CDF jets
+  - 514  # D0 jets
+  - 521  # ATLAS 13 TeV ttbar all-hadronic
+  - 528  # CMS 13 TeV ttbar dilepton
+  - 544  # ATLAS 7 TeV jets
+  - 553  # ATLAS 8 TeV jets
+  - 554  # ATLAS 13 TeV jets
+  - 555  # CMS 13 TeV jets
+  - 556  # CMS 7 TeV jets
+  - 557  # CMS 8 TeV jets
+  - 573  # CMS 8 TeV ttbar
+  - 580  # ATLAS 8 TeV ttbar
+  - 581  # CMS 13 TeV ttbar l+jets
+  - 587  # ATLAS 13 TeV ttbar l+jets

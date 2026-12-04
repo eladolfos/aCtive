@@ -1,0 +1,21 @@
+# E514: D0 jets. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 514
+name: D0 jets
+type: jets
+tags: [inclusive_jet]
+collab: D0
+ecm_GeV: 1960
+beam: ppbar
+lumi_fb: 0.7
+description: D0 inclusive jet d2sigma/(dpT d|y|), 0.70 fb-1, R=0.7
+paper:
+  bibkey: D0:2008nou
+  arxiv: '0802.2400'
+  journal: Phys. Rev. Lett. 101 (2008) 062001
+  doi: 10.1103/PhysRevLett.101.062001
+cuts:
+  all:
+    abs_y_jet: [null, 2.4]
+    pT_jet: [50, 600]
+cuts_source: CT25 paper table
+data_file: d02jtCor2

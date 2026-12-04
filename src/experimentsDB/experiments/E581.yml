@@ -1,0 +1,16 @@
+# E581: CMS 13 TeV ttbar l+jets. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 581
+name: CMS 13 TeV ttbar l+jets
+type: top
+tags: [ttbar]
+collab: CMS
+ecm_GeV: 13000
+beam: pp
+lumi_fb: 137.0
+description: CMS 13 TeV l+jets m_ttbar, 137 fb-1, absolute cross sections
+paper:
+  bibkey: CMS:2021vhb
+  arxiv: '2108.02803'
+  journal: Phys. Rev. D 104 (2021) 092013
+  doi: 10.1103/PhysRevD.104.092013
+data_file: CMS13lj21mtt

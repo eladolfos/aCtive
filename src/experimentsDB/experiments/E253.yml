@@ -1,0 +1,42 @@
+# E253: ATLAS 8 TeV Z pT. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 253
+name: ATLAS 8 TeV Z pT
+type: DY
+tags: [Z, Z_pT]
+collab: ATLAS
+ecm_GeV: 8000
+beam: pp
+lumi_fb: 20.3
+process: [Zgamma]
+description: ATLAS 8 TeV dsigma/dpT_ll, 20.3 fb-1, 45<=pT_ll<=150 GeV, M_ll in [46,150] GeV
+paper:
+  bibkey: Aad:2015auj
+  arxiv: '1512.02192'
+  journal: Eur. Phys. J. C76 (2016) 291
+  doi: 10.1140/epjc/s10052-016-4070-4
+  url: https://inspirehep.net/search?p=Aad:2015auj
+paper_cuts_text:
+- 'Zgamma: Z/gamma* -> ll: pT_l > 20 GeV, |eta_l| < 2.4, |y_ll| < 2.4, 46 < m_ll < 66 GeV (paper Table 1). CT25 fits only 45 <= pT_ll
+  <= 150 GeV (02framework.tex).'
+- 'Zgamma: Z/gamma* -> ll: pT_l > 20 GeV, |eta_l| < 2.4, |y_ll| < 2.4, 66 < m_ll < 116 GeV (paper Table 1). CT25 fits only 45 <= pT_ll
+  <= 150 GeV.'
+- 'Zgamma: Z/gamma* -> ll: pT_l > 20 GeV, |eta_l| < 2.4, |y_ll| < 2.4, 116 < m_ll < 150 GeV (paper Table 1). CT25 fits only 45 <= pT_ll
+  <= 150 GeV.'
+cuts:
+  m46_66:
+    pT_l: [20, null]
+    abs_eta_l: [null, 2.4]
+    abs_y_ll: [null, 2.4]
+    m_ll: [46, 66]
+  m66_116:
+    pT_l: [20, null]
+    abs_eta_l: [null, 2.4]
+    abs_y_ll: [null, 2.4]
+    m_ll: [66, 116]
+  m116_150:
+    pT_l: [20, null]
+    abs_eta_l: [null, 2.4]
+    abs_y_ll: [null, 2.4]
+    m_ll: [116, 150]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+data_file: ATL8ZpT

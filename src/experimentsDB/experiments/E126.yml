@@ -1,0 +1,15 @@
+# E126: CCFR nu dimuon. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 126
+name: CCFR nu dimuon
+type: DIS
+tags: [dimuon_DIS, neutrino_DIS, nuclear_target]
+collab: CCFR
+ecm_GeV: null
+beam: nu Fe
+description: CCFR sigma_mumu, nu (dimuon, charged-current DIS)
+paper:
+  bibkey: Goncharov:2001qe
+  arxiv: hep-ex/0102049
+  journal: Phys. Rev. D64 (2001) 112006
+  doi: 10.1103/PhysRevD.64.112006
+data_file: CcfrNuChXN

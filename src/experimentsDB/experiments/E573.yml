@@ -1,0 +1,16 @@
+# E573: CMS 8 TeV ttbar. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 573
+name: CMS 8 TeV ttbar
+type: top
+tags: [ttbar]
+collab: CMS
+ecm_GeV: 8000
+beam: pp
+lumi_fb: 19.7
+description: CMS 8 TeV ttbar, 19.7 fb-1, normalized double-differential top pT and y
+paper:
+  bibkey: Sirunyan:2017azo
+  arxiv: '1703.01630'
+  journal: Eur. Phys. J. C77 (2017) 459
+  doi: 10.1140/epjc/s10052-017-4984-5
+data_file: CMS8pTtyt

@@ -1,0 +1,28 @@
+# E246: LHCb 8 TeV Z. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 246
+name: LHCb 8 TeV Z
+type: DY
+tags: [Z, Z_rapidity]
+collab: LHCb
+ecm_GeV: 8000
+beam: pp
+lumi_fb: 2.0
+process: [Zgamma]
+description: LHCb 8 TeV dsigma(Z)/dy_Z, 2.0 fb-1, Z->ee, 2.0<=y_Z<=4.25
+paper:
+  bibkey: Aaij:2015vua
+  arxiv: '1503.00963'
+  journal: JHEP 05 (2015) 109
+  doi: 10.1007/JHEP05(2015)109
+  url: INSPIRE-texkey:Aaij:2015vua
+paper_cuts_text:
+- 'Zgamma: Z/gamma* -> e e: pT_e > 20 GeV, 2.0 < eta_e < 4.5 for both electrons, 60 < m_ee < 120 GeV; table in 2.0 < y_Z < 4.25.'
+cuts:
+  all:
+    pT_l: [20, null]
+    eta_l: [2.0, 4.5]
+    m_ll: [60, 120]
+    y_Z: [2.0, 4.25]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+cuts_notes: ['y_Z: range of the table']
+data_file: LHCb8ZResKF_up2025

@@ -1,0 +1,32 @@
+# E250: LHCb 8 TeV W/Z. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 250
+name: LHCb 8 TeV W/Z
+type: DY
+tags: [W, Z, Z_rapidity]
+collab: LHCb
+ecm_GeV: 8000
+beam: pp
+lumi_fb: 2.0
+process: [Wp, Wm, Zgamma]
+description: LHCb 8 TeV dsigma(W+-/Z)/d(eta_mu / y_Z), 2.0 fb-1, 2.0<=eta_mu<=4.5, 2.0<=y_Z<=4.5
+paper:
+  bibkey: Aaij:2015zlq
+  arxiv: '1511.08039'
+  journal: JHEP 01 (2016) 155
+  doi: 10.1007/JHEP01(2016)155
+  url: INSPIRE-texkey:Aaij:2015zlq
+paper_cuts_text:
+- 'Wp+Wm: W -> mu nu: pT_mu > 20 GeV, 2.0 < eta_mu < 4.5 (paper Sec. 1).'
+- 'Zgamma: Z/gamma* -> mu mu: pT_mu > 20 GeV, 2.0 < eta_mu < 4.5 for both muons, 60 < m_mumu < 120 GeV; table in 2.0 < y_Z < 4.5.'
+cuts:
+  W:
+    pT_l: [20, null]
+    eta_l: [2.0, 4.5]
+  Z:
+    pT_l: [20, null]
+    eta_l: [2.0, 4.5]
+    m_ll: [60, 120]
+    y_Z: [2.0, 4.5]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+cuts_notes: ['Z y_Z: range of the table']
+data_file: LHCb8WZ_up2025

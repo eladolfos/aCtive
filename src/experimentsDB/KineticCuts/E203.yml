@@ -1,0 +1,51 @@
+# Fixed-target Drell-Yan metadata; see FIXED_TARGET_README.md for the schema.
+# These are acceptance-corrected cross sections or target ratios, not on-shell Z samples.
+# The collider ROOT extraction backend does not implement this measurement yet.
+
+ExpID: E203
+COLABORATION: E866_NuSea
+RefUrl: https://arxiv.org/abs/hep-ex/0103030
+SOURCE_LOCATION: "Tables III (mass selections) and XI (combined cross-section ratio)."
+iBeam: pH_pD
+ECM: 38.76  # GeV; retain the original CTEQ table's energy
+TYPE: FT
+PROCESS: gamma_star
+BEAM: {particle: proton, momentum_GeV: 800}
+TARGETS: [hydrogen, deuterium]
+OBSERVABLE: {expression: "sigma(pd)/(2*sigma(pp))", units: dimensionless}
+FRAME: hadron_CM
+ScaleFactor: 1
+BinVariable: x2
+# Published x2 bin edges, not the first (rapidity) column of the CTEQ table.
+BINS: [0.015, 0.030, 0.045, 0.060, 0.075, 0.090, 0.105, 0.120, 0.135, 0.150, 0.175, 0.200, 0.225, 0.250, 0.300, 0.350]
+CUTS:
+  x2: [0.015, 0.350]
+# Union within each setting; settings must be combined with their acceptances.
+# Do not replace this by a universal 4.5-GeV threshold or veto mean masses 9.63/10.44.
+MASS_WINDOWS_BY_SETTING:
+  low: [[4.0, 8.8]]
+  intermediate: [[4.3, 8.8], [10.8, null]]
+  high: [[4.5, 9.0], [10.7, null]]
+BINNING:
+  MODE: edges
+  SOURCE: "hep-ex/0103030, Table XI"
+  MEAN_X2: [0.026, 0.038, 0.052, 0.067, 0.082, 0.097, 0.112, 0.127, 0.142, 0.161, 0.186, 0.211, 0.236, 0.269, 0.315]
+DATA_TABLE:
+  FILE: e866f_up2025
+  SKIPROWS: 6
+  NPOINTS: 15
+  COORDINATE_COLUMNS: {y_B: 0, M_B: 1, x_F: 2}
+  VALUE_COLUMN: 3
+  EXISTING_K_COLUMNS: {NLO_over_LO_pn: 6, W432_over_NLO_pn: 7, NLO_over_LO_pp: 8, W432_over_NLO_pp: 9}
+  MATCH_ON: [y_B, M_B, x_F]
+  YAO_TABLE: other/DY/FixedTarget/e866f_Yao
+  NOTES: "Rows follow ascending published x2 bins, but y_B decreases. Stored Q values are theory coordinates and differ slightly from Table XI event-averaged masses."
+TARGET_RATIO:
+  CHANNELS: [pp, pn]
+  APPROXIMATION: "sigma(pd) = sigma(pp) + sigma(pn), neglecting deuteron nuclear effects"
+  FORMULA: "R_order = (sigma_pp_order + sigma_pn_order)/(2*sigma_pp_order)"
+  KFACTOR: "R_W321/R_NLO; neither K_pn nor K_pn/K_pp alone"
+PIPELINE:
+  STATUS: metadata_only
+  REQUIRES: [fixed_target_ROOT_samples_pp_pn, x2_definition, setting_acceptances, target_ratio_backend]
+NOTES: "Table XI combines all three spectrometer settings. No additional hard xF, muon pT, or eta cut is inferred from average kinematics."

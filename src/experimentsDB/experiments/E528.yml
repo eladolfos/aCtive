@@ -1,0 +1,16 @@
+# E528: CMS 13 TeV ttbar dilepton. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 528
+name: CMS 13 TeV ttbar dilepton
+type: top
+tags: [ttbar]
+collab: CMS
+ecm_GeV: 13000
+beam: pp
+lumi_fb: 35.9
+description: CMS 13 TeV dilepton y_ttbar, 35.9 fb-1, absolute cross sections
+paper:
+  bibkey: CMS:2018adi
+  arxiv: '1811.06625'
+  journal: JHEP 02 (2019) 149
+  doi: 10.1007/JHEP02(2019)149
+data_file: CMS13ytt

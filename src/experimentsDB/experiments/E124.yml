@@ -1,0 +1,13 @@
+# E124: NuTeV nu dimuon. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 124
+name: NuTeV nu dimuon
+type: DIS
+tags: [dimuon_DIS, neutrino_DIS, nuclear_target]
+collab: NuTeV
+ecm_GeV: null
+beam: nu Fe
+description: NuTeV sigma_mumu, nu (dimuon, charged-current DIS)
+paper:
+  bibkey: Mason:2006qa
+  doi: 10.2172/879078
+data_file: NuTvNuChXN

@@ -1,0 +1,27 @@
+# E214: ATLAS 8 TeV Z 3D. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 214
+name: ATLAS 8 TeV Z 3D
+type: DY
+tags: [Z, Z_3D]
+collab: ATLAS
+ecm_GeV: 8000
+beam: pp
+lumi_fb: 20.2
+process: [Zgamma]
+description: ATLAS 8 TeV Z 3D, 20.2 fb-1, pT_l>20 GeV, |eta_l|<2.4, 46<m_ll<200 GeV
+paper:
+  bibkey: ATLAS:2017rue
+  arxiv: '1710.05167'
+  journal: JHEP 12 (2017) 059
+  doi: 10.1007/JHEP12(2017)059
+  url: https://arxiv.org/pdf/1710.05167
+paper_cuts_text:
+- 'Zgamma: Z/gamma* -> ll: pT_l > 20 GeV, |eta_l| < 2.4, 46 < m_ll < 200 GeV; triple differential in |y_ll|, cos theta* (Collins-Soper)
+  and m_ll.'
+cuts:
+  all:
+    pT_l: [20, null]
+    abs_eta_l: [null, 2.4]
+    m_ll: [46, 200]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+data_file: ATL8Z3d

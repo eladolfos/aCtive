@@ -1,0 +1,22 @@
+# E555: CMS 13 TeV jets. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 555
+name: CMS 13 TeV jets
+type: jets
+tags: [inclusive_jet]
+collab: CMS
+ecm_GeV: 13000
+beam: pp
+lumi_fb: 36.5
+description: CMS 13 TeV inclusive jet d2sigma/(dpT d|y|), 36.5 fb-1, R=0.7
+paper:
+  bibkey: CMS:2024trs
+  arxiv: '2412.16665'
+  journal: Phys. Lett. B 868 (2025) 139651
+  doi: 10.1016/j.physletb.2025.139651
+cuts:
+  all:
+    abs_y_jet: [null, 2.0]
+    pT_jet: [97, 3103]
+cuts_source: CT25 paper table
+data_file: CMS13_Inc_HT
+notes: The text quotes 33.5 fb-1 for the CMS 13 TeV set, Table 2 quotes 36.5 fb-1.

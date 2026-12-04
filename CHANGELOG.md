@@ -4,6 +4,9 @@ All notable changes to aCtive. Versions follow [semantic versioning](https://sem
 
 ## [Unreleased]
 
+### Added
+- Experiments database (`src/experimentsDB/`, `active-exp`): one YAML file per measurement (`experiments/E<ID>.yml`, found from the CTEQ ID, with name, tags and cuts as numbers) and one per fit or variant (`fits/`). A fit (CT25NNLO: 48 data sets with npt, chi2, S_E and theory settings; the CT18 family CT18NNLO, CT18ANNLO, CT18XNNLO and CT18ZNNLO, with 40 data sets and chi2 per member, through a data catalog `CT18family`) has the details once; each variant (CT25pd, CT25FlatP) just lists its experiment IDs. `active-exp table <fit or variant>` prints the experiments with the same columns every time (md, text, csv, tsv or json; `--out` writes a file and records it in the project memory), filtered by type, tag, collaboration and energy. `active-exp ids ... --in-dta F.dta` gives the data set numbers of a group for `DATASETS` in an L2 input, keeps only those present in the `.dta`, and reports the ones the database does not know. `show` details one experiment with its cuts. New skill `experiments`, which also explains how to run L2 for a group of data (jets, DIS, charge asymmetries) separately. `pyyaml` is added to `environment.yml` and the environment check.
+
 ## [1.3.1] - 2026-12-03
 
 ### Added

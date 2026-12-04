@@ -1,0 +1,21 @@
+# E557: CMS 8 TeV jets. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 557
+name: CMS 8 TeV jets
+type: jets
+tags: [inclusive_jet]
+collab: CMS
+ecm_GeV: 8000
+beam: pp
+lumi_fb: 19.7
+description: CMS 8 TeV inclusive jet d2sigma/(dpT d|y|), 19.7 fb-1, R=0.7
+paper:
+  bibkey: CMS:2024trs
+  arxiv: '2412.16665'
+  journal: Phys. Lett. B 868 (2025) 139651
+  doi: 10.1016/j.physletb.2025.139651
+cuts:
+  all:
+    abs_y_jet: [null, 3.0]
+    pT_jet: [74, 1784]
+cuts_source: CT25 paper table
+data_file: CMS8jtR7_v1

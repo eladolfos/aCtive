@@ -1,0 +1,50 @@
+# Fixed-target Drell-Yan metadata; see FIXED_TARGET_README.md for the schema.
+# These are acceptance-corrected cross sections or target ratios, not on-shell Z samples.
+# The collider ROOT extraction backend does not implement this measurement yet.
+
+ExpID: E206
+COLABORATION: SeaQuest_E906
+RefUrl: https://arxiv.org/abs/2103.04024
+SOURCE_LOCATION: "Table 1 (cross-section ratio), Methods (M>4.5), Extended Data Table 3 (acceptance)."
+iBeam: pH_pD
+ECM: 15.07  # GeV, per the CTEQ table; proton beam momentum is 120 GeV
+TYPE: FT
+PROCESS: gamma_star
+BEAM: {particle: proton, momentum_GeV: 120}
+TARGETS: [hydrogen, deuterium]
+OBSERVABLE: {expression: "sigma(pd)/(2*sigma(pp))", units: dimensionless}
+FRAME: hadron_CM
+ScaleFactor: 1
+BinVariable: x2  # target momentum fraction xt in the publication
+BINS: [0.130, 0.160, 0.195, 0.240, 0.290, 0.350, 0.450]
+CUTS:
+  M_B: [4.5, null]  # strict lower bound in the paper; no published upper mass cut
+  x2: [0.130, 0.450]
+BINNING:
+  MODE: edges
+  SOURCE: "2103.04024, Table 1"
+  MEAN_X2: [0.147, 0.179, 0.216, 0.263, 0.315, 0.385]
+  MEAN_X1: [0.688, 0.611, 0.554, 0.519, 0.498, 0.477]
+  NOTES: "x2 resolution delta_xt is not a bin half-width. Bins are the Table 1 xt intervals."
+ACCEPTANCE:
+  REQUIRED: true
+  SOURCE: "2103.04024, Extended Data Table 3"
+  NOTES: "Theory must be folded with the published xb-dependent acceptance in each xt bin; no rectangular xb or xF cut substitutes for it."
+DATA_TABLE:
+  FILE: e906aF_up2025
+  SKIPROWS: 6
+  NPOINTS: 6
+  COORDINATE_COLUMNS: {y_B: 0, M_B: 1, x_F: 2}
+  VALUE_COLUMN: 3
+  EXISTING_K_COLUMNS: {NLO_over_LO_pn: 8, W432_over_NLO_pn: 9, NLO_over_LO_pp: 10, W432_over_NLO_pp: 11}
+  MATCH_ON: [y_B, M_B, x_F]
+  NOTES: "Rows follow ascending published x2 bins. Preserve the CTEQ Q and y coordinates; its Q values differ from the event-averaged masses in Table 1."
+TARGET_RATIO:
+  CHANNELS: [pp, pn]
+  APPROXIMATION: "sigma(pd) = sigma(pp) + sigma(pn), neglecting deuteron nuclear effects"
+  FORMULA: "R_order = (sigma_pp_order + sigma_pn_order)/(2*sigma_pp_order)"
+  KFACTOR: "R_W321/R_NLO with identical acceptance folding for both orders"
+PIPELINE:
+  STATUS: metadata_only
+  REQUIRES: [fixed_target_ROOT_samples_pp_pn, x2_definition, published_acceptance_folding, target_ratio_backend]
+NOTES: "The dimuon vertex and laboratory-angle selection are detector/reconstruction requirements, not LHC-style fiducial pT/eta cuts on the corrected ratio."

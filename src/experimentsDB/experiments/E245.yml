@@ -1,0 +1,32 @@
+# E245: LHCb 7 TeV W/Z. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 245
+name: LHCb 7 TeV W/Z
+type: DY
+tags: [W, Z, Z_rapidity]
+collab: LHCb
+ecm_GeV: 7000
+beam: pp
+lumi_fb: 1.0
+process: [Wp, Wm, Z0]
+description: LHCb 7 TeV dsigma(W+-/Z)/d(eta_mu / y_Z), 1.0 fb-1, 2.0<=eta_mu<=4.5, 2.0<=y_Z<=4.25
+paper:
+  bibkey: Aaij:2015gna
+  arxiv: '1505.07024'
+  journal: JHEP 08 (2015) 039
+  doi: 10.1007/JHEP08(2015)039
+  url: INSPIRE-texkey:Aaij:2015gna
+paper_cuts_text:
+- 'Wp+Wm: W -> mu nu: pT_mu > 20 GeV, 2.0 < eta_mu < 4.5.'
+- 'Z0: Z/gamma* -> mu mu: pT_mu > 20 GeV, 2.0 < eta_mu < 4.5 for both muons, 60 < m_mumu < 120 GeV; table in 2.0 < y_Z < 4.25 (02framework.tex).'
+cuts:
+  W:
+    pT_l: [20, null]
+    eta_l: [2.0, 4.5]
+  Z:
+    pT_l: [20, null]
+    eta_l: [2.0, 4.5]
+    m_ll: [60, 120]
+    y_Z: [2.0, 4.25]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+cuts_notes: ['Z y_Z: range of the table']
+data_file: LHCb7ZWrap_up2025

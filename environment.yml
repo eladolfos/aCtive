@@ -13,3 +13,4 @@ dependencies:
   - matplotlib    # plots
   - plotly        # interactive plots (interactive: true -> .html)
   - pillow        # tools/make_logo.py (regenerating the logo)
+  - pyyaml        # experiments database (src/experimentsDB, src/core/expdb.py)

@@ -1,0 +1,65 @@
+# Fixed-target Drell-Yan metadata; see FIXED_TARGET_README.md for the schema.
+# These are acceptance-corrected cross sections or target ratios, not on-shell Z samples.
+# The collider ROOT extraction backend does not implement this measurement yet.
+
+ExpID: E204
+COLABORATION: E866_NuSea
+RefUrl: https://arxiv.org/abs/hep-ex/0302019
+BIN_SOURCE: https://arxiv.org/abs/hep-ex/0301031
+SOURCE_LOCATION: "Webb thesis, Table 5.1 (hydrogen); journal paper Figure 1 and mass/xF selection."
+iBeam: pp
+ECM: 38.75  # GeV, per the CTEQ table
+TYPE: FT
+PROCESS: gamma_star
+BEAM: {particle: proton, momentum_GeV: 800}
+TARGET: {material: hydrogen, normalization: per_nucleon}
+OBSERVABLE: {expression: "M^3 * d2sigma/(dM*dx_F)", units: "nb*GeV^2/nucleon"}
+FRAME: hadron_CM
+ScaleFactor: 1
+CUTS:
+  x_F: [-0.05, 0.80]
+MASS_WINDOWS: [[4.20, 8.70], [10.85, 16.85]]
+# Keep the resonance gap out of the histogram: BINS is not one continuous mass vector.
+BinVariable: M_B
+BINS_BY_WINDOW:
+  low: [4.20, 4.70, 5.20, 5.70, 6.20, 6.70, 7.20, 7.70, 8.20, 8.70]
+  high: [10.85, 11.85, 12.85, 14.85, 16.85]
+BinVariable2: x_F
+BINS2: [-0.05, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80]
+BINNING:
+  MODE: mass_xF
+  SOURCE: "hep-ex/0301031, Table 5.1, printed pp.103-115"
+  NOTES: "Each XF_BLOCK has all nine low-mass bins and only the declared high-mass bins; missing bins are not measurements. Table means are not edges."
+  XF_BLOCKS:
+    - {rows: [0, 9], x_F: [-0.05, 0.05], HIGH_BIN_INDICES: [0]}
+    - {rows: [10, 19], x_F: [0.05, 0.1], HIGH_BIN_INDICES: [0]}
+    - {rows: [20, 29], x_F: [0.1, 0.15], HIGH_BIN_INDICES: [0]}
+    - {rows: [30, 41], x_F: [0.15, 0.2], HIGH_BIN_INDICES: [0, 1, 2]}
+    - {rows: [42, 53], x_F: [0.2, 0.25], HIGH_BIN_INDICES: [0, 1, 2]}
+    - {rows: [54, 65], x_F: [0.25, 0.3], HIGH_BIN_INDICES: [0, 1, 2]}
+    - {rows: [66, 77], x_F: [0.3, 0.35], HIGH_BIN_INDICES: [0, 1, 2]}
+    - {rows: [78, 89], x_F: [0.35, 0.4], HIGH_BIN_INDICES: [0, 1, 2]}
+    - {rows: [90, 101], x_F: [0.4, 0.45], HIGH_BIN_INDICES: [0, 1, 2]}
+    - {rows: [102, 113], x_F: [0.45, 0.5], HIGH_BIN_INDICES: [0, 1, 2]}
+    - {rows: [114, 126], x_F: [0.5, 0.55], HIGH_BIN_INDICES: [0, 1, 2, 3]}
+    - {rows: [127, 138], x_F: [0.55, 0.6], HIGH_BIN_INDICES: [0, 1, 2]}
+    - {rows: [139, 150], x_F: [0.6, 0.65], HIGH_BIN_INDICES: [0, 1, 2]}
+    - {rows: [151, 162], x_F: [0.65, 0.7], HIGH_BIN_INDICES: [0, 1, 2]}
+    - {rows: [163, 173], x_F: [0.7, 0.75], HIGH_BIN_INDICES: [0, 2]}
+    - {rows: [174, 183], x_F: [0.75, 0.8], HIGH_BIN_INDICES: [0]}
+DATA_TABLE:
+  FILE: e866ppxf_up2025
+  SKIPROWS: 6
+  NPOINTS: 184
+  COORDINATE_COLUMNS: {y_B: 0, M_B: 1, x_F: 2}
+  VALUE_COLUMN: 3
+  EXISTING_K_COLUMNS: {NLO_over_LO: 8, W432_over_NLO: 9}
+  MATCH_ON: [M_B, x_F]
+  YAO_TABLE: other/DY/FixedTarget/e866ppxf_Yao
+NORMALIZATION:
+  DATA: per_nucleon
+  NOTES: "Compare M^3*d2sigma/(dM*dxF), including both bin widths and pb-to-nb conversion; a rapidity density has a different Jacobian."
+PIPELINE:
+  STATUS: metadata_only
+  REQUIRES: [fixed_target_ROOT_samples_pp, xF_definition, mass_xF_binning, two_coordinate_matching]
+NOTES: "The CTEQ table incorporates radiative corrections and keeps 184 pp data points. Preserve the existing K columns; Yao text columns w321/LO and w432/w321 are not W321/NLO."

@@ -15,6 +15,7 @@
 | `epump-analysis` | Plot a correlation cosine or L2 sensitivity from matched eigenvector inputs. |
 | `epump-run` | Run the C++ ePump update (observables, chi2, PDFs, alpha_s) in its container, locally or on MSU HPCC. |
 | `l2-sensitivity` | Compute L2 sensitivities of the fitted data sets from a Hessian set's `.dta`/`.pds` files (C++ on HPCC or pure Python). |
+| `experiments` | List the experiments used in a fit (CT25NNLO, CT25pd, CT25FlatP) in a fixed-structure table, show one experiment (collaboration, energy, npt, chi2, paper, cuts), and pick the data sets of a group (jets, DIS, charge asymmetries) for an L2 study. |
 
 ## Quick start: use aCtive in any project folder
 

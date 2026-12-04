@@ -1,0 +1,48 @@
+# Fixed-target Drell-Yan metadata; see FIXED_TARGET_README.md for the schema.
+# These are acceptance-corrected cross sections or target ratios, not on-shell Z samples.
+# The collider ROOT extraction backend does not implement this measurement yet.
+
+ExpID: E201 #
+COLABORATION: E605
+RefUrl: https://doi.org/10.1103/PhysRevD.43.2815
+HEPData: https://www.hepdata.net/record/ins302822
+SOURCE_LOCATION: "Paper Table VIII; HEPData Tables 1-7 (rapidity), not Tables 17-21 (pT)."
+iBeam: pCu
+ECM: 38.8  # GeV, per-nucleon CM energy in the CTEQ table
+TYPE: FT
+PROCESS: gamma_star
+BEAM: {particle: proton, energy_GeV: 800}
+TARGET: {material: copper, Z: 29, normalization: per_nucleon}
+OBSERVABLE: {expression: "M^3 * d2sigma/(dM*dy)", units: "nb*GeV^2/nucleon"}
+FRAME: hadron_CM
+ScaleFactor: 1  # signed rapidity; no absolute-rapidity folding
+CUTS: {}
+EXCLUDE_WINDOWS:
+  M_B: [[9.0, 10.5]]  # Section IV.A: remove the Upsilon region
+# The accessible Table VIII and CTEQ table supply sampling coordinates, not verified edges.
+# Do not turn their mass/rapidity centres into histogram edges by midpoint interpolation.
+BinVariable: y_B
+BINS: null
+BINNING:
+  MODE: point_grid
+  VARIABLES: [y_B, M_B]
+  EDGE_STATUS: unverified
+  RAPIDITY_CENTERS: [-0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.4]
+  MASS_CENTERS_GEV: [7.10, 7.31, 7.51, 7.71, 7.91, 8.11, 8.31, 8.50, 8.71, 8.91, 10.51, 10.71, 10.91, 11.31, 12.11, 13.31, 14.91, 16.91]
+  NOTES: "Use the 119 actual coordinate pairs in DATA_TABLE, not a Cartesian product. Mass/rapidity bin boundaries await the numerical HEPData export."
+DATA_TABLE:
+  FILE: e605_up2025
+  SKIPROWS: 6
+  NPOINTS: 119
+  COORDINATE_COLUMNS: {y_B: 0, M_B: 1, sqrt_tau: 2}
+  VALUE_COLUMN: 3
+  EXISTING_K_COLUMNS: {NLO_over_LO: 8, W432_over_NLO: 9}
+  MATCH_ON: [y_B, M_B]
+  YAO_TABLE: other/DY/FixedTarget/e605_Yao
+NORMALIZATION:
+  DATA: per_nucleon
+  NUCLEAR_CORRECTIONS: "Paper assumes cross section proportional to atomic weight; no Fermi-motion correction. Preserve the pCu target, or document an explicit nucleon mixture."
+PIPELINE:
+  STATUS: metadata_only
+  REQUIRES: [fixed_target_ROOT_samples, copper_target_weights, verified_bin_edges, two_coordinate_matching]
+NOTES: "No LHC-style muon pT/eta cuts are imposed on this corrected continuum observable. The xF selection [-0.1,0.2] in the paper's pT distributions is not a cut on Table VIII."

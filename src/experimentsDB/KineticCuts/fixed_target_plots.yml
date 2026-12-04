@@ -1,0 +1,101 @@
+# Plot/readout registry of the fixed-target Drell-Yan measurements (kf_tools.ft_results / ft_plots).
+#
+# Physics metadata (cuts, bins, targets, ECM) lives in KineticCuts/E201,E203,E204,E206.yml and is NOT repeated here.
+# This file only adds what is needed to read the simulation files and draw the paper-style figures:
+#   short   : short name of the measurement (e605, e866ppxf, e866f, e906aF); used by the HPCC import
+#   beams   : beam/target tokens of the simulation file names (Simulations/*/<beam>_<ecm>_<PDF>_DY_<ExpID>_<ORDER>.txt)
+#   kind    : 'absolute' (theory column = calculation name) or 'ratio' (theory columns = <ratio_prefix><calc>)
+#   data    : experimental table in data2025d/ (columns are zero-based; errors may be total, or stat + sys)
+#   group   : variable that splits the points into curves (paper figures draw one curve per group)
+#   paper   : files under src/ that define the figure conventions (captions and tables were read from them)
+# Paths are relative to the project root unless said otherwise.
+
+experiments:
+  E201:
+    beams: [pCu]
+    short: e605
+    title: "E605  p+Cu, 800 GeV"
+    kind: absolute
+    observable: "M<sup>3</sup> d<sup>2</sup>σ/(dM dy)"
+    units: "nb GeV<sup>2</sup>/nucleon"
+    xlabel: "M (GeV)"
+    group: y
+    group_label: "y"
+    x: Q
+    gaps: [[9.0, 10.5]]      # Upsilon region excluded (KineticCuts/E201.yml); theory lines are broken here
+    data:
+      file: e605_up2025
+      skiprows: 6
+      norm_line: 4          # 0-based line of the header holding NormErr (fraction) as first number
+      columns: {y: 0, Q: 1, aux: 2, value: 3, err_tot: 4}
+    paper:
+      - src/201_E605/submission.yaml          # HEPData record ins302822, Tables 1-26
+      - src/CTEQ_datalists_papers/201_FERMILAB-PUB-90-223-Phys.Rev. D43 (1991) 2815-2836.pdf
+    figure_note: "Moreno et al., PRD 43, 2815: cross section vs M for each rapidity; no dy/dxF Jacobian."
+
+  E204:
+    beams: [pp]
+    short: e866ppxf
+    title: "E866/NuSea  p+p, 800 GeV"
+    kind: absolute
+    observable: "M<sup>3</sup> d<sup>2</sup>σ/(dM dx<sub>F</sub>)"
+    units: "nb GeV<sup>2</sup>/nucleon"
+    xlabel: "M (GeV)"
+    group: x_F_low          # xF blocks of KineticCuts/E204.yml
+    group_label: "x<sub>F</sub>"
+    x: Q
+    gaps: [[8.7, 10.85]]     # resonance window between the low- and high-mass settings
+    data:
+      file: e866ppxf_up2025
+      skiprows: 6
+      norm_line: 4
+      columns: {y: 0, Q: 1, xF: 2, value: 3, err_tot: 4}
+    paper:
+      - src/204_E866/abs_prl_sub.tex           # Fig. 1 (xF bins, decades), Fig. 2 (data/NLO vs x2, x1), Table K'
+      - src/CTEQ_datalists_papers/204_e866ppxf_hep-ex0302019v1.pdf
+    figure_note: "Webb et al. (hep-ex/0302019) Fig. 1: cross section per xF bin in alternate decades; Fig. 2: data/NLO vs x2 and x1."
+
+  E203:
+    beams: [pp, pd]
+    short: e866f
+    title: "E866/NuSea  σ(pd)/2σ(pp), 800 GeV"
+    kind: ratio
+    ratio_prefix: ratio_
+    channels: [pp, pd, pn]   # pn = 2 pd - pp, computed when reading
+    observable: "σ<sub>pd</sub> / 2σ<sub>pp</sub>"
+    units: ""
+    xlabel: "x<sub>2</sub>"
+    group: null
+    x: x2_published_mean
+    data:
+      file: e866f_up2025
+      skiprows: 6
+      norm_line: 4
+      columns: {y: 0, Q: 1, xF: 2, value: 3, err_stat: 4, err_sys_abs: 5}
+    paper:
+      - src/203_E866/prdxxx.tex                # Figs. 7-8 (ratio vs x2), Table XI
+      - src/CTEQ_datalists_papers/203_e866f_hep-ex0103030v1.pdf
+    figure_note: "Towell et al. (hep-ex/0103030) Fig. 8: ratio vs x2 with NLO curves."
+
+  E206:
+    beams: [pp, pd]
+    short: e906aF
+    title: "SeaQuest/E906  σ(pd)/2σ(pp), 120 GeV"
+    kind: ratio
+    ratio_prefix: ratio_
+    channels: [pp, pd, pn]   # pn = 2 pd - pp, computed when reading
+    observable: "σ<sub>pd</sub> / 2σ<sub>pp</sub>"
+    units: ""
+    xlabel: "x<sub>t</sub> (= x<sub>2</sub>)"
+    group: null
+    x: x2_published_mean
+    data:
+      file: e906aF_up2025
+      skiprows: 6
+      norm_line: 4
+      columns: {y: 0, Q: 1, xF: 2, value: 3, err_stat: 4, err_sys_pct: 7}
+    paper:
+      - src/206_E906/aa_NatureArxiv.tex        # Fig. 1 (ratio vs xt, stat bars + syst boxes), Table 1
+      - src/CTEQ_datalists_papers/206_SeaQuest_906_2103.04024.pdf
+    figure_note: "Dove et al., Nature 590, 561: ratio vs xt, statistical bars and systematic boxes. Theory here has NO acceptance folding (Extended Data Table 3 not applied)."
+    no_acceptance: true

@@ -1,0 +1,15 @@
+# E110: CCFR F2p. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 110
+name: CCFR F2p
+type: DIS
+tags: [neutrino_DIS, nuclear_target]
+collab: CCFR
+ecm_GeV: null
+beam: nu Fe
+description: CCFR F2^p
+paper:
+  bibkey: Yang:2000ju
+  arxiv: hep-ex/0009041
+  journal: Phys. Rev. Lett. 86 (2001) 2742
+  doi: 10.1103/PhysRevLett.86.2742
+data_file: ccfrf2.mi

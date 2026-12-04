@@ -1,0 +1,14 @@
+# E102: BCDMS F2d. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 102
+name: BCDMS F2d
+type: DIS
+tags: [deuteron_target]
+collab: BCDMS
+ecm_GeV: null
+beam: mu d
+description: BCDMS F2^d
+paper:
+  bibkey: Benvenuti:1989fm
+  journal: Phys. Lett. B237 (1990) 592-598
+  doi: 10.1016/0370-2693(90)91231-Y
+data_file: BcdF2dCor

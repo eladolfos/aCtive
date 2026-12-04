@@ -1,0 +1,29 @@
+# E211: ATLAS 8 TeV W. One measurement, independent of any fit; which fits use it is in fits/*.yml.
+id: 211
+name: ATLAS 8 TeV W
+type: DY
+tags: [W]
+collab: ATLAS
+ecm_GeV: 8000
+beam: pp
+lumi_fb: 20.2
+process: [Wp, Wm]
+description: ATLAS 8 TeV W (dsigma_W+/deta_mu, dsigma_W-/deta_mu), 20.2 fb-1, pT_mu>25, pT_nu>25 GeV, |eta_mu|<2.5, mT>40 GeV
+paper:
+  bibkey: ATLAS:2019fgb
+  arxiv: '1904.05631'
+  journal: Eur. Phys. J. C 79 (2019) 760
+  doi: 10.1140/epjc/s10052-019-7199-0
+  url: https://arxiv.org/pdf/1904.05631
+paper_cuts_text:
+- 'Wp+Wm: W -> mu nu: pT_mu > 25 GeV, pT_nu > 25 GeV, |eta_mu| < 2.4, m_T > 40 GeV (02framework.tex lists |eta_mu| < 2.5).'
+cuts:
+  all:
+    pT_l: [25, null]
+    pT_nu: [25, null]
+    abs_eta_l: [null, 2.4]
+    mT: [40, null]
+cuts_source: KineticCuts PAPER_CUTS (measurement paper)
+cuts_notes:
+- 'abs_eta_l: CT25 table lists |eta| < 2.5; same result with the ATLAS bins'
+data_file: ATL8W_new3

@@ -22,7 +22,8 @@ The full table is in `README.md` ("Agent layout") and `src/README.md`.
 - `src/` is grouped by topic:
   - `epump/`: drivers built on ePump (`run_epump_C.py`, `hpcc_epump.py`, `run_l2.py`, and `l2_dta.py`, the Python port of ePump's `.dta`/`.pds` readers).
   - `plot/`: `pdfplot.py`, plus `figstyle.py` with the shared figure style, formats and plotly output.
-  - `core/`: `memory.py`.
+  - `core/`: `memory.py`, and `expdb.py` (queries the experiments database; needs PyYAML).
+  - `experimentsDB/`: data. `experiments/E<ID>.yml` (a measurement, found from its CTEQ ID), `fits/<SET>.yml` (a fit with the details, or a variant that only lists IDs and has a `parent`; a catalog with `member: false` holds the details of a family whose members use different data, as CT18) and `tags.yml` are the database; `KineticCuts/` is the K-factor setup, to become `recipes/kfactor/` later. See its `README.md`.
   - `assets/`: logos.
 - `tools/` holds `check_env.py` (conda env), `update.py` (self-update), `release.py` (releases) and `make_logo.py`.
 - `docs/l2_sensitivity.md` documents the L2 methods.
@@ -45,7 +46,7 @@ To try the launcher, use a temporary project folder outside this one, and put a 
 ## Conventions
 
 - **The agent never computes science by hand.** Drivers are deterministic: same inputs give byte-identical tables, written with `%.10e`, in a fixed order, with no timestamps in results. Report numbers from their output tables.
-- **Python.** Core tools use only the standard library: memory, launcher helpers, `check_env`, `update`, HPCC and the L2 Python engine. Plotting needs the conda env `cteq-active` (`environment.yml`: lhapdf, numpy, matplotlib, plotly, pillow).
+- **Python.** Core tools use only the standard library: memory, launcher helpers, `check_env`, `update`, HPCC and the L2 Python engine. Plotting needs the conda env `cteq-active` (`environment.yml`: lhapdf, numpy, matplotlib, plotly, pillow, pyyaml; `expdb.py` needs the last one).
 - **New drivers.**
   - Put the driver in the `src/` folder of what it is built on and add a `bin/active-*` wrapper.
   - Write outputs in the user's project folder, never in the agent folder.
