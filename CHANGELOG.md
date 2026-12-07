@@ -4,6 +4,8 @@ All notable changes to aCtive. Versions follow [semantic versioning](https://sem
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-07
+
 ### Added
 - Correlation between PDF flavors (skill `pdf-correlation`, command `active-pdf-corr`, driver `src/plot/run_pdf_correlation.py`): cos phi between f_a(x1, Q1) and f_b(x2, Q2) over the eigenvector directions of a Hessian set (LHAPDF `hessian`/`symmhessian`, or CTEQ `.pds`), as color maps with contours in the (x1, x2) plane, a `.tsv` table and a printed table at x = 0.001, 0.01, 0.1, 0.5. Agrees with LHAPDF's `PDFSet::correlation` to 10 decimals; replica sets are refused. Documented in `docs/pdf_correlation.md`.
 - Figure data: map panels (`"kind": "map"`, `figstyle.map_panel`), also rebuilt by `active-replot`.
