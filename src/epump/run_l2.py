@@ -240,6 +240,12 @@ def plot(out, top, formats="png", interactive=False):
         base = os.path.join(out, "l2_%s_Q%g.png" % (name, q))
         files += figstyle.save_figure(fig, base, formats)
         plt.close(fig)
+        title = "L2 sensitivity, %s, Q = %g GeV (top %d data sets)" % (name, q, len(ranked))
+        curves = [figstyle.series("E%d" % d, [x for x, _ in sorted(sets[d])], [v for _, v in sorted(sets[d])])
+                  for d in ranked]
+        files.append(figstyle.save_data(base, title, [figstyle.panel(curves, "", "x", "L2 sensitivity", "log", hlines=[0.0])],
+                                        {"tool": "l2-sensitivity", "flavor": name, "Q_GeV": q, "source": "dta_l2.tsv",
+                                         "datasets": ["E%d" % d for d in ranked]}))
         if interactive:
             if not figstyle.plotly_available():
                 print("INTERACTIVE = Y needs plotly (conda environment cteq-active): no .html made")
@@ -280,6 +286,7 @@ def record_in_memory(p, prefix, members, engine, image, out, status, started, se
                                 analysis=os.path.splitext(os.path.basename(p["IN_FILE"]))[0], output_dir=out,
                                 input_hash=h, extra={"set_prefix": prefix, "members": len(members)})
         print("[memory] %s %s" % ("already recorded as" if rec.get("duplicate") else "recorded", rec["id"]))
+        return rec
     except Exception as e:
         print("[memory] not recorded: %s" % e)
 

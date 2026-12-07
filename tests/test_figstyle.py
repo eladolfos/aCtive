@@ -51,5 +51,53 @@ class FigstyleTests(unittest.TestCase):
         self.assertIn("Plotly.newPlot", text)
 
 
+class FigureDataTests(unittest.TestCase):
+    """The .data.json written with every figure (standard library only, except the plotly rebuild)."""
+
+    def data(self):
+        band = figstyle.series("CT18", [1e-3, 1e-2, 0.1], [1.0, float("nan"), 3.0], [0.9, 1.8, 2.7], [1.1, 2.2, float("inf")],
+                               label="CT18NNLO", color="#2a78d6")
+        line = figstyle.series("E160", [0.01, 0.1], [0.5, -0.5])
+        return [figstyle.panel([band], "g", "x", "x g(x, Q)", "log", y_range=(0.5, 4)),
+                figstyle.panel([line], "", "x", "ratio", "log", hlines=[1.0], row=1)]
+
+    def test_save_and_load(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "fig.png")
+            path = figstyle.save_data(out, "Q = 100 GeV", self.data(), {"tool": "test"})
+            self.assertEqual(path, os.path.join(tmp, "fig.data.json"))        # never the name of a config such as fig.json
+            d = figstyle.load_data(path)
+            self.assertEqual(d["schema"], "active-figure-data/1")
+            s = d["panels"][0]["series"][0]
+            self.assertEqual((s["y"], s["y_high"], s["label"]), ([1.0, None, 3.0], [1.1, 2.2, None], "CT18NNLO"))
+            self.assertIsNone(d["panels"][1]["series"][0]["y_low"])
+            first = Path(path).read_bytes()
+            figstyle.save_data(out, "Q = 100 GeV", self.data(), {"tool": "test"})     # same figure, same bytes
+            self.assertEqual(Path(path).read_bytes(), first)
+
+    def test_never_overwrites_other_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            other = Path(tmp) / "fig.data.json"
+            other.write_text('{"quantity": "correlation"}')
+            with self.assertRaisesRegex(ValueError, "not overwritten"):
+                figstyle.save_data(os.path.join(tmp, "fig.png"), "t", self.data())
+            self.assertEqual(other.read_text(), '{"quantity": "correlation"}')
+            with self.assertRaises(ValueError):
+                figstyle.load_data(str(other))
+
+    @unittest.skipUnless(figstyle.plotly_available(), "needs plotly (conda environment cteq-active)")
+    def test_plotly_rebuild(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = figstyle.save_data(os.path.join(tmp, "fig.png"), "t", self.data())
+            fig = figstyle.plotly_from_data(figstyle.load_data(path))
+            self.assertEqual(len(fig.data), 4)                 # band (2 traces) + line, and the second panel's line
+            self.assertEqual(fig.layout.yaxis.type, "linear")
+            self.assertEqual(fig.layout.xaxis.type, "log")
+            sys.path.insert(0, str(Path(figstyle.__file__).parent))
+            import replot
+            self.assertEqual(replot.main([path]), 0)
+            self.assertTrue(os.path.isfile(os.path.join(tmp, "fig.replot.html")))
+
+
 if __name__ == "__main__":
     unittest.main()

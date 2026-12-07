@@ -345,6 +345,7 @@ def record_in_memory(p, out, status, env, started, seconds, command=None):
         rec = memory.record_optimize(p["IN_FILE"], out, status, env, started, seconds,
                                      command or ["run_optimize_C.py", memory.rel(p["IN_FILE"])])
         print("[memory] %s %s" % ("already recorded as" if rec.get("duplicate") else "recorded", rec["id"]))
+        return rec
     except Exception as e:  # the result never depends on the memory
         print("[memory] not recorded: %s" % e)
 

@@ -235,6 +235,34 @@ def plot_interactive(x, curves, sets, flavors, Q, cl, xlog, ylog, ylim, show, ra
     return figstyle.save_html(fig, path)
 
 
+def save_data(x, curves, sets, flavors, Q, cl, xlog, ylog, ylim, show, ratio_ylim, bands, labels, title, output,
+              reference):
+    """The numbers of the figure (figstyle's .json): per flavour, the PDF panel and/or the ratio panel, one series
+    per set with its band (bands: cl% CL)."""
+    panels = []
+    for col, flavor in enumerate(flavors):
+        ref = np.where(np.abs(curves[reference][flavor][0]) > 1e-30, curves[reference][flavor][0], np.nan)
+        pdf, ratio = [], []
+        for color, name in zip(COLORS, sets):
+            central, lower, upper = curves[name][flavor]
+            label = labels.get(name, name)
+            pdf.append(figstyle.series(name, x, central, lower if bands else None, upper if bands else None, label, color))
+            ratio.append(figstyle.series(name, x, central / ref, lower / ref if bands else None,
+                                         upper / ref if bands else None, label, color))
+        row = 0
+        if show in ("both", "pdf"):
+            panels.append(figstyle.panel(pdf, flavor, "x", "x %s(x, Q)" % flavor, "log" if xlog else "linear",
+                                         "log" if ylog else "linear", ylim, row=row, col=col))
+            row += 1
+        if show in ("both", "ratio"):
+            panels.append(figstyle.panel(ratio, flavor if row == 0 else "", "x",
+                                         "ratio to %s" % labels.get(reference, reference), "log" if xlog else "linear",
+                                         "linear", ratio_ylim, hlines=[1.0], row=row, col=col))
+    meta = {"tool": "plot-pdfs", "Q_GeV": Q, "band_cl": cl if bands else None, "flavors": list(flavors),
+            "reference": reference, "sets": {n: (v if isinstance(v, dict) else str(v)) for n, v in sets.items()}}
+    return figstyle.save_data(output, (title or "Q = %g GeV" % Q), panels, meta)
+
+
 def plot(sets, flavors=("g", "u", "d", "ubar"), Q=100.0, xmin=1e-4, xmax=0.9, npoints=200,
          cl=68.0, xlog=True, ylog=False, ylim=None, show="both", ratio_ylim=(0.8, 1.2),
          bands=True, members=None, labels=None, title=None, output="plots/pdf_comparison.png",
@@ -253,6 +281,7 @@ def plot(sets, flavors=("g", "u", "d", "ubar"), Q=100.0, xmin=1e-4, xmax=0.9, np
     curves   {set name: {flavour: (central, lower, upper)}}
     formats  file formats to write, e.g. ["png", "pdf"] (default: the extension of `output`)
     interactive  also write an interactive plotly .html next to `output` (zoom, values on hover)
+    A .json with the numbers of the figure is always written next to `output` (figstyle's schema).
     """
     if show not in ("both", "ratio", "pdf"):
         raise ValueError(f"show must be 'both', 'ratio' or 'pdf' (got {show!r}).")
@@ -322,6 +351,8 @@ def plot(sets, flavors=("g", "u", "d", "ubar"), Q=100.0, xmin=1e-4, xmax=0.9, np
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     files = figstyle.save_figure(fig, output, formats)
     plt.close(fig)
+    files.append(save_data(x, curves, sets, flavors, Q, cl, xlog, ylog, ylim, show, ratio_ylim, bands, labels,
+                           title, output, reference))
     if interactive:
         if not figstyle.plotly_available():
             raise ImportError("interactive: true needs plotly (conda environment cteq-active)")

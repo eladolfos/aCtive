@@ -5,8 +5,8 @@ Code is grouped by what it is built on, so new drivers have an obvious place.
 | Folder | Content | Files |
 | --- | --- | --- |
 | `epump/` | Everything based on ePump: its C++ code in the container, ports of it, and ePump-style analyses | `run_epump_C.py`: ePump update driver, analysis `.in` → container (local or Apptainer). `run_optimize_C.py`: ePump's eigenvector optimization (`OptimizePDF`), its own `.in` → container; self-contained, uploaded alone to HPCC. `hpcc_epump.py`: run ePump, optimization or L2 inputs on MSU HPCC. `run_l2.py` + `l2_dta.py`: L2 sensitivity from `.dta`/`.pds`, C++ or Python engine. `run_epump_plot.py` + `analysis.py`: correlation and L2 from supplied values |
-| `plot/` | Plots that are not based on ePump | `run_plot.py` + `pdfplot.py`: LHAPDF set comparisons, bands and ratios |
-| `core/` | Infrastructure shared by all drivers | `memory.py`: local memory, with JSON records and a SQLite index. `expdb.py`: queries the experiments database (YAML, needs PyYAML, so the conda env) |
+| `plot/` | Plots that are not based on ePump, and the shared figure style | `run_plot.py` + `pdfplot.py`: LHAPDF set comparisons, bands and ratios. `figstyle.py`: style, formats, plotly, and the `.data.json` written with every figure. `replot.py`: a figure rebuilt in plotly from its `.data.json` |
+| `core/` | Infrastructure shared by all drivers | `memory.py`: local memory, with JSON records and a SQLite index. `worklog.py`: the readable `active_worklog/` folder of every execution. `expdb.py`: queries the experiments database (YAML, needs PyYAML, so the conda env) |
 | `experimentsDB/` | Data, not code: the measurements used in PDF fits (`experiments/`) and the fits and variants that use them (`fits/`); see its `README.md` | `active-exp` reads it |
 | `assets/` | Logos and images | `logo.png`, `logo.txt`, `logo.ans` and `logo_welcome.txt` (made by `tools/make_logo.py`), and the README SVGs |
 

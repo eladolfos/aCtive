@@ -375,13 +375,6 @@ def record_run(kind, status, inputs=(), outputs=(), metrics=(), environment=None
     if input_hash is None:
         input_hash = sha256_json([kind, list(command), [(f["role"], f.get("sha256") or f.get("listing_sha256")) for f in inputs]])
     outputs_hash = sha256_json(sorted((f["path"], f.get("sha256")) for f in outputs)) if outputs else None
-    db = connect()
-    if outputs_hash:                               # the same result files recorded twice (e.g. fetch repeated)
-        same = db.execute("SELECT id FROM runs WHERE kind=? AND input_hash=? AND outputs_hash=? AND status=?",
-                          (kind, input_hash, outputs_hash, status)).fetchone()
-        if same:
-            db.close()
-            return {"id": same[0], "duplicate": True}
     rec = {"schema": SCHEMA, "id": new_id(t, kind, input_hash), "kind": kind, "user": user,
            "user_source": source, "created": iso(t), "aCtive_version": version(), "status": status,
            "seconds": seconds, "input_hash": input_hash, "outputs_hash": outputs_hash,
@@ -395,6 +388,14 @@ def record_run(kind, status, inputs=(), outputs=(), metrics=(), environment=None
         rec["stdout"] = stdout[-MAX_STDOUT:]
     if extra:
         rec.update(extra)
+    db = connect()
+    if outputs_hash:                               # the same result files recorded twice (e.g. fetch repeated)
+        same = db.execute("SELECT id FROM runs WHERE kind=? AND input_hash=? AND outputs_hash=? AND status=?",
+                          (kind, input_hash, outputs_hash, status)).fetchone()
+        if same:
+            db.close()
+            logged = dict(rec, id=same[0], duplicate_of=same[0])   # the work log keeps every execution
+            return {"id": same[0], "duplicate": True, "worklog": log_execution(root, logged, stdout)}
     path = write_record("runs", rec)
     index_run(db, rec, path)
     db.commit()
@@ -402,7 +403,20 @@ def record_run(kind, status, inputs=(), outputs=(), metrics=(), environment=None
         register_project(root, info, db, {"id": rec["id"], "kind": kind, "created": rec["created"],
                                           "analysis": analysis, "status": status})
     db.close()
+    rec["worklog"] = log_execution(root, rec, stdout)
     return rec
+
+
+def log_execution(root, rec, stdout=None):
+    """Folder of this execution in <project>/active_worklog (None outside a project or on failure)."""
+    if not root:
+        return None
+    try:
+        import worklog
+        return worklog.write_entry(os.path.join(root, worklog.FOLDER), rec, root, stdout)
+    except Exception as e:                         # the work log never changes a result
+        print("[worklog] not written: %s" % e)
+        return None
 
 
 def _drv():

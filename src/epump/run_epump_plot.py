@@ -52,6 +52,13 @@ def run(config_path):
     fig.tight_layout()
     files = figstyle.save_figure(fig, str(output), cfg.get('formats'))
     plt.close(fig)
+    label = 'Correlation cosine' if kind == 'correlation' else 'L2 sensitivity'
+    curve = figstyle.series(label, [x for x, _ in points], [v for _, v in points])
+    files.append(figstyle.save_data(str(output), cfg.get('title', ''),
+                                    [figstyle.panel([curve], '', 'x', label, 'log',
+                                                    y_range=(-1.05, 1.05) if kind == 'correlation' else None,
+                                                    hlines=[0.0])],
+                                    {'tool': 'epump-analysis', 'quantity': kind, 'source': cfg['pdf_csv']}))
     if cfg.get('interactive'):
         if not figstyle.plotly_available():
             raise ImportError('interactive: true needs plotly (conda environment cteq-active)')

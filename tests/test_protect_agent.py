@@ -57,7 +57,7 @@ class ProtectAgentTests(unittest.TestCase):
             return "allow"
         d = json.loads(out)["hookSpecificOutput"]
         self.assertEqual(d["hookEventName"], "PreToolUse")
-        self.assertRegex(d["permissionDecisionReason"], "agent folder|shared CT25NLO software")
+        self.assertRegex(d["permissionDecisionReason"], "agent folder|shared CT25NLO software|work log")
         return d["permissionDecision"]
 
     def test_user_session(self):
@@ -87,6 +87,18 @@ class ProtectAgentTests(unittest.TestCase):
             self.assertEqual(self.decide(tool, args, project=A), "deny", args)
         for tool, args in SHARED_WRITE:                      # copying run_epump_C.py there is part of development
             self.assertEqual(self.decide(tool, args, project=A), "allow", args)
+
+    def test_worklog(self):
+        wl = os.path.join(self.project, "active_worklog")
+        for cmd in (f"rm -rf {wl}", "rm -rf active_worklog/2026-12-07_x", 'ssh hpcc "rm -rf ~/active_worklog"',
+                    f"mv {wl} /tmp/old", f"echo x >> {wl}/index.tsv", "cd active_worklog && rm index.tsv"):
+            self.assertEqual(self.decide(*B(cmd)), "deny", cmd)
+            if not cmd.startswith("echo"):                                        # deletions: also while developing
+                self.assertEqual(self.decide(*B(cmd), project=A), "deny", cmd)
+        self.assertEqual(self.decide("Edit", {"file_path": wl + "/index.tsv"}), "deny")
+        for cmd in (f"cat {wl}/index.tsv", "ls active_worklog", 'ssh hpcc "tail ~/active_worklog/index.tsv"',
+                    f"cp -r {wl}/2026-12-07_x ./copy"):
+            self.assertEqual(self.decide(*B(cmd)), "allow", cmd)
 
     def test_more_protected_folders(self):
         with tempfile.TemporaryDirectory() as extra:

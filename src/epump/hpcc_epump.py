@@ -169,12 +169,17 @@ def cmd_status(a):
 PATH_KEYS = ["OUTPUT_DIR", "EPUMP_IN", "ALPHAS_EPUMP_IN", "PDF_IN", "ALPHAS_PDF_IN"]
 
 
+def project_label(in_file):
+    """<project>-<id8> of the project holding in_file, or no-project: its folder name on HPCC."""
+    root = memory.project_root(os.path.dirname(os.path.abspath(in_file)))
+    info = memory.project_info(root) if root else {}
+    return "%s-%s" % (re.sub(r"[^A-Za-z0-9_.-]", "_", info.get("name") or "project"), info["id"][:8]) if info.get("id") else "no-project"
+
+
 def remote_layout(cfg, in_file):
     """<workdir>/<project>-<id8>/<input name>: each aCtive project has its own folder on HPCC too."""
     name = os.path.splitext(os.path.basename(in_file))[0]
-    root = memory.project_root(os.path.dirname(os.path.abspath(in_file)))
-    info = memory.project_info(root) if root else {}
-    proj = "%s-%s" % (re.sub(r"[^A-Za-z0-9_.-]", "_", info.get("name") or "project"), info["id"][:8]) if info.get("id") else "no-project"
+    proj = project_label(in_file)
     base = "%s/%s/%s" % (cfg["workdir"].rstrip("/"), proj, name)
     return name, base, base + "/m"          # m/ mirrors the local absolute paths
 
@@ -242,8 +247,43 @@ def remember(cfg, p, out, status, started, seconds, slurm_job=None):
         rec = memory.record_epump(p["IN_FILE"], out, status, env, started, seconds,
                                   command=["hpcc_epump.py", "run", memory.rel(p["IN_FILE"])])
         print("[memory] %s %s" % ("already recorded as" if rec.get("duplicate") else "recorded", rec["id"]))
+        return rec
     except Exception as e:
         print("[memory] not recorded: %s" % e)
+
+
+def push_worklog(cfg, in_file, rec, hpcc_in_text, kind, status, out, command):
+    """Copy this execution's work log entry to ~/active_worklog/<project>/ on HPCC and add it to the index
+    there. The entry is the project's (<project>/active_worklog/...), with runcard_hpcc.in added; outside a
+    project (or if the memory could not record) an entry is built only for HPCC. Never changes a result."""
+    try:
+        sys.path.insert(0, os.path.join(SRC, "core"))
+        import worklog
+        entry = rec.get("worklog") if rec else None
+        if entry and os.path.isdir(entry):
+            with open(os.path.join(entry, "record.json")) as f:
+                full = json.load(f)
+        else:
+            full = {"id": "%s_%s" % (memory.iso(memory.now()).replace("-", "").replace(":", ""), kind), "kind": kind,
+                    "created": memory.iso(memory.now()), "status": status, "aCtive_version": memory.version(),
+                    "analysis": os.path.splitext(os.path.basename(in_file))[0], "command": command,
+                    "environment": {"where": "hpcc", "host": cfg["host"], "dev_node": cfg.get("dev_node"),
+                                    "image": cfg.get("sif"), "image_sha256": cfg.get("sif_sha256")},
+                    "inputs": [{"role": "analysis_in", "path": os.path.abspath(in_file)}], "outputs": [],
+                    "output_dir": out, "user": memory.current_user()[0]}
+            entry = worklog.write_entry(tempfile.mkdtemp(prefix="active_worklog_"), full, os.path.dirname(in_file))
+        with open(os.path.join(entry, "runcard_hpcc.in"), "w") as f:
+            f.write(hpcc_in_text)
+        label = project_label(in_file)
+        remote = "active_worklog/%s/%s" % (label, os.path.basename(entry))     # relative to the HPCC home
+        ssh(cfg, "mkdir -p %s" % shlex.quote(os.path.dirname(remote)))
+        rsync(cfg, ["-a", entry + "/", "%s:%s/" % (cfg["host"], remote)])
+        line = worklog.index_line(full, "%s/%s" % (label, os.path.basename(entry)), project=label)
+        ssh(cfg, "cd ~ && f=active_worklog/%s && { [ -f \"$f\" ] || printf %%s %s > \"$f\"; } && printf %%s %s >> \"$f\""
+            % (worklog.INDEX, shlex.quote(worklog.INDEX_HEADER), shlex.quote(line)))
+        print("[worklog] HPCC: ~/%s" % remote)
+    except Exception as e:
+        print("[worklog] HPCC copy not written: %s" % e)
 
 
 def is_l2_input(path):
@@ -293,8 +333,9 @@ def cmd_run_l2(a, cfg):
     rsync(cfg, ["-aLR"] + ["/." + f for f in files] + ["%s:%s/" % (cfg["host"], mirror)])
     rsync(cfg, ["-a", os.path.join(HERE, "run_l2.py"), os.path.join(HERE, "l2_dta.py"), "%s:%s/" % (cfg["host"], base)])
     tmp = os.path.join(tempfile.mkdtemp(prefix="active_hpcc_"), name + ".in")
+    hpcc_text = l2_remote_in(p, cfg, mirror, set_dir, out)
     with open(tmp, "w") as f:
-        f.write(l2_remote_in(p, cfg, mirror, set_dir, out))
+        f.write(hpcc_text)
     rsync(cfg, ["-a", tmp, "%s:%s" % (cfg["host"], remote_in)])
     os.remove(tmp)
     run = "cd %s && python3 run_l2.py %s%s" % (shlex.quote(base), shlex.quote(remote_in), " --dry-run" if a.dry_run else "")
@@ -307,8 +348,9 @@ def cmd_run_l2(a, cfg):
     if r.returncode != 0:
         print("ERROR: L2 on HPCC exited with code %d (output above)" % r.returncode)
         if not a.dry_run:
-            run_l2.record_in_memory(p, prefix, members, "container", cfg["sif"], out, "failed", started,
-                                    round(time.time() - t0, 3), [], env=env)
+            rec = run_l2.record_in_memory(p, prefix, members, "container", cfg["sif"], out, "failed", started,
+                                          round(time.time() - t0, 3), [], env=env)
+            push_worklog(cfg, p["IN_FILE"], rec, hpcc_text, "l2-dta", "failed", out, ["hpcc_epump.py", "run", a.input])
         return r.returncode
     if a.dry_run:
         return 0
@@ -319,8 +361,9 @@ def cmd_run_l2(a, cfg):
     if p["PLOT"].upper() == "Y":
         for fig in run_l2.plot(out, int(p["TOP"]), p["FORMATS"], p["INTERACTIVE"].upper() == "Y"):
             print("  figure: %s" % fig)
-    run_l2.record_in_memory(p, prefix, members, "container", cfg["sif"], out, "ok", started,
-                            round(time.time() - t0, 3), rows, env=env)
+    rec = run_l2.record_in_memory(p, prefix, members, "container", cfg["sif"], out, "ok", started,
+                                  round(time.time() - t0, 3), rows, env=env)
+    push_worklog(cfg, p["IN_FILE"], rec, hpcc_text, "l2-dta", "ok", out, ["hpcc_epump.py", "run", a.input])
     return 0
 
 
@@ -374,8 +417,9 @@ def cmd_run_optimize(a, cfg):
     rsync(cfg, ["-aLR"] + ["/." + f for f in files] + ["%s:%s/" % (cfg["host"], mirror)])
     rsync(cfg, ["-a", os.path.join(HERE, "run_optimize_C.py"), "%s:%s/" % (cfg["host"], base)])
     tmp = os.path.join(tempfile.mkdtemp(prefix="active_hpcc_"), name + ".in")
+    hpcc_text = optimize_remote_in(p, cfg, mirror)
     with open(tmp, "w") as f:
-        f.write(optimize_remote_in(p, cfg, mirror))
+        f.write(hpcc_text)
     rsync(cfg, ["-a", tmp, "%s:%s" % (cfg["host"], remote_in)])
     os.remove(tmp)
     run = "cd %s && python3 run_optimize_C.py %s%s" % (shlex.quote(base), shlex.quote(remote_in),
@@ -387,7 +431,8 @@ def cmd_run_optimize(a, cfg):
     if r.returncode != 0:
         print("ERROR: the optimization on HPCC exited with code %d (output above)" % r.returncode)
         if not a.dry_run:
-            opt.record_in_memory(p, out, "failed", optimize_env(cfg), started, round(time.time() - t0, 3), command)
+            rec = opt.record_in_memory(p, out, "failed", optimize_env(cfg), started, round(time.time() - t0, 3), command)
+            push_worklog(cfg, p["IN_FILE"], rec, hpcc_text, "epump-optimize", "failed", out, command)
         return r.returncode
     if a.dry_run or p["SLURM"]:
         if p["SLURM"] and not a.dry_run:
@@ -396,7 +441,8 @@ def cmd_run_optimize(a, cfg):
     os.makedirs(out, exist_ok=True)
     rsync(cfg, ["-a", "--exclude", "inputs/", "%s:%s/" % (cfg["host"], mirror + out), out + "/"])
     print("\nResults copied to %s" % out)
-    opt.record_in_memory(p, out, "ok", optimize_env(cfg), started, round(time.time() - t0, 3), command)
+    rec = opt.record_in_memory(p, out, "ok", optimize_env(cfg), started, round(time.time() - t0, 3), command)
+    push_worklog(cfg, p["IN_FILE"], rec, hpcc_text, "epump-optimize", "ok", out, command)
     return 0
 
 
@@ -413,8 +459,10 @@ def cmd_fetch_optimize(a, cfg):
         print("No results yet in %s:%s (job still running? check squeue -u $USER on HPCC)" % (cfg["host"], mirror + out))
         return 1
     rc = opt.summarize(out, p)
-    opt.record_in_memory(p, out, "ok" if rc == 0 else "failed", optimize_env(cfg), None, None,
-                         ["hpcc_epump.py", "fetch", memory.rel(p["IN_FILE"])])
+    command = ["hpcc_epump.py", "fetch", memory.rel(p["IN_FILE"])]
+    rec = opt.record_in_memory(p, out, "ok" if rc == 0 else "failed", optimize_env(cfg), None, None, command)
+    push_worklog(cfg, p["IN_FILE"], rec, optimize_remote_in(p, cfg, mirror), "epump-optimize",
+                 "ok" if rc == 0 else "failed", out, command)
     return rc
 
 
@@ -444,8 +492,9 @@ def cmd_run(a):
     rsync(cfg, ["-aLR"] + ["/." + f for f in files] + ["%s:%s/" % (cfg["host"], mirror)])
     rsync(cfg, ["-a", os.path.join(HERE, "run_epump_C.py"), "%s:%s/" % (cfg["host"], base)])
     tmp = os.path.join(tempfile.mkdtemp(prefix="active_hpcc_"), name + ".in")
+    hpcc_text = remote_in_text(p, cfg, mirror)
     with open(tmp, "w") as f:
-        f.write(remote_in_text(p, cfg, mirror))
+        f.write(hpcc_text)
     ssh(cfg, "mkdir -p %s" % shlex.quote(os.path.dirname(remote_in)))
     rsync(cfg, ["-a", tmp, "%s:%s" % (cfg["host"], remote_in)])
     os.remove(tmp)
@@ -458,7 +507,9 @@ def cmd_run(a):
     if r.returncode != 0:
         print("ERROR: ePump on HPCC exited with code %d (output above)" % r.returncode)
         if not a.dry_run:
-            remember(cfg, p, drv.resolve(p["IN_DIR"], p["OUTPUT_DIR"]), "failed", started, round(time.time() - t0, 3))
+            out = drv.resolve(p["IN_DIR"], p["OUTPUT_DIR"])
+            rec = remember(cfg, p, out, "failed", started, round(time.time() - t0, 3))
+            push_worklog(cfg, p["IN_FILE"], rec, hpcc_text, "epump-run", "failed", out, ["hpcc_epump.py", "run", a.input])
         return r.returncode
     if a.dry_run or p["SLURM"]:
         if p["SLURM"] and not a.dry_run:
@@ -466,7 +517,8 @@ def cmd_run(a):
         return 0
     out = fetch(cfg, p, mirror)
     print("\nResults copied to %s" % out)
-    remember(cfg, p, out, "ok", started, round(time.time() - t0, 3))
+    rec = remember(cfg, p, out, "ok", started, round(time.time() - t0, 3))
+    push_worklog(cfg, p["IN_FILE"], rec, hpcc_text, "epump-run", "ok", out, ["hpcc_epump.py", "run", a.input])
     return 0
 
 
@@ -488,7 +540,9 @@ def cmd_fetch(a):
     rc = drv.summarize(out, os.path.isfile(os.path.join(out, "epump_alphas.tsv")))
     logs = sorted(n for n in os.listdir(out) if n.startswith("run_epump_") and n.endswith(".out"))
     job = logs[-1][len("run_epump_"):-len(".out")] if logs else None
-    remember(cfg, p, out, "ok" if rc == 0 else "failed", None, None, slurm_job=job)
+    rec = remember(cfg, p, out, "ok" if rc == 0 else "failed", None, None, slurm_job=job)
+    push_worklog(cfg, p["IN_FILE"], rec, remote_in_text(p, cfg, mirror), "epump-run", "ok" if rc == 0 else "failed", out,
+                 ["hpcc_epump.py", "fetch", a.input])
     return rc
 
 

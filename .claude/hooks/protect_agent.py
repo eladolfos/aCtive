@@ -9,6 +9,9 @@ Protected folders:
   overwritten in place (rm, mv, sed -i, rsync --delete, git reset, ...), from any session. Copying a file into it
   (cp, scp, rsync without --delete) is allowed only in a development session (CLAUDE.md: run_epump_C.py is copied
   there after a change). Commands sent through ssh, bash -c and the like are read as well.
+- every work log, a folder named active_worklog (in a project, or ~/active_worklog on HPCC): the record of what
+  ran. It is written only by aCtive's tools; deletions and moves are refused in every session, edits by hand in
+  user sessions.
 More folders can be added with ACTIVE_PROTECTED (paths separated by ':'), treated as the shared software.
 
 What is refused: Write, Edit, MultiEdit and NotebookEdit on a protected file; a Bash command that runs a deleting
@@ -47,10 +50,12 @@ def resolve(path, cwd):
 
 
 def owner(path, cwd):
-    """'agent', 'shared' or None: which protected folder the path is in."""
+    """'agent', 'shared', 'worklog' or None: which protected folder the path is in."""
     if not path or path.startswith("-"):
         return None
     p = resolve(path, cwd)
+    if "active_worklog" in p.split("/"):
+        return "worklog"
     for q in {p, os.path.realpath(p)}:
         if q == AGENT or q.startswith(AGENT + "/"):
             return "agent"
@@ -144,6 +149,9 @@ def bash_reason(command, cwd, dev):
         return None
     what = ", ".join(sorted({f[1] for f in refused}))
     paths = ", ".join(sorted({f[3] for f in refused}))
+    if any(f[2] == "worklog" for f in refused):
+        return ("refused: %s would delete or change a work log (%s). active_worklog keeps the record of every "
+                "execution and is written only by aCtive's tools; never delete, move or edit it by hand." % (what, paths))
     if any(f[2] == "shared" for f in refused):
         return ("refused: %s would delete or change the shared CT25NLO software on HPCC (%s). It is used by the whole "
                 "group: it must never be deleted, moved or overwritten from an aCtive session. Tell the user; a change "
@@ -163,7 +171,9 @@ def main():
         if tool in EDIT_TOOLS:
             path = args.get("file_path") or args.get("notebook_path") or ""
             where = owner(path, cwd)
-            if where == "shared":
+            if where == "worklog" and not dev:
+                reason = ("refused: %s on %s, a work log: active_worklog is written only by aCtive's tools." % (tool, path))
+            elif where == "shared":
                 reason = ("refused: %s on %s, the shared CT25NLO software on HPCC: it must never be changed from an "
                           "aCtive session." % (tool, path))
             elif where == "agent" and not dev:
