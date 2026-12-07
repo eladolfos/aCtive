@@ -13,7 +13,7 @@ The user usually writes in Spanish; answer in Spanish. Code, comments, docs, com
 
 ## Layout
 
-The full table is in `README.md` ("Agent layout") and `src/README.md`.
+The full table is in `docs/development.md` ("Agent layout") and `src/README.md`.
 
 - `cteq-active` is the launcher. It starts `claude --plugin-dir <this folder>` in the user's project folder; `--codex` does the same for Codex, `update` updates aCtive, `--install` links the launcher into `~/.local/bin`, and `--install-alias` (or `--install-linux`, always `~/.bashrc`) writes an alias with the folder's absolute path to the shell start-up file instead.
 - `.claude-plugin/plugin.json` is the Claude Code plugin manifest; `hooks/hooks.json` holds the hooks: `.claude/hooks/welcome.py` (welcome, SessionStart) and `.claude/hooks/protect_agent.py` (PreToolUse: in a user session, refuses edits, deletions and moves of files of the agent folder, and in every session deletions, moves and in-place edits of the shared HPCC software `/mnt/research/CT25NLO/software`, also inside `ssh` commands; a development session here may edit the agent folder and copy files into the shared software, e.g. `run_epump_C.py`, but not delete there. `ACTIVE_PROTECTED` adds folders). `.codex-plugin/` and `.agents/plugins/` are the Codex manifests.
@@ -26,7 +26,7 @@ The full table is in `README.md` ("Agent layout") and `src/README.md`.
   - `experimentsDB/`: data. `experiments/E<ID>.yml` (a measurement, found from its CTEQ ID), `fits/<SET>.yml` (a fit with the details, or a variant that only lists IDs and has a `parent`; a catalog with `member: false` holds the details of a family whose members use different data, as CT18) and `tags.yml` are the database; `KineticCuts/` is the K-factor setup, to become `recipes/kfactor/` later. See its `README.md`.
   - `assets/`: logos.
 - `tools/` holds `check_env.py` (conda env), `update.py` (self-update), `release.py` (releases) and `make_logo.py`.
-- `docs/l2_sensitivity.md` documents the L2 methods; `docs/epump_optimization.md` the optimization, and which C++ programs of the ePump image are not used and why.
+- `docs/` holds the user documentation; `README.md` is a short overview that links to it. `docs/l2_sensitivity.md` documents the L2 methods; `docs/epump_optimization.md` the optimization, and which C++ programs of the ePump image are not used and why; `docs/parton_numbering.md` the LHAPDF/ePump/`.pds` parton codes.
 
 ## Commands
 
@@ -64,7 +64,7 @@ To try the launcher, use a temporary project folder outside this one, and put a 
 
 ## Versions and releases
 
-- **Policy**, written in `README.md` and the `CHANGELOG.md` header:
+- **Policy**, written in `docs/development.md` and the `CHANGELOG.md` header:
   - MAJOR: a change that breaks inputs or skill names.
   - MINOR: a new scientific capability (skill, analysis, driver).
   - PATCH: improvements to existing capabilities (formats, interactivity, style, more input formats, CLI compatibility) and fixes.

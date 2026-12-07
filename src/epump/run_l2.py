@@ -73,6 +73,32 @@ def numbers(text, kind, key):
         raise InputError("%s: expected numbers, got %r" % (key, text))
 
 
+FLAVOR_ALIASES = {"g": 0, "gluon": 0, "ub": -2, "db": -1, "sb": -3, "cb": -4, "bb": -5}
+
+
+def flavor_codes(text):
+    """ePump flavor codes from FLAVORS: codes (0 gluon, 1 d, 2 u, ..., 21 Rs) or names (g, u, dbar, uv, Rs, ...).
+    LHAPDF's gluon code 21 is ePump's Rs: a 21 written as a number is accepted (it is valid) but flagged."""
+    by_name = {v.lower(): k for k, v in l2_dta.FLAVOR_NAMES.items()}
+    by_name.update(FLAVOR_ALIASES)
+    codes, notes = [], []
+    for tok in text.replace(",", " ").split():
+        if re.fullmatch(r"[+-]?\d+", tok):
+            code = int(tok)
+            if code == 21:
+                notes.append("flavor 21 is ePump's Rs = (s+sbar)/(ubar+dbar), not the gluon (LHAPDF's 21); "
+                             "the gluon is 0 or g")
+        elif tok.lower() in by_name:
+            code = by_name[tok.lower()]
+        else:
+            raise InputError("FLAVORS: unknown flavor %r (ePump codes 0 gluon, 1 d, 2 u, ... or names g, u, d, "
+                             "ubar, uv, Rs; see docs/parton_numbering.md)" % tok)
+        if code not in l2_dta.FLAVOR_NAMES:
+            raise InputError("FLAVORS: unknown flavor code %d (0 gluon, 1 d, 2 u, 3 s, ... see docs/parton_numbering.md)" % code)
+        codes.append(code)
+    return codes, notes
+
+
 def x_values(p):
     if p.get("X"):
         xs = numbers(p["X"], float, "X")
@@ -302,10 +328,8 @@ def main(argv):
         p = read_input(args[0])
         p["SET_DIR_ABS"] = resolve(p["IN_DIR"], p["SET_DIR"])
         prefix, members = find_members(p["SET_DIR_ABS"], p.get("PREFIX"))
-        flavors = numbers(p["FLAVORS"], int, "FLAVORS")
-        bad = [f for f in flavors if f not in l2_dta.FLAVOR_NAMES]
-        if bad:
-            raise InputError("unknown flavor code(s) %s (0 gluon, 1 d, 2 u, 3 s, ... see docs/l2_sensitivity.md)" % bad)
+        flavors, flavor_notes = flavor_codes(p["FLAVORS"])
+        p["FLAVORS"] = " ".join(map(str, flavors))        # codes: names and codes give the same analysis
         qs = numbers(p["Q"], float, "Q")
         xs = x_values(p)
         datasets = [] if p["DATASETS"].lower() == "all" else numbers(p["DATASETS"], int, "DATASETS")
@@ -322,7 +346,7 @@ def main(argv):
     print("  Set        : %s/%s.00 .. .%02d  (central + %d pairs)" % (p["SET_DIR_ABS"], prefix, len(members) - 1, n))
     print("  Central chi2 (sum over data sets) = %.3f ; members' chi2 - central: %.2f .. %.2f"
           % (totals[0], min(totals[1:]) - totals[0], max(totals[1:]) - totals[0]))
-    for w in warnings:
+    for w in warnings + flavor_notes:
         print("  WARNING: %s" % w)
     print("  Flavors %s, Q %s GeV, %d x values, data sets: %s, engine: %s"
           % (", ".join(l2_dta.FLAVOR_NAMES[f] for f in flavors), " ".join("%g" % q for q in qs), len(xs),

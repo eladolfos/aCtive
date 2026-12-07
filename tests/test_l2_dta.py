@@ -43,6 +43,18 @@ class L2Tests(unittest.TestCase):
         self.assertEqual(l2_dta.FLAVOR_NAMES[0], "gluon")
         self.assertEqual(l2_dta.FLAVOR_NAMES[21], "Rs")       # not the gluon (unlike LHAPDF)
 
+    def test_flavor_names_and_codes(self):
+        self.assertEqual(run_l2.flavor_codes("0 2 1"), ([0, 2, 1], []))
+        self.assertEqual(run_l2.flavor_codes("g, u, d, dbar, uv, Rs")[0], [0, 2, 1, -1, 6, 21])
+        self.assertEqual(run_l2.flavor_codes("gluon ubar")[0], [0, -2])
+        codes, notes = run_l2.flavor_codes("21")                # LHAPDF's gluon code: ePump's Rs, flagged
+        self.assertEqual(codes, [21])
+        self.assertIn("not the gluon", notes[0])
+        self.assertEqual(run_l2.flavor_codes("Rs")[1], [])      # by name: no ambiguity
+        for bad in ("22", "top", "6.5"):
+            with self.assertRaises(run_l2.InputError):
+                run_l2.flavor_codes(bad)
+
     def test_x_grid(self):
         xs = run_l2.x_values({"X_GRID": "log 1e-5 0.9 60"})
         self.assertEqual((len(xs), xs[0], xs[-1]), (60, 1e-5, 0.9))

@@ -30,6 +30,18 @@ class PdsPlotTests(unittest.TestCase):
         self.assertEqual(pp.FLAVORS["g"], {21: 1})          # LHAPDF 21 is mapped to ePump's 0 for .pds
 
     @unittest.skipUnless(os.environ.get("L2_SET_DIR"), "set L2_SET_DIR to a .pds Hessian set")
+    def test_parton_numbering_pds_vs_lhapdf(self):
+        """The .pds reader takes LHAPDF codes (1 d, 2 u, 21 or 0 gluon), although CTEQ's tables store u first:
+        a CT18-like .pds set agrees with LHAPDF's CT18NNLO flavor by flavor, and swapping u and d would not."""
+        lh = pp.load_pdfs("CT18NNLO", str(ROOT / "pdfsets"))[0]
+        ps = pp.load_pds({"pds": os.environ["L2_SET_DIR"]}, "test")[0]
+        for x in (0.01, 0.1, 0.3):
+            for pid in (21, 0, 1, 2, 3, -1, -2, -3, 4, 5):
+                self.assertAlmostEqual(ps.xfxQ(pid, x, 100.0) / lh.xfxQ(pid, x, 100.0), 1.0, delta=0.1, msg=(pid, x))
+            self.assertGreater(abs(ps.xfxQ(1, 0.3, 100.0) / lh.xfxQ(2, 0.3, 100.0) - 1), 0.3)   # d != u
+        self.assertEqual(ps.xfxQ(21, 0.1, 100.0), ps.xfxQ(0, 0.1, 100.0))
+
+    @unittest.skipUnless(os.environ.get("L2_SET_DIR"), "set L2_SET_DIR to a .pds Hessian set")
     def test_pds_set_bands(self):
         ps = pp.load_pds({"pds": os.environ["L2_SET_DIR"]}, "test")
         self.assertEqual(len(ps) % 2, 1)

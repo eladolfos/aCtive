@@ -15,7 +15,7 @@ The agent's code lives in its own folder (`$ACTIVE_ROOT`). The user works in a *
 2. Describe a plot or analysis in a configuration file in the project and run the corresponding tool. Preserve settings the user has not asked to change.
 3. Never guess set locations, eigenvector ordering, observable values, or input provenance. Ask for missing scientific inputs.
 4. Inspect generated plots and report the output file and relevant settings. Synthetic examples are demonstrations, not measurements.
-5. Do not edit the scientific drivers unless the user asks. See `README.md` in the agent folder for formats, dependencies, and limitations.
+5. Do not edit the scientific drivers unless the user asks. See `README.md` and `docs/` in the agent folder for formats, dependencies, and limitations; parton codes differ between LHAPDF and ePump (`docs/parton_numbering.md`).
 6. MSU HPCC. Ask the user to connect, before ePump work:
    - The connection command is `ssh -o ControlMaster=auto -o ControlPath=~/.ssh/cm-%r@%h:%p -o ControlPersist=8h -fN hpcc.msu.edu`. They type it themselves, in a terminal or after `!` with an SSH key.
    - Ask for the HPCC folder holding the ePump image; suggest `/mnt/research/CT25NLO`. Then run `active-hpcc connect --folder <folder>`.

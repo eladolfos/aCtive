@@ -16,10 +16,9 @@ files = {
     path: (source / path).read_bytes()
     for path in map(Path, ["src/epump/analysis.py", "src/epump/run_epump_plot.py"])
 }
-files[guide] = ("# ePump input guide\n\n" + (source / "README.md").read_text().split(
+files[guide] = ("# ePump input guide\n\n" + (source / "docs/epump_analysis.md").read_text().split(
     "## Prepare inputs\n\n", 1)[1]).encode()
-files[skill] = (source / skill).read_text().replace("`README.md`", f"`{guide}`").replace(
-    "documented in the README", f"documented in `{guide}`").encode()
+files[skill] = (source / skill).read_text().replace("`docs/epump_analysis.md`", f"`{guide}`").encode()
 
 links = {}
 for name in ("plot-pdfs", "epump-analysis"):

@@ -60,7 +60,7 @@ active-l2 examples/l2_dta.in
 `examples/l2_dta.in` documents every key. The main ones are:
 
 - `SET_DIR` and, optionally, `PREFIX`: where the members are.
-- `FLAVORS`: ePump flavor codes, see the table at the end.
+- `FLAVORS`: ePump flavor codes (table at the end) or names: `g`, `u`, `d`, `ubar`, `dbar`, `uv`, `dv`, `Rs`, … A numeric 21 is Rs, not the gluon, and is flagged with a warning; [`parton_numbering.md`](parton_numbering.md) compares ePump's codes with LHAPDF's.
 - `Q`, and `X_GRID` or `X`: where L2 is evaluated.
 - `DATASETS`: `all` or a list of `DATA SET` numbers.
 - `ENGINE`: `python` or `container`.
