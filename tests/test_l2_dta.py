@@ -58,6 +58,10 @@ class L2Tests(unittest.TestCase):
     def test_x_grid(self):
         xs = run_l2.x_values({"X_GRID": "log 1e-5 0.9 60"})
         self.assertEqual((len(xs), xs[0], xs[-1]), (60, 1e-5, 0.9))
+        hx = run_l2.x_values({"X_GRID": "hybrid 1e-5 0.9 60"})                # the default: half below 0.1
+        self.assertEqual((len(hx), hx[0], hx[29] < 0.1, hx[30], hx[-1]), (60, 1e-5, True, 0.1, 0.9))
+        self.assertEqual(hx, sorted(set(hx)))
+        self.assertEqual(run_l2.x_values({"X_GRID": "hybrid 0.2 0.9 8"})[1], 0.3)     # split outside: linear
         with self.assertRaises(run_l2.InputError):
             run_l2.x_values({"X": "0.1 1.0"})
 

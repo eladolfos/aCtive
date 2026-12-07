@@ -18,6 +18,7 @@ import figstyle  # noqa: E402
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data", help="figure .json written by aCtive")
+    ap.add_argument("--latex", action="store_true", help="keep the labels as LaTeX and embed MathJax in the .html")
     ap.add_argument("-o", "--output", help="output .html (default: <figure>.replot.html beside the figure)")
     a = ap.parse_args(argv)
     try:
@@ -29,7 +30,8 @@ def main(argv=None):
         print("ERROR: plotly is needed (conda environment cteq-active)")
         return 1
     out = a.output or figstyle.figure_base(a.data) + ".replot.html"
-    figstyle.save_html(figstyle.plotly_from_data(data), out)
+    latex = figstyle.html_latex(a.latex)
+    figstyle.save_html(figstyle.plotly_from_data(data, latex), out, latex)
     n = sum(len(p["series"]) + (p.get("kind") == "map") for p in data["panels"])
     print("Saved %s (%d panel(s), %d series or maps)" % (out, len(data["panels"]), n))
     return 0

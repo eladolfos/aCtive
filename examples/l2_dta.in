@@ -13,7 +13,8 @@ SET_DIR    = ${L2_SET_DIR}          # e.g. export L2_SET_DIR=~/Documents/CT18up
 # See docs/parton_numbering.md
 FLAVORS    = 0 2 1
 Q          = 100                    # GeV; several values allowed
-X_GRID     = log 1e-5 0.9 60        # log|lin xmin xmax n   (or X = 0.001 0.01 0.1 ...)
+X_GRID     = hybrid 1e-5 0.9 60     # hybrid|log|lin xmin xmax n (or X = 0.001 0.01 0.1 ...); hybrid:
+                                    # half the points log-spaced below X_SPLIT (0.1), half linear above
 DATASETS   = all                    # or DATA SET numbers: 101 160 245
 
 # python: pure Python (no container). container: ePump's C++ code in the image (SIF = .sif or
@@ -23,6 +24,8 @@ ENGINE     = python
 
 OUTPUT_DIR = l2_results
 PLOT       = Y                      # figures of L2 vs x (needs matplotlib: conda env cteq-active)
+# X_SCALE  = hybrid                 # x axis of the figures: hybrid (log below X_SPLIT, linear above), log, lin
 FORMATS    = png                    # figure formats, e.g. png pdf (pdf/svg: vector, for papers)
 INTERACTIVE = N                     # Y: also an interactive plotly .html (zoom, values on hover)
+# LATEX    = N                      # Y: typeset the texts with LaTeX (docs/figures.md)
 TOP        = 8                      # data sets shown in the summary and the figures

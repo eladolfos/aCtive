@@ -12,7 +12,7 @@ cos phi between f_a(x1, Q1) and f_b(x2, Q2) over the Hessian eigenvector directi
 ## Steps
 
 1. **Ask for what is missing:** the set (LHAPDF name and folder, or a `.pds` folder and prefix), the flavor pairs, Q (or Q1 and Q2), and the x range if not the default 1e-5..0.9. Check the set exists (`<folder>/<NAME>/<NAME>.info`, or `PREFIX.00.pds`, ...). Replica sets (NNPDF) are refused by the driver; say so instead of trying.
-2. **Write `corr.json`** in the project from `active-examples pdf_correlation.json`. Keys: `set`, `pairs` (flavor names `g u d s c b ubar dbar sbar cbar bbar uv dv`, never numeric codes), `Q` or `Q1`/`Q2`, `x` (`min`, `max`, `n`, `scale`), `output`, `formats`, `interactive`, `contours` (default ±0.7), `title`. For a change request edit only what was asked.
+2. **Write `corr.json`** in the project from `active-examples pdf_correlation.json`. Keys: `set`, `pairs` (flavor names `g u d s c b ubar dbar sbar cbar bbar uv dv`, never numeric codes), `Q` or `Q1`/`Q2`, `x` (`min`, `max`, `n`, `scale`), `output`, `formats`, `interactive`, `contours` (default ±0.7), `title`, `latex` (true when the user asks for LaTeX labels). For a change request edit only what was asked.
 3. **Check:** `active-pdf-corr corr.json --dry-run`.
 4. **Run it:** `active-memory exec --kind pdf-correlation --input corr.json --output <output base>.tsv -- active-pdf-corr corr.json`. It writes `<output>.tsv`, one figure per pair (`<output>_<a>_<b>.png`, ...), the `.html` with `interactive`, and `figure_data/<figure>.data.json`.
 5. **Open the PNGs** and check the color range and contours.

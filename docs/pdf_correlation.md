@@ -31,7 +31,7 @@ Carlo (replica) sets, such as NNPDF, need the replica (Pearson) correlation and 
   "set": {"CT18NNLO": "pdfsets"},
   "pairs": [["g", "g"], ["g", "u"], ["u", "dbar"]],
   "Q": 100,
-  "x": {"min": 1e-5, "max": 0.9, "n": 60, "scale": "log"},
+  "x": {"min": 1e-5, "max": 0.9, "n": 60, "scale": "hybrid", "split": 0.1},
   "output": "plots/pdf_correlation_CT18NNLO_Q100.png",
   "formats": ["png", "pdf"],
   "interactive": true
@@ -43,7 +43,7 @@ Carlo (replica) sets, such as NNPDF, need the replica (Pearson) correlation and 
 | `set` | One set: `{"NAME": folder containing it}` for LHAPDF, or `{"NAME": {"pds": folder, "prefix": "CT18ev"}}` for CTEQ `.pds` members |
 | `pairs` | `[a, b]` pairs of flavor names: `g u d s c b ubar dbar sbar cbar bbar uv dv` (as in `plot-pdfs`; names, not codes: see [`parton_numbering.md`](parton_numbering.md)) |
 | `Q`, or `Q1` and `Q2` | Scale in GeV (100); `Q1` for flavor a and `Q2` for flavor b |
-| `x` | `min`, `max`, `n`, `scale` (`log` or `lin`); the same grid for x₁ and x₂ (1e-5, 0.9, 60, log) |
+| `x` | `min`, `max`, `n`, `scale` (`hybrid`, `log` or `linear`), `split`; the same grid and axes for x₁ and x₂ (1e-5, 0.9, 60, hybrid, 0.1). Hybrid: log below `split`, linear above, `split` at the centre of each axis, with half of the grid points on each side |
 | `output` | Base name of the figures: `<output>_<a>_<b>.<format>` |
 | `formats`, `interactive` | As in every figure ([`figures.md`](figures.md)) |
 | `contours` | Levels drawn as lines ([-0.7, 0.7]) |

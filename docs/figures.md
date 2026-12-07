@@ -5,6 +5,25 @@ Every plotting tool shares the same options and style through `src/plot/figstyle
 - **Formats.** In JSON, use `"formats": ["png", "pdf"]`; in `.in` files, `FORMATS = png pdf`. The choices are `png`, `pdf`, `svg`, `eps` and `jpg`. PDF and SVG are vector formats for papers.
 - **Interactive.** `"interactive": true` (or `INTERACTIVE = Y`) also writes a plotly `.html` with zoom, pan and values on hover. The file includes the plotly library, about 5 MB, so it opens in any browser without internet, also on HPCC.
 - **Scientific style.** Ticks on all four borders, pointing in, with minor ticks. Log axes use powers of ten, in both the static and the interactive figures.
+- **Math symbols.** Labels may contain math between `$...$` (`$\cos\phi$`, `$\bar{u}$`, `$x_1$`, `$\alpha_s$`). In the static figures matplotlib draws it with its own TeX parser (mathtext) in Computer Modern, LaTeX's font: no LaTeX installation is needed, on any system or on HPCC. Plotly would need MathJax, which the offline `.html` does not carry, so for the interactive figures the labels are translated to plotly's HTML: `cos φ`, `ū`, `x<sub>1</sub>`, `α<sub>s</sub>` (`figstyle.plotly_text`: Greek letters, bars, sub- and superscripts and common symbols). The figure data keeps the labels as written.
+- **LaTeX on request.** `"latex": true` (`plot-pdfs`, `epump-analysis`, `pdf-correlation`), `LATEX = Y` (`l2-sensitivity`) or `active-replot --latex` typesets the texts with LaTeX:
+
+  | Output | With `latex` | Needs | Without it |
+  | --- | --- | --- | --- |
+  | `.html` | labels kept as LaTeX and typeset by MathJax, embedded in the file (about 2 MB more), so it also works offline | the conda package `mathjax`, in `environment.yml` | translated to HTML, with a warning |
+  | `.png`, `.pdf`, `.svg` | every text typeset by LaTeX (`text.usetex`), in LaTeX's serif font | `latex`, `dvipng` and `gs` on `PATH`: MacTeX on macOS, `texlive-latex-extra cm-super dvipng ghostscript` on Linux ([installation](installation.md#latex-optional)); conda's `texlive-core` does not work | mathtext in Computer Modern, with a warning |
+
+  `&`, `#` and `%` in plain text are escaped for LaTeX. On MSU HPCC there is no LaTeX on `PATH`, so the figures made there use mathtext.
+- **The x axis: hybrid by default.** x below a split (0.1) is drawn on a log scale in the left half of the axis, and x above it on a linear scale in the right half, on one seamless axis: the small-x behaviour and the valence region are both readable. The same axis is used by matplotlib and plotly, in every panel of a figure (the ratio panels included). Choose another scale per tool:
+
+  | Tool | Key | Values (default first) |
+  | --- | --- | --- |
+  | `plot-pdfs` (JSON) | `xscale`, `x_split`, `x_lin_step` | `hybrid`, `log`, `linear`; split 0.1; tick step of the linear half 0.2 |
+  | `epump-analysis` (JSON) | `xscale`, `x_split` | as above |
+  | `l2-sensitivity` (`.in`) | `X_SCALE`, `X_SPLIT` | `hybrid`, `log`, `lin`; the grid `X_GRID = hybrid xmin xmax n` puts half of the points on each side |
+  | `pdf-correlation` (JSON) | `x.scale`, `x.split` | the same, for both axes of the map |
+
+  If the split is outside the plotted range, the axis is simply log (all x below it) or linear (all above). In the interactive `.html` the hover shows the real x. In the figure data a hybrid panel has `"x_scale": "hybrid"` and `"x_axis": {"min", "max", "split", "lin_step"}`; the numbers themselves are plain x.
 
 ## Figure data: every figure comes with its numbers
 

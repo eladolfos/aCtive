@@ -29,9 +29,9 @@ if os.path.isfile(os.path.join(CORE, "memory.py")):
 import l2_dta  # noqa: E402
 
 KEYS = {"SET_DIR", "PREFIX", "FLAVORS", "Q", "X", "X_GRID", "DATASETS", "ENGINE", "SIF",
-        "OUTPUT_DIR", "PLOT", "TOP", "FORMATS", "INTERACTIVE"}
-DEFAULTS = {"FLAVORS": "0", "X_GRID": "log 1e-5 0.9 60", "DATASETS": "all", "ENGINE": "python",
-            "PLOT": "N", "TOP": "8", "FORMATS": "png", "INTERACTIVE": "N"}
+        "OUTPUT_DIR", "PLOT", "TOP", "FORMATS", "INTERACTIVE", "X_SCALE", "X_SPLIT", "LATEX"}
+DEFAULTS = {"FLAVORS": "0", "X_GRID": "hybrid 1e-5 0.9 60", "DATASETS": "all", "ENGINE": "python",
+            "PLOT": "N", "TOP": "8", "FORMATS": "png", "INTERACTIVE": "N", "X_SCALE": "hybrid", "X_SPLIT": "0.1", "LATEX": "N"}
 
 
 class InputError(Exception):
@@ -104,15 +104,21 @@ def x_values(p):
         xs = numbers(p["X"], float, "X")
     else:
         f = p["X_GRID"].split()
-        if len(f) != 4 or f[0] not in ("log", "lin"):
-            raise InputError("X_GRID = log|lin xmin xmax n, got %r" % p["X_GRID"])
+        if len(f) != 4 or f[0] not in ("hybrid", "log", "lin"):
+            raise InputError("X_GRID = hybrid|log|lin xmin xmax n, got %r" % p["X_GRID"])
         a, b, n = float(f[1]), float(f[2]), int(f[3])
         if n < 2 or not 0 < a < b:
             raise InputError("X_GRID needs 0 < xmin < xmax and n >= 2")
-        if f[0] == "log":
+        split = float(p.get("X_SPLIT", DEFAULTS["X_SPLIT"]))
+        kind = f[0] if f[0] != "hybrid" or a < split < b else ("log" if b <= split else "lin")
+        if kind == "log":
             xs = [float("%.6e" % (a * (b / a) ** (i / (n - 1)))) for i in range(n)]
-        else:
+        elif kind == "lin":
             xs = [float("%.6e" % (a + (b - a) * i / (n - 1))) for i in range(n)]
+        else:                       # hybrid: half of the points log-spaced below X_SPLIT, half linear above
+            k = n // 2
+            xs = [float("%.6e" % (a * (split / a) ** (i / k))) for i in range(k)] + \
+                 [float("%.6e" % (split + (b - split) * i / (n - k - 1))) for i in range(n - k)]
     if any(not 0 < x < 1 for x in xs):
         raise InputError("x values must be in (0, 1)")
     return xs
@@ -232,15 +238,17 @@ def summarize(out, top):
     return rows
 
 
-def plot(out, top, formats="png", interactive=False):
+def plot(out, top, formats="png", interactive=False, x_scale="hybrid", x_split=0.1, latex=False):
     """L2 vs x for the `top` data sets of each flavor and Q: static figures in `formats`
-    (png, pdf, ...) and, with interactive, a plotly .html (needs aCtive's src/plot/figstyle.py)."""
+    (png, pdf, ...) and, with interactive, a plotly .html (needs aCtive's src/plot/figstyle.py).
+    x_scale: "hybrid" (log below x_split, linear above), "log" or "linear". latex: typeset with LaTeX."""
     try:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         sys.path.insert(0, os.path.join(os.path.dirname(HERE), "plot"))
         import figstyle
+        figstyle.mpl_style(latex)
     except ImportError:
         print("PLOT = Y needs matplotlib (conda environment cteq-active) and aCtive's src/plot: no figures made")
         return []
@@ -251,17 +259,19 @@ def plot(out, top, formats="png", interactive=False):
     files = []
     for (name, q), sets in sorted(data.items()):
         ranked = sorted(sets, key=lambda d: -max(abs(v) for _, v in sets[d]))[:top]
+        all_x = [x for d in sets for x, _ in sets[d]]
+        xs = figstyle.XScale(x_scale, min(all_x), max(all_x), float(x_split))
         fig, ax = plt.subplots(figsize=(7, 4.5))
         for d in ranked:
             pts = sorted(sets[d])
             ax.plot([x for x, _ in pts], [v for _, v in pts], label="E%d" % d)
-        ax.set_xscale("log")
         ax.axhline(0, color="0.6", lw=0.8)
         ax.set_xlabel("x")
         ax.set_ylabel("L2 sensitivity")
         ax.set_title("L2 sensitivity, %s, Q = %g GeV (top %d data sets)" % (name, q, len(ranked)))
         ax.legend(fontsize=8, ncol=2)
         figstyle.science_axes(ax)
+        xs.apply(ax)
         fig.tight_layout()
         base = os.path.join(out, "l2_%s_Q%g.png" % (name, q))
         files += figstyle.save_figure(fig, base, formats)
@@ -269,26 +279,18 @@ def plot(out, top, formats="png", interactive=False):
         title = "L2 sensitivity, %s, Q = %g GeV (top %d data sets)" % (name, q, len(ranked))
         curves = [figstyle.series("E%d" % d, [x for x, _ in sorted(sets[d])], [v for _, v in sorted(sets[d])])
                   for d in ranked]
-        files.append(figstyle.save_data(base, title, [figstyle.panel(curves, "", "x", "L2 sensitivity", "log", hlines=[0.0])],
-                                        {"tool": "l2-sensitivity", "flavor": name, "Q_GeV": q, "source": "dta_l2.tsv",
-                                         "datasets": ["E%d" % d for d in ranked]}))
+        data_file = figstyle.save_data(base, title, [figstyle.panel(curves, "", "x", "L2 sensitivity", xs, hlines=[0.0])],
+                                       {"tool": "l2-sensitivity", "flavor": name, "Q_GeV": q, "source": "dta_l2.tsv",
+                                        "datasets": ["E%d" % d for d in ranked]})
+        files.append(data_file)
         if interactive:
             if not figstyle.plotly_available():
                 print("INTERACTIVE = Y needs plotly (conda environment cteq-active): no .html made")
-            else:
-                import plotly.graph_objects as go
-                pf = go.Figure()
-                for d in ranked:
-                    pts = sorted(sets[d])
-                    pf.add_trace(go.Scatter(x=[x for x, _ in pts], y=[v for _, v in pts], mode="lines", name="E%d" % d,
-                                            hovertemplate="E%d<br>x = %%{x:.4g}<br>L2 = %%{y:.4g}<extra></extra>" % d))
-                pf.add_hline(y=0, line_color="gray", line_width=0.8)
-                pf.update_xaxes(type="log", title_text="x")
-                pf.update_yaxes(title_text="L2 sensitivity")
-                figstyle.plotly_science_layout(pf)
-                pf.update_layout(title="L2 sensitivity, %s, Q = %g GeV (top %d data sets)" % (name, q, len(ranked)),
-                                 width=900, height=560, hovermode="closest")
-                files.append(figstyle.save_html(pf, figstyle.html_path(base)))
+            else:                                 # the plotly figure is rebuilt from the figure data
+                hl = figstyle.html_latex(latex)
+                pf = figstyle.plotly_from_data(figstyle.load_data(data_file), hl)
+                pf.update_layout(width=900, height=560, hovermode="closest")
+                files.append(figstyle.save_html(pf, figstyle.html_path(base), hl))
     return files
 
 
@@ -366,7 +368,9 @@ def main(argv):
         record_in_memory(p, prefix, members, engine, image, out, "failed", started, round(time.time() - t0, 3), [])
         return 1
     rows = summarize(out, int(p["TOP"]))
-    figs = plot(out, int(p["TOP"]), p["FORMATS"], p["INTERACTIVE"].upper() == "Y") if p["PLOT"].upper() == "Y" else []
+    figs = plot(out, int(p["TOP"]), p["FORMATS"], p["INTERACTIVE"].upper() == "Y", p["X_SCALE"], p["X_SPLIT"],
+                p["LATEX"].upper() == "Y") \
+        if p["PLOT"].upper() == "Y" else []
     manifest = {"analysis_in": {"path": p["IN_FILE"], "sha256": sha256(p["IN_FILE"])}, "set_dir": p["SET_DIR_ABS"],
                 "prefix": prefix, "members": len(members), "engine": engine, "image": image,
                 "central_total_chi2": totals[0], "warnings": warnings}
@@ -374,7 +378,7 @@ def main(argv):
         json.dump(manifest, f, indent=1, sort_keys=True)
         f.write("\n")
     print("\nOutputs in %s:\n  dta_l2.tsv  dta_chi2.tsv  l2_summary.tsv  manifest.json%s"
-          % (out, "".join("  " + os.path.basename(f) for f in figs)))
+          % (out, "".join("  " + os.path.relpath(f, out) for f in figs)))
     record_in_memory(p, prefix, members, engine, image, out, "ok", started, round(time.time() - t0, 3), rows)
     return 0
 

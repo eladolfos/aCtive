@@ -18,12 +18,14 @@ Configuration (JSON; paths relative to the file):
                  {"CT18up": {"pds": folder, "prefix": "CT18ev"}} (CTEQ .pds members)
     pairs        [["g", "g"], ["g", "u"]]   flavors of plot-pdfs: g u d s c b ubar dbar sbar cbar bbar uv dv
     Q            scale in GeV (100); or Q1 and Q2 for flavor a and flavor b
-    x            {"min": 1e-5, "max": 0.9, "n": 60, "scale": "log" | "lin"} (the same grid for x1 and x2)
+    x            {"min": 1e-5, "max": 0.9, "n": 60, "scale": "hybrid" | "log" | "linear", "split": 0.1}
+                 (the same grid and axes for x1 and x2; hybrid: log below split, linear above, split at the centre)
     output       "plots/pdf_correlation.png": the figures are <output>_<a>_<b>.<format>
     formats      ["png", "pdf", ...] (default: the extension of output)
     interactive  true: also <output>_<a>_<b>.html (plotly)
     contours     levels drawn as lines ([-0.7, 0.7]: |cos| > 0.7, strong correlation)
     title        text added to every figure title
+    latex        true: typeset with LaTeX (real LaTeX in the static figures if installed; MathJax in the .html)
 
 Outputs: <output>.tsv (flavor_a, flavor_b, Q1, Q2, x1, x2, cos; %.10e, fixed order: the numbers to report),
 the figures, and figure_data/<figure>.data.json for each (figstyle). The printed table gives cos phi at
@@ -37,8 +39,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-KEYS = {"set", "pairs", "Q", "Q1", "Q2", "x", "output", "formats", "interactive", "contours", "title"}
-X_DEFAULT = {"min": 1e-5, "max": 0.9, "n": 60, "scale": "log"}
+KEYS = {"set", "pairs", "Q", "Q1", "Q2", "x", "output", "formats", "interactive", "contours", "title", "latex"}
+X_DEFAULT = {"min": 1e-5, "max": 0.9, "n": 60, "scale": "hybrid", "split": 0.1}
 PRINT_X = (1e-3, 1e-2, 0.1, 0.5)
 LABELS = {"g": "g", "u": "u", "d": "d", "s": "s", "c": "c", "b": "b", "ubar": r"\bar{u}", "dbar": r"\bar{d}",
           "sbar": r"\bar{s}", "cbar": r"\bar{c}", "bbar": r"\bar{b}", "uv": "u_v", "dv": "d_v"}
@@ -76,14 +78,18 @@ def read_config(path):
         raise ConfigError("Q must be positive")
     xs = dict(X_DEFAULT, **cfg.get("x", {}))
     if set(xs) - set(X_DEFAULT):
-        raise ConfigError('"x" keys: min, max, n, scale')
-    if not 0 < float(xs["min"]) < float(xs["max"]) <= 1 or int(xs["n"]) < 2 or xs["scale"] not in ("log", "lin"):
-        raise ConfigError('"x" needs 0 < min < max <= 1, n >= 2 and scale "log" or "lin"')
+        raise ConfigError('"x" keys: min, max, n, scale, split')
+    xs["scale"] = {"lin": "linear"}.get(xs["scale"], xs["scale"])
+    if not 0 < float(xs["min"]) < float(xs["max"]) <= 1 or int(xs["n"]) < 2 or \
+            xs["scale"] not in ("hybrid", "log", "linear") or float(xs["split"]) <= 0:
+        raise ConfigError('"x" needs 0 < min < max <= 1, n >= 2, scale "hybrid", "log" or "linear", and split > 0')
     output = os.path.join(base, cfg.get("output", "plots/pdf_correlation.png"))
     return {"name": name, "where": where, "pairs": [tuple(p) for p in pairs], "Q1": q1, "Q2": q2,
-            "x": {"min": float(xs["min"]), "max": float(xs["max"]), "n": int(xs["n"]), "scale": xs["scale"]},
+            "x": {"min": float(xs["min"]), "max": float(xs["max"]), "n": int(xs["n"]), "scale": xs["scale"],
+                  "split": float(xs["split"])},
             "output": output, "formats": cfg.get("formats"), "interactive": bool(cfg.get("interactive", False)),
-            "contours": [float(c) for c in cfg.get("contours", [-0.7, 0.7])], "title": cfg.get("title", "")}
+            "contours": [float(c) for c in cfg.get("contours", [-0.7, 0.7])], "title": cfg.get("title", ""),
+            "latex": bool(cfg.get("latex", False))}
 
 
 def load_set(name, where):
@@ -122,9 +128,13 @@ def cosines(da, db):
     return np.clip(c, -1.0, 1.0)
 
 
+def axis(x):
+    import figstyle
+    return figstyle.XScale(x["scale"], x["min"], x["max"], x["split"])
+
+
 def grid(x):
-    import numpy as np
-    return np.geomspace(x["min"], x["max"], x["n"]) if x["scale"] == "log" else np.linspace(x["min"], x["max"], x["n"])
+    return axis(x).grid(x["n"])
 
 
 def figure_name(output, a, b):
@@ -137,17 +147,17 @@ def draw(cfg, a, b, xs, c, path):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     import figstyle
+    figstyle.mpl_style(cfg["latex"])
     fig, ax = plt.subplots(figsize=(5.6, 4.6))
     mesh = ax.pcolormesh(xs, xs, c, cmap="RdBu_r", vmin=-1, vmax=1, shading="nearest", rasterized=True)
     if cfg["contours"]:
         ax.contour(xs, xs, c, levels=sorted(cfg["contours"]), colors="black", linewidths=0.8,
                    linestyles=["--" if v < 0 else "-" for v in sorted(cfg["contours"])])
-    if cfg["x"]["scale"] == "log":
-        ax.set_xscale("log")
-        ax.set_yscale("log")
     ax.set_xlabel("$x_1$  (%s, Q = %g GeV)" % (a, cfg["Q1"]))
     ax.set_ylabel("$x_2$  (%s, Q = %g GeV)" % (b, cfg["Q2"]))
     figstyle.science_axes(ax)
+    axis(cfg["x"]).apply(ax, "x")
+    axis(cfg["x"]).apply(ax, "y")
     bar = fig.colorbar(mesh, ax=ax)
     bar.set_label(r"$\cos\phi$")
     ax.set_title(title(cfg, a, b), fontsize=10)
@@ -195,7 +205,7 @@ def main(argv=None):
 
     table = os.path.splitext(cfg["output"])[0] + ".tsv"
     os.makedirs(os.path.dirname(table), exist_ok=True)
-    files = []
+    files, html_latex = [], None
     with open(table, "w") as t:
         t.write("flavor_a\tflavor_b\tQ1\tQ2\tx1\tx2\tcos\n")
         for fa, fb in cfg["pairs"]:
@@ -206,17 +216,18 @@ def main(argv=None):
                             "nan" if np.isnan(c[k2, k1]) else "%.10e" % c[k2, k1]))
             path = figure_name(cfg["output"], fa, fb)
             files += draw(cfg, fa, fb, xs, c, path)
-            panel = figstyle.map_panel(xs, xs, c, title(cfg, fa, fb), "x1 (%s)" % fa, "x2 (%s)" % fb, "cos phi",
-                                       "log" if cfg["x"]["scale"] == "log" else "linear",
-                                       "log" if cfg["x"]["scale"] == "log" else "linear", (-1, 1), cfg["contours"])
+            panel = figstyle.map_panel(xs, xs, c, title(cfg, fa, fb), "$x_1$ (%s)" % fa, "$x_2$ (%s)" % fb, r"$\cos\phi$",
+                                       axis(cfg["x"]), axis(cfg["x"]), (-1, 1), cfg["contours"])
             data = figstyle.save_data(path, title(cfg, fa, fb), [panel],
                                       {"tool": "pdf-correlation", "set": cfg["name"], "flavor_a": fa, "flavor_b": fb,
                                        "Q1_GeV": cfg["Q1"], "Q2_GeV": cfg["Q2"], "error_type": kind,
                                        "source": os.path.basename(table)})
             files.append(data)
             if cfg["interactive"] and figstyle.plotly_available():
-                files.append(figstyle.save_html(figstyle.plotly_from_data(figstyle.load_data(data)),
-                                                figstyle.html_path(path)))
+                hl = html_latex if html_latex is not None else figstyle.html_latex(cfg["latex"])
+                html_latex = hl                                        # warn once, not once per pair
+                files.append(figstyle.save_html(figstyle.plotly_from_data(figstyle.load_data(data), hl),
+                                                figstyle.html_path(path), hl))
             elif cfg["interactive"]:
                 print("  (interactive: plotly is not installed; no .html written)")
             # numbers to quote: computed at these x values, not interpolated from the grid

@@ -33,7 +33,7 @@ The full table is in `docs/development.md` ("Agent layout") and `src/README.md`.
 ```sh
 python3 -m unittest discover -s tests                         # quick; tests needing lhapdf/matplotlib/plotly skip
 P=$(python3 tools/check_env.py --prefix)
-L2_SET_DIR=~/Documents/CT18up $P/bin/python -m unittest discover -s tests   # full suite (cteq-active env)
+L2_SET_DIR=~/Documents/pdf_sets/CT18up $P/bin/python -m unittest discover -s tests   # full suite (cteq-active env)
 $P/bin/python -m unittest tests.test_memory                   # one test module
 claude plugin validate .                                      # plugin manifest/skills (ICON/LICENSE warnings are expected)
 python3 tools/release.py X.Y.Z --co-author "Claude ... <noreply@anthropic.com>"   # runs tests, bumps VERSION + both manifests, commits, tags
@@ -53,7 +53,7 @@ To try the launcher, use a temporary project folder outside this one, and put a 
   - Record runs through `core/memory.py`, directly or with `active-memory exec`. Outside a project nothing is recorded, and a failure to record must never change a result.
 - **Imports.** No packages or relative imports: a driver adds sibling `src/` folders to `sys.path` from its own location. `run_l2.py` and `l2_dta.py` are uploaded alone to HPCC; there, `figstyle` and `memory` are imported only lazily or optionally.
 - **Shared file.** `src/epump/run_epump_C.py` must stay byte-identical to `~/Documents/ePump2.0/run/run_epump_C.py` and to the copy in `/mnt/research/CT25NLO/software/ePump_v2.0/` on HPCC. Copy it to both after any change.
-- **Figures.** Every figure goes through `src/plot/figstyle.py` and is written with `figure_data/<figure>.data.json` (`figstyle.save_data`; `active-replot` rebuilds it in plotly): ticks on all four borders pointing in, minor ticks, powers of ten on log axes, `formats` (png/pdf/svg/…) and `interactive` (self-contained plotly `.html`).
+- **Figures.** Every figure goes through `src/plot/figstyle.py` and is written with `figure_data/<figure>.data.json` (`figstyle.save_data`; `active-replot` rebuilds it in plotly): ticks on all four borders pointing in, minor ticks, powers of ten on log axes, the x axis hybrid by default (`figstyle.XScale`: log below 0.1, linear above; `log`/`linear` on request), math in Computer Modern through mathtext (`figstyle.mpl_style()` right after importing matplotlib; never `text.usetex`, which needs a TeX installation) and translated to HTML for plotly (`figstyle.plotly_text`), `formats` (png/pdf/svg/…) and `interactive` (self-contained plotly `.html`).
 - **ePump numbering.** Flavor codes follow ePump: 0 is the gluon, 1 d, 2 u, and 21 is Rs, not the gluon. Hessian members are ordered central, 1+, 1-, 2+, 2-, …. Hessian bands use LHAPDF's asymmetric formula; a `.pds` set needs `error_cl`, 90 by default (CTEQ).
 
 ## Testing safety

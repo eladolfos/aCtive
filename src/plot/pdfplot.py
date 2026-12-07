@@ -21,6 +21,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from l2_dta import PdsPDF  # noqa: E402  ePump's .pds reader and interpolation, in Python
 import figstyle  # noqa: E402  shared figure style and output (same folder)
 
+figstyle.mpl_style()  # math ($...$) in Computer Modern, as in LaTeX
+
 
 class PdsMember:
     """One member of a .pds set, with the LHAPDF call used here: xfxQ(pid, x, Q) = x f(x, Q)."""
@@ -188,54 +190,58 @@ def rgba(hex_color, alpha):
     return "rgba(%d,%d,%d,%g)" % (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), alpha)
 
 
-def plot_interactive(x, curves, sets, flavors, Q, cl, xlog, ylog, ylim, show, ratio_ylim, bands, labels,
-                     title, path):
+def plot_interactive(x, curves, sets, flavors, Q, cl, xs, ylog, ylim, show, ratio_ylim, bands, labels,
+                     title, path, latex=False):
     """The same comparison as an interactive plotly figure (zoom, pan, values on hover)."""
     from plotly.subplots import make_subplots
     import plotly.graph_objects as go
     two = show == "both"
     n = len(flavors)
+    lab = figstyle.plotly_label(latex)
     fig = make_subplots(rows=2 if two else 1, cols=n, shared_xaxes=True, column_titles=list(flavors),
                         row_heights=[0.72, 0.28] if two else None, vertical_spacing=0.04, horizontal_spacing=0.06)
     reference = next(iter(sets))
     for col, flavor in enumerate(flavors, start=1):
         for color, name in zip(COLORS, sets):
             central, lower, upper = curves[name][flavor]
-            label = labels.get(name, name)
+            label, hover = lab(labels.get(name, name)), figstyle.plotly_text(labels.get(name, name))
             panels = []
             if show in ("both", "pdf"):
                 panels.append((1, central, lower, upper, "x %s" % flavor))
             if show in ("both", "ratio"):
                 ref = np.where(np.abs(curves[reference][flavor][0]) > 1e-30, curves[reference][flavor][0], np.nan)
                 panels.append((2 if two else 1, central / ref, lower / ref, upper / ref, "ratio"))
+            px = xs.plotly_x(x)
             for row, c, lo, hi, what in panels:
                 if bands:
-                    fig.add_trace(go.Scatter(x=x, y=hi, mode="lines", line=dict(width=0), showlegend=False,
+                    fig.add_trace(go.Scatter(x=px, y=hi, mode="lines", line=dict(width=0), showlegend=False,
                                              legendgroup=name, hoverinfo="skip"), row=row, col=col)
-                    fig.add_trace(go.Scatter(x=x, y=lo, mode="lines", line=dict(width=0), fill="tonexty",
+                    fig.add_trace(go.Scatter(x=px, y=lo, mode="lines", line=dict(width=0), fill="tonexty",
                                              fillcolor=rgba(color, 0.25), showlegend=False, legendgroup=name,
                                              hoverinfo="skip"), row=row, col=col)
-                fig.add_trace(go.Scatter(x=x, y=c, mode="lines", line=dict(color=color, width=2), name=label,
-                                         legendgroup=name, showlegend=(col == 1 and row == 1),
-                                         hovertemplate="%s<br>x = %%{x:.4g}<br>%s = %%{y:.5g}<extra></extra>"
-                                         % (label, what)), row=row, col=col)
+                fig.add_trace(go.Scatter(x=px, y=c, mode="lines", line=dict(color=color, width=2), name=label,
+                                         legendgroup=name, showlegend=(col == 1 and row == 1), customdata=x,
+                                         hovertemplate="%s<br>x = %s<br>%s = %%{y:.5g}<extra></extra>"
+                                         % (hover, figstyle.XScale.hover_x, what)), row=row, col=col)
         for row in range(1, (2 if two else 1) + 1):
-            fig.update_xaxes(type="log" if xlog else "linear", row=row, col=col)
+            fig.update_xaxes(row=row, col=col, **xs.plotly_axis())
         fig.update_xaxes(title_text="x", row=2 if two else 1, col=col)
         if show in ("both", "pdf"):
             fig.update_yaxes(title_text="x %s(x, Q)" % flavor if col == 1 else None, type="log" if ylog else "linear",
                              range=list(ylim) if ylim else None, row=1, col=col)
         if show in ("both", "ratio"):
             r = 2 if two else 1
-            fig.update_yaxes(title_text="ratio to %s" % labels.get(reference, reference) if col == 1 else None,
+            fig.update_yaxes(title_text=lab("ratio to %s" % labels.get(reference, reference)) if col == 1 else None,
                              range=list(ratio_ylim) if ratio_ylim else None, row=r, col=col)
     figstyle.plotly_science_layout(fig)
-    fig.update_layout(title=(title or "Q = %g GeV" % Q) + ("  (bands: %g%% CL)" % cl if bands else ""),
+    if xs.kind == "hybrid":
+        fig.update_layout(hovermode="closest")
+    fig.update_layout(title=lab((title or "Q = %g GeV" % Q) + ("  (bands: %g%% CL)" % cl if bands else "")),
                       width=380 * n + 120, height=640 if two else 460)
-    return figstyle.save_html(fig, path)
+    return figstyle.save_html(fig, path, latex)
 
 
-def save_data(x, curves, sets, flavors, Q, cl, xlog, ylog, ylim, show, ratio_ylim, bands, labels, title, output,
+def save_data(x, curves, sets, flavors, Q, cl, xs, ylog, ylim, show, ratio_ylim, bands, labels, title, output,
               reference):
     """The numbers of the figure (figstyle's .json): per flavour, the PDF panel and/or the ratio panel, one series
     per set with its band (bands: cl% CL)."""
@@ -251,12 +257,12 @@ def save_data(x, curves, sets, flavors, Q, cl, xlog, ylog, ylim, show, ratio_yli
                                          upper / ref if bands else None, label, color))
         row = 0
         if show in ("both", "pdf"):
-            panels.append(figstyle.panel(pdf, flavor, "x", "x %s(x, Q)" % flavor, "log" if xlog else "linear",
+            panels.append(figstyle.panel(pdf, flavor, "x", "x %s(x, Q)" % flavor, xs,
                                          "log" if ylog else "linear", ylim, row=row, col=col))
             row += 1
         if show in ("both", "ratio"):
             panels.append(figstyle.panel(ratio, flavor if row == 0 else "", "x",
-                                         "ratio to %s" % labels.get(reference, reference), "log" if xlog else "linear",
+                                         "ratio to %s" % labels.get(reference, reference), xs,
                                          "linear", ratio_ylim, hlines=[1.0], row=row, col=col))
     meta = {"tool": "plot-pdfs", "Q_GeV": Q, "band_cl": cl if bands else None, "flavors": list(flavors),
             "reference": reference, "sets": {n: (v if isinstance(v, dict) else str(v)) for n, v in sets.items()}}
@@ -264,9 +270,9 @@ def save_data(x, curves, sets, flavors, Q, cl, xlog, ylog, ylim, show, ratio_yli
 
 
 def plot(sets, flavors=("g", "u", "d", "ubar"), Q=100.0, xmin=1e-4, xmax=0.9, npoints=200,
-         cl=68.0, xlog=True, ylog=False, ylim=None, show="both", ratio_ylim=(0.8, 1.2),
-         bands=True, members=None, labels=None, title=None, output="plots/pdf_comparison.png",
-         formats=None, interactive=False):
+         cl=68.0, xscale=None, x_split=0.1, x_lin_step=0.2, xlog=None, ylog=False, ylim=None, show="both",
+         ratio_ylim=(0.8, 1.2), bands=True, members=None, labels=None, title=None,
+         output="plots/pdf_comparison.png", formats=None, interactive=False, latex=False):
     """Compare PDF sets, save the figure(s), and return (x, curves, files).
 
     sets     {set name: folder that contains it}, e.g. {"CT18NNLO": "pdfsets", "CT25NNLO": "pdfsets"}.
@@ -279,8 +285,13 @@ def plot(sets, flavors=("g", "u", "d", "ubar"), Q=100.0, xmin=1e-4, xmax=0.9, np
     members  {set name: [replica numbers]} to use only some replicas of a Monte Carlo set
     labels   {set name: legend text}
     curves   {set name: {flavour: (central, lower, upper)}}
+    xscale   the x axis: "hybrid" (default: log below x_split, linear above, x_split at the centre),
+             "log" or "linear"; x_lin_step is the tick step of the linear part (0.2). The old xlog (true/false)
+             still works when xscale is not given.
     formats  file formats to write, e.g. ["png", "pdf"] (default: the extension of `output`)
     interactive  also write an interactive plotly .html next to `output` (zoom, values on hover)
+    latex    typeset the texts with LaTeX: real LaTeX in the static figures if a TeX distribution is installed
+             (else matplotlib's mathtext, with a warning), and MathJax in the .html
     The numbers of the figure are always written to figure_data/<name>.data.json beside `output` (figstyle).
     """
     if show not in ("both", "ratio", "pdf"):
@@ -290,7 +301,9 @@ def plot(sets, flavors=("g", "u", "d", "ubar"), Q=100.0, xmin=1e-4, xmax=0.9, np
     if not 0 < xmin < xmax <= 1:
         raise ValueError(f"Need 0 < xmin < xmax <= 1 (got {xmin}, {xmax}).")
     labels, members = labels or {}, members or {}
-    x = np.geomspace(xmin, xmax, npoints) if xlog else np.linspace(xmin, xmax, npoints)
+    xs = figstyle.XScale(figstyle.x_scale_option(xscale, xlog), xmin, xmax, x_split, x_lin_step)
+    figstyle.mpl_style(latex)
+    x = xs.grid(npoints)
 
     # 1. numbers: load every set and evaluate every flavour
     curves = {}
@@ -339,10 +352,10 @@ def plot(sets, flavors=("g", "u", "d", "ubar"), Q=100.0, xmin=1e-4, xmax=0.9, np
 
         # The same for every kind of plot: the x axis, which is the bottom panel of the column.
         ax_ratio.set_xlabel("x")
-        ax_ratio.set_xscale("log" if xlog else "linear")
         for ax in axes[:, col]:
             ax.grid(alpha=0.2)
             figstyle.science_axes(ax)
+            xs.apply(ax)
     axes[0, 0].legend(frameon=False)
 
     fig.suptitle(title or f"Q = {Q:g} GeV")
@@ -351,11 +364,11 @@ def plot(sets, flavors=("g", "u", "d", "ubar"), Q=100.0, xmin=1e-4, xmax=0.9, np
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     files = figstyle.save_figure(fig, output, formats)
     plt.close(fig)
-    files.append(save_data(x, curves, sets, flavors, Q, cl, xlog, ylog, ylim, show, ratio_ylim, bands, labels,
+    files.append(save_data(x, curves, sets, flavors, Q, cl, xs, ylog, ylim, show, ratio_ylim, bands, labels,
                            title, output, reference))
     if interactive:
         if not figstyle.plotly_available():
             raise ImportError("interactive: true needs plotly (conda environment cteq-active)")
-        files.append(plot_interactive(x, curves, sets, flavors, Q, cl, xlog, ylog, ylim, show, ratio_ylim,
-                                      bands, labels, title, figstyle.html_path(output)))
+        files.append(plot_interactive(x, curves, sets, flavors, Q, cl, xs, ylog, ylim, show, ratio_ylim,
+                                      bands, labels, title, figstyle.html_path(output), figstyle.html_latex(latex)))
     return x, curves, files

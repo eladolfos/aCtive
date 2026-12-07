@@ -26,7 +26,8 @@ If the script fails, read the error: `PDF set 'X' not found in ...` means a wron
 | `Q` | scale in GeV (100) |
 | `xmin`, `xmax`, `npoints` | x range and number of points (1e-4, 0.9, 200); keep `xmin` at or below 0.001 and `xmax` at or above 0.5 so the printed table covers its x values |
 | `cl` | confidence level of the bands in % (68) |
-| `xlog`, `ylog`, `ylim` | axis scales (true, false) and y limits such as `[0, 2]` |
+| `xscale`, `x_split`, `x_lin_step` | the x axis: `"hybrid"` (default: log below `x_split`, linear above, `x_split` at the centre; 0.1), `"log"` or `"linear"`; `x_lin_step` is the tick step of the linear half (0.2). The old `xlog` (true/false) still works |
+| `ylog`, `ylim` | y scale (false) and y limits such as `[0, 2]` |
 | `show` | kind of plot: `"both"` the PDFs with their ratio to the first set underneath (default), `"ratio"` **only the ratio**, `"pdf"` only the PDFs |
 | `ratio_ylim` | y range of the ratio, `[0.8, 1.2]` by default; `null` for automatic. Widen it if curves are clipped (large x, low Q) |
 | `bands` | draw uncertainty bands (true) |
@@ -35,6 +36,7 @@ If the script fails, read the error: `PDF set 'X' not found in ...` means a wron
 | `output` | file to save (`plots/pdf_comparison.png`) |
 | `formats` | file formats, e.g. `["png", "pdf"]` (the extension of `output`). PDF/SVG are vector formats for papers |
 | `interactive` | also write an interactive `.html` (plotly: zoom, values on hover), next to `output` (false) |
+| `latex` | typeset the texts with LaTeX when the user asks for it: real LaTeX in the figures if installed, MathJax in the `.html` (false) |
 
 **`.pds` sets** (CTEQ fit output, before conversion to LHAPDF):
 

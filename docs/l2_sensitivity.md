@@ -61,10 +61,10 @@ active-l2 examples/l2_dta.in
 
 - `SET_DIR` and, optionally, `PREFIX`: where the members are.
 - `FLAVORS`: ePump flavor codes (table at the end) or names: `g`, `u`, `d`, `ubar`, `dbar`, `uv`, `dv`, `Rs`, … A numeric 21 is Rs, not the gluon, and is flagged with a warning; [`parton_numbering.md`](parton_numbering.md) compares ePump's codes with LHAPDF's.
-- `Q`, and `X_GRID` or `X`: where L2 is evaluated.
+- `Q`, and `X_GRID` or `X`: where L2 is evaluated. `X_GRID = hybrid xmin xmax n` (default `hybrid 1e-5 0.9 60`) puts half of the points log-spaced below `X_SPLIT` (0.1) and half linearly above; `log` and `lin` are the plain grids.
 - `DATASETS`: `all` or a list of `DATA SET` numbers.
 - `ENGINE`: `python` or `container`.
-- `OUTPUT_DIR`, `PLOT`, `TOP`: outputs, figures, and how many data sets are shown.
+- `OUTPUT_DIR`, `PLOT`, `TOP`: outputs, figures, and how many data sets are shown. `X_SCALE` (`hybrid`, `log`, `lin`) is the x axis of the figures, and `LATEX = Y` typesets them with LaTeX ([`figures.md`](figures.md)).
 
 **Engines.** Both give byte-identical tables:
 

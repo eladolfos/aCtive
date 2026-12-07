@@ -121,8 +121,18 @@ aCtive runs in a conda environment named `cteq-active`, defined in [`environment
 | plotly | latest on conda-forge | interactive figures (`.html`) and `active-replot` |
 | pyyaml | latest on conda-forge | the experiments database (`active-exp`) |
 | pillow | latest on conda-forge | regenerating the logo, optional |
+| mathjax | 3.x | LaTeX in the interactive figures with `latex: true`, optional |
 
-Create it once from the agent folder:
+An environment created before aCtive 1.6.1 lacks `mathjax`; `cteq-active update` offers to add it, or run `conda env update -f environment.yml --prune`.
+
+### LaTeX (optional)
+
+With `latex: true` the static figures are typeset by a real LaTeX installation if one is found (otherwise matplotlib's mathtext, which looks almost the same, is used). It is not installed through conda:
+
+- macOS: [MacTeX](https://www.tug.org/mactex/) (or `brew install --cask mactex-no-gui`) and `brew install ghostscript`.
+- Linux (Debian/Ubuntu): `sudo apt install texlive-latex-extra cm-super dvipng ghostscript`.
+
+Create the environment once from the agent folder:
 
 ```sh
 conda env create -f environment.yml

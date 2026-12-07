@@ -4,6 +4,18 @@ All notable changes to aCtive. Versions follow [semantic versioning](https://sem
 
 ## [Unreleased]
 
+### Added
+- LaTeX on request: `"latex": true` (`plot-pdfs`, `epump-analysis`, `pdf-correlation`), `LATEX = Y` (`l2-sensitivity`) or `active-replot --latex`. The interactive `.html` keeps the labels as LaTeX and embeds MathJax (offline too); the static figures are typeset by LaTeX (`text.usetex`) when `latex`, `dvipng` and `gs` are installed, and otherwise use mathtext with a warning. `environment.yml` adds the optional package `mathjax` (3.x); `active-check-env` reports it.
+
+### Changed
+- The x axis of every figure is hybrid by default: log below x = 0.1 and linear above, each half of the axis, on one seamless axis, in matplotlib and plotly and in every panel (`figstyle.XScale`). Choose `log` or `linear` with `xscale` (`plot-pdfs`, `epump-analysis`), `X_SCALE` (`l2-sensitivity`) or `x.scale` (`pdf-correlation`); `x_split` moves the split. The old `xlog` of `plot-pdfs` still works. The interactive figures show the real x on hover, and the figure data describes the axis (`"x_axis"`), so `active-replot` rebuilds it.
+- The x grids follow the axis: `plot-pdfs` and `pdf-correlation` put half of the points on each side of the split, and `l2-sensitivity` has `X_GRID = hybrid xmin xmax n`, its new default. The L2 and correlation numbers at a given x do not change; the grids have more points at large x.
+- The interactive L2 and `epump-analysis` figures are built from their figure data, like `active-replot`.
+- Math in labels (`$\cos\phi$`, `$\bar{u}$`, `$x_1$`) is drawn in Computer Modern, LaTeX's font, by matplotlib's mathtext (`figstyle.mpl_style`); no LaTeX installation is needed.
+
+### Fixed
+- Interactive figures showed math labels as raw `$...$` text (plotly needs MathJax, which the offline `.html` does not include). The labels are now translated to plotly's HTML (`cos φ`, `ū`, `x<sub>1</sub>`; `figstyle.plotly_text`), in every interactive figure and in `active-replot`.
+
 ## [1.6.0] - 2026-12-07
 
 ### Added

@@ -21,8 +21,12 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 YML = os.path.join(ROOT, "environment.yml")
 # import name of each package; optional ones are only needed by maintenance tools
-IMPORTS = {"lhapdf": "lhapdf", "numpy": "numpy", "matplotlib": "matplotlib", "plotly": "plotly", "pillow": "PIL", "pyyaml": "yaml"}
-OPTIONAL = {"pillow"}
+IMPORTS = {"lhapdf": "lhapdf", "numpy": "numpy", "matplotlib": "matplotlib", "plotly": "plotly", "pillow": "PIL", "pyyaml": "yaml",
+           "mathjax": None}
+FILES = {"mathjax": "lib/mathjax/es5/tex-svg.js"}   # packages that are files, not Python modules
+OPTIONAL = {"pillow", "mathjax"}
+OPTIONAL_USE = {"pillow": "tools/make_logo.py", "mathjax": "LaTeX in interactive figures, latex: true; "
+                "add it with: conda env update -f environment.yml --prune"}
 
 
 def env_spec():
@@ -72,12 +76,17 @@ def check_packages(prefix, pkgs):
     py = os.path.join(prefix, "bin", "python")
     if not os.path.isfile(py):
         py = os.path.join(prefix, "python.exe")
-    code = ("import importlib, json, sys\nr = {'python': sys.version.split()[0]}\n"
+    code = ("import glob, importlib, json, os, sys\nr = {'python': sys.version.split()[0]}\n"
             "for pkg, mod in %r.items():\n"
             "    try:\n        m = importlib.import_module(mod)\n"
             "        r[pkg] = str(getattr(m, '__version__', None) or getattr(m, 'version', lambda: 'ok')())\n"
-            "    except Exception:\n        r[pkg] = None\nprint(json.dumps(r))\n"
-            % {p: IMPORTS.get(p, p) for p in pkgs})
+            "    except Exception:\n        r[pkg] = None\n"
+            "for pkg, rel in %r.items():\n"
+            "    meta = sorted(glob.glob(os.path.join(sys.prefix, 'conda-meta', pkg + '-[0-9]*.json')))\n"
+            "    r[pkg] = (os.path.basename(meta[-1])[len(pkg) + 1:].split('-')[0] if meta else 'ok') \\\n"
+            "        if os.path.isfile(os.path.join(sys.prefix, rel)) else None\n"
+            "print(json.dumps(r))\n"
+            % ({p: IMPORTS.get(p) or p for p in pkgs if p not in FILES}, {p: FILES[p] for p in pkgs if p in FILES}))
     try:
         out = subprocess.run([py, "-c", code], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              universal_newlines=True, timeout=120).stdout
@@ -132,7 +141,8 @@ def main():
     mark = {0: "OK", 1: "INCOMPLETE", 2: "MISSING", 3: "NO CONDA"}[r["code"]]
     print("Environment: [%s] %s" % (mark, r["message"]))
     if r["optional_missing"]:
-        print("  optional, for tools/make_logo.py: %s" % ", ".join(r["optional_missing"]))
+        print("  optional, missing: %s" % ", ".join("%s (%s)" % (p, OPTIONAL_USE.get(p, "optional"))
+                                                    for p in r["optional_missing"]))
     if r.get("fix") and not (r["code"] == 0 and "--launcher" in args):   # cteq-active activates it itself
         print("  fix: %s" % r["fix"])
     return r["code"]

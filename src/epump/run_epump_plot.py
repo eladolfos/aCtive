@@ -37,42 +37,38 @@ def run(config_path):
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'plot'))
     import figstyle  # shared style and output of aCtive's figures
+    figstyle.mpl_style(bool(cfg.get('latex')))
     output = config_path.parent / cfg['output']
     output.parent.mkdir(parents=True, exist_ok=True)
+    xs = figstyle.XScale(cfg.get('xscale', 'hybrid'), points[0][0], points[-1][0], float(cfg.get('x_split', 0.1)))
     fig, ax = plt.subplots()
     ax.plot([x for x, _ in points], [v if v is not None else math.nan for _, v in points])
     ax.axhline(0, color='black', linewidth=0.7)
-    ax.set_xscale('log')
     ax.set_xlabel('x')
     ax.set_ylabel('Correlation cosine' if kind == 'correlation' else r'$L_2$ sensitivity')
     ax.set_title(cfg.get('title', ''))
     if kind == 'correlation':
         ax.set_ylim(-1.05, 1.05)
     figstyle.science_axes(ax)
+    xs.apply(ax)
     fig.tight_layout()
     files = figstyle.save_figure(fig, str(output), cfg.get('formats'))
     plt.close(fig)
     label = 'Correlation cosine' if kind == 'correlation' else 'L2 sensitivity'
     curve = figstyle.series(label, [x for x, _ in points], [v for _, v in points])
-    files.append(figstyle.save_data(str(output), cfg.get('title', ''),
-                                    [figstyle.panel([curve], '', 'x', label, 'log',
-                                                    y_range=(-1.05, 1.05) if kind == 'correlation' else None,
-                                                    hlines=[0.0])],
-                                    {'tool': 'epump-analysis', 'quantity': kind, 'source': cfg['pdf_csv']}))
+    data_file = figstyle.save_data(str(output), cfg.get('title', ''),
+                                   [figstyle.panel([curve], '', 'x', label, xs,
+                                                   y_range=(-1.05, 1.05) if kind == 'correlation' else None,
+                                                   hlines=[0.0])],
+                                   {'tool': 'epump-analysis', 'quantity': kind, 'source': cfg['pdf_csv']})
+    files.append(data_file)
     if cfg.get('interactive'):
         if not figstyle.plotly_available():
             raise ImportError('interactive: true needs plotly (conda environment cteq-active)')
-        import plotly.graph_objects as go
-        label = 'Correlation cosine' if kind == 'correlation' else 'L2 sensitivity'
-        pf = go.Figure(go.Scatter(x=[x for x, _ in points], y=[v if v is not None else None for _, v in points],
-                                  mode='lines', name=label,
-                                  hovertemplate='x = %{x:.4g}<br>' + label + ' = %{y:.4g}<extra></extra>'))
-        pf.add_hline(y=0, line_color='black', line_width=0.7)
-        pf.update_xaxes(type='log', title_text='x')
-        pf.update_yaxes(title_text=label, range=[-1.05, 1.05] if kind == 'correlation' else None)
-        figstyle.plotly_science_layout(pf)
-        pf.update_layout(title=cfg.get('title', ''), width=800, height=500, hovermode='closest')
-        files.append(figstyle.save_html(pf, figstyle.html_path(str(output))))
+        latex = figstyle.html_latex(bool(cfg.get('latex')))
+        pf = figstyle.plotly_from_data(figstyle.load_data(data_file), latex)    # the same numbers as the figure
+        pf.update_layout(width=800, height=500, hovermode='closest')
+        files.append(figstyle.save_html(pf, figstyle.html_path(str(output)), latex))
     for f in files:
         print(f'Saved {f}')
 
