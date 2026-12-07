@@ -4,6 +4,8 @@ All notable changes to aCtive. Versions follow [semantic versioning](https://sem
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-07
+
 ### Added
 - LaTeX on request: `"latex": true` (`plot-pdfs`, `epump-analysis`, `pdf-correlation`), `LATEX = Y` (`l2-sensitivity`) or `active-replot --latex`. The interactive `.html` keeps the labels as LaTeX and embeds MathJax (offline too); the static figures are typeset by LaTeX (`text.usetex`) when `latex`, `dvipng` and `gs` are installed, and otherwise use mathtext with a warning. `environment.yml` adds the optional package `mathjax` (3.x); `active-check-env` reports it.
 
