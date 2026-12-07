@@ -4,13 +4,14 @@ All notable changes to aCtive. Versions follow [semantic versioning](https://sem
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-07
+
 ### Added
 - Work log: every recorded execution gets a readable folder in `<project>/active_worklog/` (runcard, the `.in` that ran on HPCC, `command.txt`, `run.log`, `record.json`, `manifest.json`, small results; `index.tsv` lists them), written by `memory.record_run` (`src/core/worklog.py`). Runs on MSU HPCC are also logged in `~/active_worklog/<project>-<id>/` there, with an index. Repeated executions are logged too. The protection hook refuses to delete, move or edit a work log. Tested on MSU HPCC with an ePump update and an optimization.
 - Figure data: every figure is written with `<figure>.data.json`, its panels and curves with bands (schema `active-figure-data/1` in `figstyle.py`), for analysis or plotly. `active-replot` rebuilds a figure as an interactive `.html` from it. The file never overwrites one that is not figure data (for example a configuration with the same name).
 
 ### Changed
 - README: explicit installation steps for Linux and for macOS (git, Miniforge, Claude Code, aCtive with the alias in `~/.bashrc` or `~/.zshrc`, check), local ePump on each (Apptainer/Docker; Docker emulation on Apple Silicon), and the package table now lists plotly and pyyaml.
-
 
 ## [1.5.0] - 2026-12-07
 
