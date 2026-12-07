@@ -1,0 +1,9 @@
+{
+  "set": {"CT18NNLO": "${ACTIVE_ROOT}/pdfsets"},
+  "pairs": [["g", "g"], ["g", "u"], ["u", "dbar"]],
+  "Q": 100,
+  "x": {"min": 1e-5, "max": 0.9, "n": 60, "scale": "log"},
+  "output": "plots/pdf_correlation_CT18NNLO_Q100.png",
+  "formats": ["png", "pdf"],
+  "interactive": true
+}

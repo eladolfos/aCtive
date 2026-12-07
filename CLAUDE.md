@@ -21,7 +21,7 @@ The full table is in `docs/development.md` ("Agent layout") and `src/README.md`.
 - `bin/active-*` are the commands, one per user-facing tool (`_common.sh` finds the agent folder and the `cteq-active` Python).
 - `src/` is grouped by topic:
   - `epump/`: drivers built on ePump (`run_epump_C.py` for updates, `run_optimize_C.py` for the eigenvector optimization, `hpcc_epump.py`, `run_l2.py`, and `l2_dta.py`, the Python port of ePump's `.dta`/`.pds` readers). One driver per C++ program: a new ePump capability gets its own self-contained driver instead of new modes in `run_epump_C.py`, which is shared with other repositories.
-  - `plot/`: `pdfplot.py`, plus `figstyle.py` with the shared figure style, formats and plotly output.
+  - `plot/`: `pdfplot.py`, `run_pdf_correlation.py` (flavor–flavor correlation maps), `replot.py`, plus `figstyle.py` with the shared figure style, formats, plotly output and the figure data.
   - `core/`: `memory.py`, `worklog.py` (the readable `active_worklog/` folders, written by `memory.record_run` for every execution; `hpcc_epump.py` copies them to `~/active_worklog/` on HPCC), and `expdb.py` (queries the experiments database; needs PyYAML).
   - `experimentsDB/`: data. `experiments/E<ID>.yml` (a measurement, found from its CTEQ ID), `fits/<SET>.yml` (a fit with the details, or a variant that only lists IDs and has a `parent`; a catalog with `member: false` holds the details of a family whose members use different data, as CT18) and `tags.yml` are the database; `KineticCuts/` is the K-factor setup, to become `recipes/kfactor/` later. See its `README.md`.
   - `assets/`: logos.
@@ -53,7 +53,7 @@ To try the launcher, use a temporary project folder outside this one, and put a 
   - Record runs through `core/memory.py`, directly or with `active-memory exec`. Outside a project nothing is recorded, and a failure to record must never change a result.
 - **Imports.** No packages or relative imports: a driver adds sibling `src/` folders to `sys.path` from its own location. `run_l2.py` and `l2_dta.py` are uploaded alone to HPCC; there, `figstyle` and `memory` are imported only lazily or optionally.
 - **Shared file.** `src/epump/run_epump_C.py` must stay byte-identical to `~/Documents/ePump2.0/run/run_epump_C.py` and to the copy in `/mnt/research/CT25NLO/software/ePump_v2.0/` on HPCC. Copy it to both after any change.
-- **Figures.** Every figure goes through `src/plot/figstyle.py` and is written with `<figure>.data.json` (`figstyle.save_data`; `active-replot` rebuilds it in plotly): ticks on all four borders pointing in, minor ticks, powers of ten on log axes, `formats` (png/pdf/svg/…) and `interactive` (self-contained plotly `.html`).
+- **Figures.** Every figure goes through `src/plot/figstyle.py` and is written with `figure_data/<figure>.data.json` (`figstyle.save_data`; `active-replot` rebuilds it in plotly): ticks on all four borders pointing in, minor ticks, powers of ten on log axes, `formats` (png/pdf/svg/…) and `interactive` (self-contained plotly `.html`).
 - **ePump numbering.** Flavor codes follow ePump: 0 is the gluon, 1 d, 2 u, and 21 is Rs, not the gluon. Hessian members are ordered central, 1+, 1-, 2+, 2-, …. Hessian bands use LHAPDF's asymmetric formula; a `.pds` set needs `error_cl`, 90 by default (CTEQ).
 
 ## Testing safety

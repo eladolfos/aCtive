@@ -4,16 +4,21 @@
     save_figure(fig, output, formats)      write the figure in one or more formats (png, pdf, svg, ...)
     plotly_science_layout(fig)             the same scientific look for a plotly figure
     save_html(fig, path)                   self-contained interactive .html (works offline, e.g. on HPCC)
-    series(...), panel(...), save_data(...)  the numbers of a figure as <output>.data.json (schema below)
+    series(...), panel(...), map_panel(...), save_data(...)
+                                           the numbers of a figure as figure_data/<figure>.data.json (schema below)
     plotly_from_data(data)                 rebuild a figure in plotly from that .json
 
-Every figure of aCtive is written together with <figure>.data.json, its numbers ("active-figure-data/1"):
+Every figure of aCtive is written together with its numbers ("active-figure-data/1"), in a figure_data/
+subfolder of the figure's folder (plots/fig.png -> plots/figure_data/fig.data.json):
     {"schema": "active-figure-data/1", "title": ..., "meta": {...},
      "panels": [{"row": 0, "col": 0, "title": ..., "x_label": ..., "y_label": ..., "x_scale": "log"|"linear",
                  "y_scale": ..., "y_range": [lo, hi] | null, "hlines": [1.0],
                  "series": [{"name": ..., "label": ..., "color": ..., "x": [...], "y": [...],
                              "y_low": [...] | null, "y_high": [...] | null}]}]}
 y_low/y_high are the band around y (null without a band); a value that is not finite is null.
+A map panel (a function of two variables, e.g. a correlation in the (x1, x2) plane) has "kind": "map",
+"series": [] and "x": [...], "y": [...], "z": [[z(x[0], y[0]), z(x[1], y[0]), ...], ...] (z[j][i] at x[i], y[j]),
+"z_label", "z_range": [lo, hi] and "contours": [levels drawn as lines].
 
 Used by src/plot/pdfplot.py, src/epump/run_l2.py and src/epump/run_epump_plot.py, so every
 plot in aCtive has the same style and the same output options.
@@ -123,13 +128,37 @@ def panel(series_list, title="", x_label="x", y_label="", x_scale="linear", y_sc
             "series": list(series_list)}
 
 
+DATA_DIR = "figure_data"
+
+
 def data_path(output):
-    """<figure without extension>.data.json: never the name of a configuration such as correlation.json."""
-    return os.path.splitext(output)[0] + ".data.json"
+    """<figure folder>/figure_data/<figure name>.data.json: kept apart from the figures (it is a record of their
+    numbers), and never the name of a configuration such as correlation.json."""
+    folder, name = os.path.split(os.path.splitext(output)[0])
+    return os.path.join(folder, DATA_DIR, name + ".data.json")
+
+
+def figure_base(data_file):
+    """The figure (without extension) a .data.json belongs to: plots/figure_data/fig.data.json -> plots/fig.
+    Files written next to the figure (aCtive 1.5.x) are understood too."""
+    base = data_file[:-len(".data.json")] if data_file.endswith(".data.json") else os.path.splitext(data_file)[0]
+    folder, name = os.path.split(base)
+    if os.path.basename(folder) == DATA_DIR:
+        folder = os.path.dirname(folder)
+    return os.path.join(folder, name)
+
+
+def map_panel(x, y, z, title="", x_label="x", y_label="y", z_label="", x_scale="linear", y_scale="linear",
+              z_range=None, contours=(), row=0, col=0):
+    """A panel with a function of two variables: z[j][i] = z(x[i], y[j])."""
+    return {"row": row, "col": col, "kind": "map", "title": title, "x_label": x_label, "y_label": y_label,
+            "x_scale": x_scale, "y_scale": y_scale, "y_range": None, "hlines": [], "series": [],
+            "z_label": z_label, "z_range": list(z_range) if z_range else None, "contours": list(contours),
+            "x": _numbers(x), "y": _numbers(y), "z": [_numbers(r) for r in z]}
 
 
 def save_data(output, title, panels, meta=None):
-    """Write the numbers of a figure next to it (<output without extension>.data.json); returns the path.
+    """Write the numbers of a figure (figure_data/<figure name>.data.json beside it); returns the path.
     The same figure gives the same file (fixed key order, no timestamps). A file there that is not figure
     data is never overwritten."""
     path = data_path(output)
@@ -175,6 +204,20 @@ def plotly_from_data(data):
     shown = set()
     for p in panels:
         r, c = p["row"] + 1, p["col"] + 1
+        if p.get("kind") == "map":
+            lo, hi = p.get("z_range") or (None, None)
+            fig.add_trace(go.Heatmap(x=p["x"], y=p["y"], z=p["z"], zmin=lo, zmax=hi, colorscale="RdBu_r",
+                                     colorbar=dict(title=p.get("z_label", "")), name=p.get("title", ""),
+                                     hovertemplate="x=%{x:.3g}<br>y=%{y:.3g}<br>z=%{z:.3f}<extra></extra>"),
+                          row=r, col=c)
+            for level in p.get("contours", []):
+                fig.add_trace(go.Contour(x=p["x"], y=p["y"], z=p["z"], showscale=False, hoverinfo="skip",
+                                         contours=dict(start=level, end=level, size=1, coloring="none"),
+                                         line=dict(color="black", width=1, dash="dash" if level < 0 else "solid"),
+                                         showlegend=False), row=r, col=c)
+            fig.update_xaxes(type=p["x_scale"], title_text=p["x_label"], row=r, col=c)
+            fig.update_yaxes(type=p["y_scale"], title_text=p["y_label"], row=r, col=c)
+            continue
         for s in p["series"]:
             if s.get("y_low") is not None and s.get("y_high") is not None:
                 fig.add_trace(go.Scatter(x=s["x"], y=s["y_high"], mode="lines", line=dict(width=0), showlegend=False,
@@ -196,5 +239,7 @@ def plotly_from_data(data):
             y_range = [math.log10(v) for v in y_range] if all(v and v > 0 for v in y_range) else None
         fig.update_yaxes(type=p["y_scale"], title_text=p["y_label"], range=y_range, row=r, col=c)
     plotly_science_layout(fig)
+    if any(p.get("kind") == "map" for p in panels):
+        fig.update_layout(hovermode="closest")
     fig.update_layout(title=data.get("title", ""), width=max(800, 380 * cols + 120), height=320 * rows + 160)
     return fig

@@ -65,7 +65,9 @@ class FigureDataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "fig.png")
             path = figstyle.save_data(out, "Q = 100 GeV", self.data(), {"tool": "test"})
-            self.assertEqual(path, os.path.join(tmp, "fig.data.json"))        # never the name of a config such as fig.json
+            self.assertEqual(path, os.path.join(tmp, "figure_data", "fig.data.json"))   # apart; never a config's name
+            self.assertEqual(figstyle.figure_base(path), os.path.join(tmp, "fig"))
+            self.assertEqual(figstyle.figure_base(os.path.join(tmp, "fig.data.json")), os.path.join(tmp, "fig"))  # 1.5.x
             d = figstyle.load_data(path)
             self.assertEqual(d["schema"], "active-figure-data/1")
             s = d["panels"][0]["series"][0]
@@ -77,7 +79,8 @@ class FigureDataTests(unittest.TestCase):
 
     def test_never_overwrites_other_files(self):
         with tempfile.TemporaryDirectory() as tmp:
-            other = Path(tmp) / "fig.data.json"
+            other = Path(tmp) / "figure_data" / "fig.data.json"
+            other.parent.mkdir()
             other.write_text('{"quantity": "correlation"}')
             with self.assertRaisesRegex(ValueError, "not overwritten"):
                 figstyle.save_data(os.path.join(tmp, "fig.png"), "t", self.data())
@@ -96,7 +99,18 @@ class FigureDataTests(unittest.TestCase):
             sys.path.insert(0, str(Path(figstyle.__file__).parent))
             import replot
             self.assertEqual(replot.main([path]), 0)
-            self.assertTrue(os.path.isfile(os.path.join(tmp, "fig.replot.html")))
+            self.assertTrue(os.path.isfile(os.path.join(tmp, "fig.replot.html")))      # beside the figure
+
+    def test_map_panel(self):
+        m = figstyle.map_panel([1e-3, 1e-2], [0.1, 0.5, 0.9], [[1.0, 0.5], [0.2, float("nan")], [-0.7, -1.0]],
+                               "g-u", "x1", "x2", "cos", "log", "log", (-1, 1), (-0.7, 0.7))
+        self.assertEqual((m["kind"], m["series"], m["z"][1]), ("map", [], [0.2, None]))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = figstyle.save_data(os.path.join(tmp, "c.png"), "t", [m])
+            self.assertEqual(figstyle.load_data(path)["panels"][0]["z_range"], [-1, 1])
+            if figstyle.plotly_available():
+                fig = figstyle.plotly_from_data(figstyle.load_data(path))
+                self.assertEqual([t.type for t in fig.data], ["heatmap", "contour", "contour"])
 
 
 if __name__ == "__main__":

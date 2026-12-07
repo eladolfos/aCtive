@@ -113,7 +113,9 @@ def write_entry(log_root, rec, base, stdout=None, extra_files=None):
         src = _abs(fe["path"], base)
         candidates = [src]
         if os.path.splitext(src)[1].lower() in (".png", ".pdf", ".svg", ".eps", ".jpg", ".html"):
-            candidates = [os.path.splitext(src)[0] + ".data.json"]          # a figure: its numbers
+            folder, name = os.path.split(os.path.splitext(src)[0])            # a figure: its numbers
+            candidates = [os.path.join(folder, "figure_data", name + ".data.json"),
+                          os.path.join(folder, name + ".data.json")]                 # (beside it before 1.6)
         for c in candidates:
             if c.lower().endswith(RESULT_EXT) and os.path.basename(c) != "manifest.json":
                 _copy(c, os.path.join(entry, "results", os.path.basename(c)))

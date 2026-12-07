@@ -106,7 +106,7 @@ class PluginLayoutTests(unittest.TestCase):
 
     def test_bin_commands(self):
         for name in ("active-memory", "active-epump", "active-hpcc", "active-l2", "active-epump-plot",
-                     "active-plot", "active-check-env", "active-examples", "active-optimize", "active-replot"):
+                     "active-plot", "active-check-env", "active-examples", "active-optimize", "active-pdf-corr", "active-replot"):
             p = ROOT / "bin" / name
             self.assertTrue(p.is_file() and os.access(p, os.X_OK), name)
         out = subprocess.run([str(ROOT / "bin" / "active-examples")], stdout=subprocess.PIPE,

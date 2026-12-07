@@ -281,7 +281,7 @@ def plot(sets, flavors=("g", "u", "d", "ubar"), Q=100.0, xmin=1e-4, xmax=0.9, np
     curves   {set name: {flavour: (central, lower, upper)}}
     formats  file formats to write, e.g. ["png", "pdf"] (default: the extension of `output`)
     interactive  also write an interactive plotly .html next to `output` (zoom, values on hover)
-    A .json with the numbers of the figure is always written next to `output` (figstyle's schema).
+    The numbers of the figure are always written to figure_data/<name>.data.json beside `output` (figstyle).
     """
     if show not in ("both", "ratio", "pdf"):
         raise ValueError(f"show must be 'both', 'ratio' or 'pdf' (got {show!r}).")

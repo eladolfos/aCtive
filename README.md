@@ -20,6 +20,7 @@ The agent prepares inputs and runs deterministic drivers: every number it report
 | `epump-optimize` | Rotate the eigenvectors of a `.pds` set so the first ones carry the PDF uncertainty of chosen observables | [epump_optimization](docs/epump_optimization.md) |
 | `l2-sensitivity` | L2 sensitivities of the fitted data sets from a Hessian set's `.dta`/`.pds` files | [l2_sensitivity](docs/l2_sensitivity.md) |
 | `epump-analysis` | Correlation cosine or L2 versus x from PDF members and observable values you already have | [epump_analysis](docs/epump_analysis.md) |
+| `pdf-correlation` | Correlation between two PDF flavors, or two x regions, of a Hessian set: maps in the (x1, x2) plane | [pdf_correlation](docs/pdf_correlation.md) |
 | `experiments` | The experiments used in a fit (CT25NNLO and variants, the CT18 family): table, one experiment, groups | [experimentsDB](src/experimentsDB/README.md) |
 
 In a session they appear as `/cteq-active:<skill>`, and Claude also uses them by itself when a request matches.
@@ -69,6 +70,7 @@ The first time, `cteq-active` offers to make the folder an aCtive project. Input
 | Eigenvector optimization | [`docs/epump_optimization.md`](docs/epump_optimization.md) |
 | L2 sensitivity: methods and validation | [`docs/l2_sensitivity.md`](docs/l2_sensitivity.md) |
 | Correlation and L2 plots from matched inputs | [`docs/epump_analysis.md`](docs/epump_analysis.md) |
+| Correlation between PDF flavors (maps) | [`docs/pdf_correlation.md`](docs/pdf_correlation.md) |
 | Figures: formats, interactive plots, `.data.json`, `.pds` sets | [`docs/figures.md`](docs/figures.md) |
 | Parton numbering: LHAPDF, ePump and `.pds` | [`docs/parton_numbering.md`](docs/parton_numbering.md) |
 | Memory per project and work log (`active_worklog`) | [`docs/memory_and_worklog.md`](docs/memory_and_worklog.md) |

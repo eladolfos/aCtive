@@ -99,6 +99,7 @@ welcome = "\n".join([
     "Skills",
     "  %s — Compare LHAPDF sets: ratios and uncertainty bands." % skill("plot-pdfs"),
     "  %s — Correlation cosines or L2 from supplied member values." % skill("epump-analysis"),
+    "  %s — Correlation maps between two PDF flavors in the (x1, x2) plane." % skill("pdf-correlation"),
     "  %s — The C++ ePump update on MSU HPCC from an analysis .in file." % skill("epump-run"),
     "  %s — L2 sensitivities from a Hessian set's .dta/.pds files." % skill("l2-sensitivity"),
     "",
