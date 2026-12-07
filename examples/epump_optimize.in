@@ -1,0 +1,35 @@
+# ePump eigenvector optimization input.   From the project root:
+#   active-optimize examples/epump_optimize.in --dry-run     validate only
+#   active-optimize examples/epump_optimize.in               run in the container
+# Format: KEY = VALUE; '#' starts a comment; OBSERVABLE may appear on several lines.
+# Relative paths are relative to this file's folder; $VARIABLES and ~ are expanded.
+#
+# The optimization rotates the Hessian eigenvectors so that the first optimized ones carry the PDF
+# uncertainty of the OBSERVABLE lines. Only their .theory files are needed (no .data).
+#
+# Example: the gg -> H cross section of the ePump 2.0 examples, with the CT18Am248 .pds set of
+# ePump 2.0 (example_ePump/PDFs/CT18Am248_1164, 28 eigenvector pairs, 60 MB; not shipped here):
+#   export EPUMP_EXAMPLE_PDFS=/path/to/ePump2.0/example_ePump/PDFs/CT18Am248_1164
+
+# Container: an Apptainer/Singularity image (.sif, e.g. on MSU HPCC) or a Docker image tag
+# (e.g. epump:2.0 on a laptop). Set it once with:  export EPUMP_SIF=/path/to/epump_v2.0.sif
+SIF          = ${EPUMP_SIF}
+
+# Everything is written here (outPDFs/, epump_optimize_*.tsv, figures/, epump.out, ...)
+OUTPUT_DIR   = epump_optimize_results
+
+# Hessian set: eigenvector pairs (members = 2N+1) and the prefix of its CTEQ .pds members
+# (PREFIX.00.pds ... PREFIX.56.pds). LHAPDF sets are not supported by ePump's OptimizePDF figures.
+N_EV_PAIRS   = 28
+PDF_IN       = ${EPUMP_EXAMPLE_PDFS}/i2TAn3m248
+PDF_OUT_NAME = i2TAn3m248_higgs      # optional; the optimized members are outPDFs/NAME.00.pds ...
+
+# Observables to optimize for: path (without .theory) and number of points. (repeat)
+# Several lines optimize for all of them together.
+OBSERVABLE   = epump_C/ggHiggsXsec   1
+
+# SLURM (on a cluster): submit with sbatch instead of running in this terminal
+SLURM = False
+CPUS  = 1
+MEM   = 8G
+TIME  = 01:00:00

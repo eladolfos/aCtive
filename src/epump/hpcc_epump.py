@@ -5,6 +5,8 @@ Run src/epump/run_epump_C.py on MSU HPCC from this computer, with the ePump imag
     python src/epump/hpcc_epump.py connect --folder /mnt/research/CT25NLO/ePump_v2.0
     python src/epump/hpcc_epump.py run   examples/epump_C.in [--dry-run]
     python src/epump/hpcc_epump.py fetch examples/epump_C.in          (after a SLURM job ends)
+    python src/epump/hpcc_epump.py run   examples/epump_optimize.in   (eigenvector optimization:
+                                         an .in with OBSERVABLE lines runs run_optimize_C.py)
     python src/epump/hpcc_epump.py status
 
 connect  checks the SSH session to HPCC and finds the .sif image in --folder (or in one of
@@ -43,6 +45,7 @@ if not os.path.isfile(CONFIG) and os.path.isfile(_OLD_CONFIG):
         _g.write(_f.read())
 import run_epump_C as drv  # noqa: E402
 import run_l2  # noqa: E402
+import run_optimize_C as opt  # noqa: E402
 
 SSH_OPTS = ["-o", "ControlMaster=auto", "-o", "ControlPath=~/.ssh/cm-%r@%h:%p",
             "-o", "ControlPersist=8h", "-o", "ServerAliveInterval=60"]
@@ -321,10 +324,106 @@ def cmd_run_l2(a, cfg):
     return 0
 
 
+def is_optimize_input(path):
+    """An eigenvector optimization input (run_optimize_C.py) has OBSERVABLE lines; an update does not."""
+    try:
+        with open(path) as f:
+            return any(l.split("#")[0].strip().upper().startswith("OBSERVABLE") for l in f)
+    except OSError:
+        return False
+
+
+def optimize_remote_in(p, cfg, mirror):
+    """run_optimize_C .in for HPCC: SIF -> HPCC image, paths -> their mirrored absolute paths."""
+    out = ["# Copied by hpcc_epump.py from %s (paths mirrored under %s)" % (p["IN_FILE"], mirror),
+           "SIF = %s" % cfg["sif"], "OUTPUT_DIR = %s" % (mirror + opt.resolve(p["IN_DIR"], p["OUTPUT_DIR"])),
+           "N_EV_PAIRS = %d" % p["N_EV_PAIRS"], "PDF_IN = %s" % (mirror + p["PDF_IN"]),
+           "PDF_OUT_NAME = %s" % p["PDF_OUT_NAME"]]
+    out += ["OBSERVABLE = %s %d" % (mirror + d["path"], d["n_obs"]) for d in p["OBSERVABLES"]]
+    out += ["SLURM = %s" % p["SLURM"], "CPUS = %s" % p["CPUS"], "MEM = %s" % p["MEM"], "TIME = %s" % p["TIME"]]
+    return "\n".join(out) + "\n"
+
+
+def optimize_env(cfg):
+    return {"where": "hpcc", "host": cfg["host"], "dev_node": cfg["dev_node"], "runtime": "apptainer",
+            "image": cfg["sif"], "image_sha256": cfg.get("sif_sha256")}
+
+
+def cmd_run_optimize(a, cfg):
+    try:
+        p = opt.read_input(a.input)
+        p["SIF"] = cfg["sif"]                       # validated here against the local files, image on HPCC
+        errors = [e for e in opt.validate(p) if not e.startswith("container image")]
+    except opt.InputError as e:
+        die(str(e))
+    if errors:
+        die("the optimization cannot run:\n  - " + "\n  - ".join(errors))
+    out = opt.resolve(p["IN_DIR"], p["OUTPUT_DIR"])
+    name, base, mirror = remote_layout(cfg, p["IN_FILE"])
+    remote_in = mirror + p["IN_FILE"]
+    files = [d["path"] + ".theory" for d in p["OBSERVABLES"]]
+    files += [p["PDF_IN"] + ".%02d.pds" % k for k in range(2 * p["N_EV_PAIRS"] + 1)]
+    print("ePump eigenvector optimization on HPCC: %s" % p["IN_FILE"])
+    print("  Image      : %s:%s" % (cfg["host"], cfg["sif"]))
+    print("  Remote run : %s:%s" % (cfg["host"], base))
+    print("  Inputs     : %d observable file(s) and %d .pds members copied" % (len(p["OBSERVABLES"]), len(files) - len(p["OBSERVABLES"])))
+    if not session_ok(cfg):
+        print(login_hint(cfg))
+        return 1
+    ssh(cfg, "mkdir -p %s %s" % (shlex.quote(base), shlex.quote(os.path.dirname(remote_in))))
+    rsync(cfg, ["-aLR"] + ["/." + f for f in files] + ["%s:%s/" % (cfg["host"], mirror)])
+    rsync(cfg, ["-a", os.path.join(HERE, "run_optimize_C.py"), "%s:%s/" % (cfg["host"], base)])
+    tmp = os.path.join(tempfile.mkdtemp(prefix="active_hpcc_"), name + ".in")
+    with open(tmp, "w") as f:
+        f.write(optimize_remote_in(p, cfg, mirror))
+    rsync(cfg, ["-a", tmp, "%s:%s" % (cfg["host"], remote_in)])
+    os.remove(tmp)
+    run = "cd %s && python3 run_optimize_C.py %s%s" % (shlex.quote(base), shlex.quote(remote_in),
+                                                        " --dry-run" if a.dry_run else "")
+    print("Running on %s via %s...\n" % (cfg["dev_node"], cfg["host"]), flush=True)
+    started, t0 = memory.now(), time.time()
+    r = ssh(cfg, on_dev(cfg, run), check=False)
+    command = ["hpcc_epump.py", "run", memory.rel(p["IN_FILE"])]
+    if r.returncode != 0:
+        print("ERROR: the optimization on HPCC exited with code %d (output above)" % r.returncode)
+        if not a.dry_run:
+            opt.record_in_memory(p, out, "failed", optimize_env(cfg), started, round(time.time() - t0, 3), command)
+        return r.returncode
+    if a.dry_run or p["SLURM"]:
+        if p["SLURM"] and not a.dry_run:
+            print("\nWhen the job ends:  python src/epump/hpcc_epump.py fetch %s" % a.input)
+        return 0
+    os.makedirs(out, exist_ok=True)
+    rsync(cfg, ["-a", "--exclude", "inputs/", "%s:%s/" % (cfg["host"], mirror + out), out + "/"])
+    print("\nResults copied to %s" % out)
+    opt.record_in_memory(p, out, "ok", optimize_env(cfg), started, round(time.time() - t0, 3), command)
+    return 0
+
+
+def cmd_fetch_optimize(a, cfg):
+    p = opt.read_input(a.input)
+    name, base, mirror = remote_layout(cfg, p["IN_FILE"])
+    if not session_ok(cfg):
+        print(login_hint(cfg))
+        return 1
+    out = opt.resolve(p["IN_DIR"], p["OUTPUT_DIR"])
+    os.makedirs(out, exist_ok=True)
+    rsync(cfg, ["-a", "--exclude", "inputs/", "%s:%s/" % (cfg["host"], mirror + out), out + "/"])
+    if not os.path.isfile(os.path.join(out, opt.TABLES[0])):
+        print("No results yet in %s:%s (job still running? check squeue -u $USER on HPCC)" % (cfg["host"], mirror + out))
+        return 1
+    rc = opt.summarize(out, p)
+    opt.record_in_memory(p, out, "ok" if rc == 0 else "failed", optimize_env(cfg), None, None,
+                         ["hpcc_epump.py", "fetch", memory.rel(p["IN_FILE"])])
+    return rc
+
+
 def cmd_run(a):
     cfg = load_config()
     if is_l2_input(a.input):
         return cmd_run_l2(a, cfg)
+    if is_optimize_input(a.input):
+        return cmd_run_optimize(a, cfg)
     try:
         p = drv.read_input(a.input)
         files = local_inputs(p)
@@ -373,6 +472,8 @@ def cmd_run(a):
 
 def cmd_fetch(a):
     cfg = load_config()
+    if is_optimize_input(a.input):
+        return cmd_fetch_optimize(a, cfg)
     p = drv.read_input(a.input)
     name, base, mirror = remote_layout(cfg, p["IN_FILE"])
     if not session_ok(cfg):

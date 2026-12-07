@@ -441,6 +441,57 @@ def epump_fingerprint(in_file):
     return p, inputs, sha256_json(["epump-run", science])
 
 
+def is_optimize_in(in_file):
+    """An eigenvector optimization input (run_optimize_C.py) has OBSERVABLE lines."""
+    try:
+        with open(in_file) as f:
+            return any(l.split("#")[0].strip().upper().startswith("OBSERVABLE") for l in f)
+    except OSError:
+        return False
+
+
+def optimize_fingerprint(in_file):
+    """Inputs and input_hash of an eigenvector optimization .in: the set, its members and the observables
+    (with their contents), not where (SIF, OUTPUT_DIR, SLURM resources are excluded)."""
+    sys.path.insert(0, os.path.join(SRC, "epump"))
+    import run_optimize_C as opt
+    p = opt.read_input(in_file)
+    inputs = [file_entry("optimize_in", p["IN_FILE"])]
+    observables = []
+    for d in p["OBSERVABLES"]:
+        t = file_entry("observable", d["path"] + ".theory")
+        inputs.append(t)
+        observables.append([d["n_obs"], t.get("sha256")])
+    pdf = file_entry("pdf_set", os.path.dirname(p["PDF_IN"]))
+    inputs.append(pdf)
+    science = {"n_ev_pairs": p["N_EV_PAIRS"], "pdf_prefix": os.path.basename(p["PDF_IN"]),
+               "pdf": pdf.get("listing_sha256"), "pdf_out_name": p["PDF_OUT_NAME"], "observables": observables}
+    return p, inputs, sha256_json(["epump-optimize", science])
+
+
+def optimize_metrics(out):
+    """Per optimized eigenvector (point = 1, 2, ...): eigenvalue, share and largest residual."""
+    path = os.path.join(out, "epump_optimize_eigenvalues.tsv")
+    if not os.path.isfile(path):
+        return []
+    m = []
+    for k, r in enumerate(read_tsv(path), 1):
+        for q in ("eigenvalue", "share", "residual_max"):
+            m.append({"dataset": None, "quantity": q, "point": k, "value": float(r[q])})
+    return m
+
+
+def record_optimize(in_file, out, status, environment, started=None, seconds=None, command=()):
+    """Record an eigenvector optimization (called by run_optimize_C.py and hpcc_epump.py)."""
+    p, inputs, h = optimize_fingerprint(in_file)
+    names = ("epump_optimize_eigenvalues.tsv", "epump_optimize_fractions.tsv", "epump_optimize_residuals.tsv",
+             "manifest.json")
+    outputs = [file_entry("result", os.path.join(out, n)) for n in names if os.path.isfile(os.path.join(out, n))]
+    return record_run("epump-optimize", status, inputs, outputs, optimize_metrics(out) if status == "ok" else [],
+                      environment, command or ["run_optimize_C.py", rel(in_file)], started, seconds,
+                      analysis=os.path.splitext(os.path.basename(in_file))[0], output_dir=out, input_hash=h)
+
+
 def read_tsv(path):
     with open(path) as f:
         rows = [l.rstrip("\n").split("\t") for l in f if l.strip()]
@@ -643,7 +694,8 @@ def run_line(db, rid):
 
 
 def cmd_find_same(a):
-    p, inputs, h = epump_fingerprint(a.input)
+    optimize = is_optimize_in(a.input)
+    p, inputs, h = (optimize_fingerprint if optimize else epump_fingerprint)(a.input)
     db = connect()
     rows = db.execute("SELECT id FROM runs WHERE input_hash=? ORDER BY created", (h,)).fetchall()
     if not rows:
@@ -652,6 +704,11 @@ def cmd_find_same(a):
     print("This analysis was already run %d time(s) (same settings and input contents):" % len(rows))
     for (rid,) in rows:
         print("  " + run_line(db, rid))
+        if optimize:
+            for k, v in db.execute("SELECT point, value FROM metrics WHERE run_id=? AND quantity='share' "
+                                   "ORDER BY point LIMIT 3", (rid,)):
+                print("      EV%02d share %.4g" % (k, v))
+            continue
         for ds, q, v in db.execute("SELECT dataset, quantity, value FROM metrics WHERE run_id=? AND quantity IN "
                                    "('old_chi2','new_chi2') ORDER BY dataset, quantity", (rid,)):
             print("      %-24s %-9s %.6g" % (ds, q, v))

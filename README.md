@@ -14,8 +14,9 @@
 | `plot-pdfs` | Compare LHAPDF sets at a chosen scale, including uncertainty bands and ratios. |
 | `epump-analysis` | Plot a correlation cosine or L2 sensitivity from matched eigenvector inputs. |
 | `epump-run` | Run the C++ ePump update (observables, chi2, PDFs, alpha_s) in its container, locally or on MSU HPCC. |
+| `epump-optimize` | Rotate the eigenvectors of a CTEQ `.pds` set so that the first ones carry the PDF uncertainty of chosen observables (ePump's C++ optimization), locally or on MSU HPCC. |
 | `l2-sensitivity` | Compute L2 sensitivities of the fitted data sets from a Hessian set's `.dta`/`.pds` files (C++ on HPCC or pure Python). |
-| `experiments` | List the experiments used in a fit (CT25NNLO, CT25pd, CT25FlatP) in a fixed-structure table, show one experiment (collaboration, energy, npt, chi2, paper, cuts), and pick the data sets of a group (jets, DIS, charge asymmetries) for an L2 study. |
+| `experiments` | List the experiments used in a fit (CT25NNLO, CT25pd, CT25FlatP, and the CT18 family) in a fixed-structure table, show one experiment (collaboration, energy, npt, chi2, paper, cuts), and pick the data sets of a group (jets, DIS, charge asymmetries) for an L2 study. |
 
 ## Quick start: use aCtive in any project folder
 
@@ -73,7 +74,7 @@ cteq-active
 3. Asks whether to make the folder an aCtive project. This creates `.active/`, where the project's memory lives.
 4. Starts Claude Code **in that folder** with aCtive loaded as a plugin for this session only (`claude --plugin-dir <agent folder>`).
 
-The skills are then available as `/cteq-active:plot-pdfs`, `/cteq-active:epump-run`, `/cteq-active:l2-sensitivity` and `/cteq-active:epump-analysis`. Claude also uses them by itself when a request matches. The tools are available as the `active-*` commands; `active-examples` copies an example input into the project. Inputs, results and figures stay in the project folder, and the agent folder is never written to. Without `cteq-active`, a plain `claude` session has no trace of aCtive. Update aCtive with `git pull` in its folder. Extra arguments go to `claude`, as in `cteq-active --resume`.
+The skills are then available as `/cteq-active:plot-pdfs`, `/cteq-active:epump-run`, `/cteq-active:epump-optimize`, `/cteq-active:l2-sensitivity` and `/cteq-active:epump-analysis`. Claude also uses them by itself when a request matches. The tools are available as the `active-*` commands; `active-examples` copies an example input into the project. Inputs, results and figures stay in the project folder, and the agent folder is never written to. Without `cteq-active`, a plain `claude` session has no trace of aCtive. Update aCtive with `git pull` in its folder. Extra arguments go to `claude`, as in `cteq-active --resume`.
 
 When the session starts, Claude Code shows the welcome message: a small block logo, the version, the project, the conda environment, the skills and the HPCC connection steps. The status line at the bottom shows the version, the project and whether the SSH connection to HPCC is open. Opening Claude Code in the agent folder itself starts development mode: the project settings in `.claude/` are used, without the plugin. **Codex.** `cteq-active --codex` does the same with the Codex CLI. It shows the welcome in the terminal and starts Codex in the project folder. The rules, the start-up steps and the skills, listed by the path of each `SKILL.md`, go in as `developer_instructions` for that session only. Nothing is installed and `~/.codex/config.toml` is not changed. Ask for a skill by name. A permanent Codex install also works, with the skills shown as `cteq-active:<skill>`: `codex plugin marketplace add ~/agents/aCtive` and then `codex plugin add cteq-active@cteq-active`. It has two drawbacks. Codex copies the whole agent folder, about 300 MB with `pdfsets/`, into its plugin cache. And outside `cteq-active --codex` the `active-*` commands and the rules in `AGENTS.md` are not loaded. Prefer `cteq-active --codex`.
 
@@ -250,6 +251,18 @@ The outputs in `OUTPUT_DIR` are:
 - `manifest.json`, with checksums of every input and of the image.
 
 The same `.in` file and inputs always give byte-identical tables. The example uses ePump's ggHiggsXsec pseudo-measurement, which is not a physics result.
+
+## Optimize the eigenvectors of a set (ePump `OptimizePDF`)
+
+`src/epump/run_optimize_C.py` (command `active-optimize`) runs ePump's eigenvector optimization in the same container. The Hessian eigenvectors of a CTEQ `.pds` set are rotated so that the first ones carry the PDF uncertainty of chosen observables; only their `.theory` files are needed. It is a separate driver with its own input, `examples/epump_optimize.in`:
+
+```sh
+active-optimize opt.in --dry-run      # validate
+active-optimize opt.in                # local image (EPUMP_SIF)
+active-hpcc run opt.in                # on MSU HPCC (recognized by its OBSERVABLE lines)
+```
+
+The outputs are the optimized members in `outPDFs/`, `epump_optimize_eigenvalues.tsv`, `epump_optimize_fractions.tsv`, `epump_optimize_residuals.tsv` and ePump's figures. [`docs/epump_optimization.md`](docs/epump_optimization.md) explains the method, how to read the tables, the validation and the limitations (CTEQ `.pds` only), and why the other C++ programs of the image are not used.
 
 ## Plot a PDF set that is still `.pds` (fit output)
 
