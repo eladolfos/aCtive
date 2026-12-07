@@ -116,6 +116,36 @@ class PluginLayoutTests(unittest.TestCase):
     def test_launcher_syntax(self):
         subprocess.run(["bash", "-n", str(ROOT / "cteq-active")], check=True)
 
+    def test_install_alias(self):
+        """--install-linux writes one alias block to ~/.bashrc, keeps the rest, replaces it after a move."""
+        with tempfile.TemporaryDirectory() as tmp:
+            home, agent = Path(tmp) / "home", Path(tmp) / "my agents" / "aCtive"
+            home.mkdir()
+            agent.mkdir(parents=True)
+            shutil.copy2(ROOT / "cteq-active", agent / "cteq-active")
+            (home / ".bashrc").write_text("export FOO=1\n")
+            env = dict(os.environ, HOME=str(home), SHELL="/bin/bash")
+            for _ in range(2):
+                subprocess.run([str(agent / "cteq-active"), "--install-linux"], env=env, check=True, stdout=subprocess.DEVNULL)
+            moved = Path(tmp) / "moved"
+            (Path(tmp) / "my agents").rename(moved)
+            subprocess.run([str(moved / "aCtive" / "cteq-active"), "--install-alias"], env=env, check=True, stdout=subprocess.DEVNULL)
+            rc = (home / ".bashrc").read_text()
+            self.assertTrue(rc.startswith("export FOO=1\n"))
+            self.assertEqual(rc.count("alias cteq-active="), 1)
+            out = subprocess.run(["bash", "-c", f"shopt -s expand_aliases; source {home}/.bashrc; alias cteq-active"],
+                                 stdout=subprocess.PIPE, universal_newlines=True, check=True).stdout
+            self.assertIn(str(moved / "aCtive" / "cteq-active"), out)
+            # a path with a space is quoted so that the alias still runs it
+            env["SHELL"] = "/bin/zsh"
+            subprocess.run([str(moved / "aCtive" / "cteq-active"), "--install-alias"], env=env, check=True, stdout=subprocess.DEVNULL)
+            self.assertTrue((home / ".zshrc").is_file())
+            (moved / "aCtive").rename(moved / "a b")
+            subprocess.run([str(moved / "a b" / "cteq-active"), "--install-linux"], env=env, check=True, stdout=subprocess.DEVNULL)
+            out = subprocess.run(["bash", "-c", f"shopt -s expand_aliases; source {home}/.bashrc; alias cteq-active"],
+                                 stdout=subprocess.PIPE, universal_newlines=True, check=True).stdout
+            self.assertIn("/a b/cteq-active'", out)                     # one word: quoted as a whole
+
 
 if __name__ == "__main__":
     unittest.main()

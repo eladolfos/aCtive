@@ -15,7 +15,7 @@ The user usually writes in Spanish; answer in Spanish. Code, comments, docs, com
 
 The full table is in `README.md` ("Agent layout") and `src/README.md`.
 
-- `cteq-active` is the launcher. It starts `claude --plugin-dir <this folder>` in the user's project folder; `--codex` does the same for Codex, `update` updates aCtive, and `--install` links the launcher into `~/.local/bin`.
+- `cteq-active` is the launcher. It starts `claude --plugin-dir <this folder>` in the user's project folder; `--codex` does the same for Codex, `update` updates aCtive, `--install` links the launcher into `~/.local/bin`, and `--install-alias` (or `--install-linux`, always `~/.bashrc`) writes an alias with the folder's absolute path to the shell start-up file instead.
 - `.claude-plugin/plugin.json` is the Claude Code plugin manifest; `hooks/hooks.json` and `.claude/hooks/welcome.py` hold the welcome hook. `.codex-plugin/` and `.agents/plugins/` are the Codex manifests.
 - `.claude/skills/<skill>/SKILL.md` are the skills. For users they appear as `/cteq-active:<skill>`.
 - `bin/active-*` are the commands, one per user-facing tool (`_common.sh` finds the agent folder and the `cteq-active` Python).

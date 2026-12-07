@@ -4,6 +4,9 @@ All notable changes to aCtive. Versions follow [semantic versioning](https://sem
 
 ## [Unreleased]
 
+### Changed
+- `cteq-active --install-alias` adds `alias cteq-active=<agent folder>/cteq-active` to `~/.bashrc` (or `~/.zshrc` with zsh, or a file given after it), with the absolute path of the folder it was run from; `--install-linux` does the same, always in `~/.bashrc`. The alias is kept in a marked block, so running it again (for example after moving the folder) replaces it. `--install` mentions it when `~/.local/bin` is not on the PATH.
+
 ## [1.4.0] - 2026-12-04
 
 ### Added

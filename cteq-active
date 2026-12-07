@@ -10,6 +10,9 @@
 #                                steps and the skills (by file path) go in as developer_instructions
 #   cteq-active --check-env      only check the conda environment cteq-active
 #   cteq-active --install        put `cteq-active` on your PATH (symlink in ~/.local/bin)
+#   cteq-active --install-alias [RC]  instead, add `alias cteq-active=<this folder>/cteq-active` to the
+#                                shell start-up file (~/.zshrc for zsh, else ~/.bashrc; or RC)
+#   cteq-active --install-linux  the same, always in ~/.bashrc
 #   cteq-active update [...]     update aCtive to the latest release (see tools/update.py:
 #                                --check, a version such as v1.1.0, --main, --yes)
 #
@@ -33,7 +36,24 @@ case "${1:-}" in
     ln -sf "$AGENT/cteq-active" "$HOME/.local/bin/cteq-active"
     echo "Linked $HOME/.local/bin/cteq-active -> $AGENT/cteq-active"
     case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *)
-      echo "Add ~/.local/bin to your PATH (e.g. in ~/.zshrc):  export PATH=\"\$HOME/.local/bin:\$PATH\"" ;; esac
+      echo "Add ~/.local/bin to your PATH (e.g. in ~/.zshrc):  export PATH=\"\$HOME/.local/bin:\$PATH\""
+      echo "or run:  $AGENT/cteq-active --install-alias" ;; esac
+    exit 0 ;;
+  --install-alias|--install-linux)
+    # alias with the absolute path of this agent folder, in a marked block of the shell start-up file;
+    # running it again (e.g. after moving the folder) replaces the block instead of adding another
+    if [ -n "${2:-}" ]; then rc="$2"
+    elif [ "$1" = "--install-linux" ]; then rc="$HOME/.bashrc"
+    else case "$(basename "${SHELL:-bash}")" in zsh) rc="$HOME/.zshrc" ;; *) rc="$HOME/.bashrc" ;; esac
+    fi
+    begin="# >>> aCtive (cteq-active --install-alias) >>>"; end="# <<< aCtive <<<"
+    touch "$rc"
+    tmp=$(mktemp)
+    awk -v b="$begin" -v e="$end" '$0==b{skip=1; next} skip&&$0==e{skip=0; next} !skip' "$rc" > "$tmp"
+    { printf '%s\n' "$begin"; printf 'alias cteq-active=%q\n' "$AGENT/cteq-active"; printf '%s\n' "$end"; } >> "$tmp"
+    cat "$tmp" > "$rc"; rm -f "$tmp"
+    echo "Added to $rc:  alias cteq-active=$AGENT/cteq-active"
+    echo "Open a new terminal or run:  source $rc"
     exit 0 ;;
 esac
 

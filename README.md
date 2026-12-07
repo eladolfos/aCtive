@@ -29,10 +29,11 @@ aCtive's code lives in its own folder, and you work in your project folders.
 mkdir -p ~/agents && cd ~/agents
 git clone https://github.com/eladolfos/aCtive.git     # the agent: ~/agents/aCtive
 aCtive/cteq-active --install                          # the command: ~/.local/bin/cteq-active
+#   or: aCtive/cteq-active --install-alias              # an alias in ~/.bashrc (Linux) or ~/.zshrc (zsh)
 conda env create -f aCtive/environment.yml            # optional now: cteq-active offers it later
 ```
 
-`--install` only creates a symbolic link, `~/.local/bin/cteq-active` → `~/agents/aCtive/cteq-active`; nothing is copied. If `~/.local/bin` is not on your `PATH`, the command tells you. Then add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` (macOS) or `~/.bashrc` (Linux). A shell alias works too: `alias cteq-active=~/agents/aCtive/cteq-active`.
+`--install` only creates a symbolic link, `~/.local/bin/cteq-active` → `~/agents/aCtive/cteq-active`; nothing is copied. If `~/.local/bin` is not on your `PATH`, the command tells you. Then add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` (macOS) or `~/.bashrc` (Linux), or use an alias instead: `--install-alias` writes `alias cteq-active=<agent folder>/cteq-active` with the absolute path of the folder it was run from, to `~/.zshrc` if your shell is zsh and to `~/.bashrc` otherwise (`--install-linux` always uses `~/.bashrc`; `--install-alias FILE` uses FILE). The alias sits between `# >>> aCtive` and `# <<< aCtive` marker lines: running it again, for example after moving the agent folder, replaces it instead of adding another. Open a new terminal (or `source ~/.bashrc`) to use it. On some Linux systems and clusters (HPCC, for example) a login shell reads `~/.bash_profile` and not `~/.bashrc`; usually the first loads the second, but if the alias is missing after logging in, run `--install-alias ~/.bash_profile`.
 
 Where everything goes:
 
