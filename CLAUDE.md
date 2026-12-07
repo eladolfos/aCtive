@@ -53,7 +53,7 @@ To try the launcher, use a temporary project folder outside this one, and put a 
   - Record runs through `core/memory.py`, directly or with `active-memory exec`. Outside a project nothing is recorded, and a failure to record must never change a result.
 - **Imports.** No packages or relative imports: a driver adds sibling `src/` folders to `sys.path` from its own location. `run_l2.py` and `l2_dta.py` are uploaded alone to HPCC; there, `figstyle` and `memory` are imported only lazily or optionally.
 - **Shared file.** `src/epump/run_epump_C.py` must stay byte-identical to `~/Documents/ePump2.0/run/run_epump_C.py` and to the copy in `/mnt/research/CT25NLO/software/ePump_v2.0/` on HPCC. Copy it to both after any change.
-- **Figures.** Every figure goes through `src/plot/figstyle.py` and is written with `figure_data/<figure>.data.json` (`figstyle.save_data`; `active-replot` rebuilds it in plotly): ticks on all four borders pointing in, minor ticks, powers of ten on log axes, the x axis hybrid by default (`figstyle.XScale`: log below 0.1, linear above; `log`/`linear` on request), math in Computer Modern through mathtext (`figstyle.mpl_style()` right after importing matplotlib; never `text.usetex`, which needs a TeX installation) and translated to HTML for plotly (`figstyle.plotly_text`), `formats` (png/pdf/svg/…) and `interactive` (self-contained plotly `.html`).
+- **Figures.** Every figure goes through `src/plot/figstyle.py` and is written with `figure_data/<figure>.data.json` (`figstyle.save_data`; `active-replot` rebuilds it in plotly): ticks on all four borders pointing in, minor ticks, powers of ten on log axes, the x axis hybrid by default (`figstyle.XScale`: log below 0.1, linear above; `log`/`linear` on request), math in Computer Modern through mathtext (`figstyle.mpl_style()` before making a figure) and translated to HTML for plotly (`figstyle.plotly_text`); with `latex` on request, `text.usetex` only when a TeX installation is found and MathJax embedded in the `.html` (`figstyle.plotly_latex`, `save_html(..., latex=True)`), `formats` (png/pdf/svg/…) and `interactive` (self-contained plotly `.html`).
 - **ePump numbering.** Flavor codes follow ePump: 0 is the gluon, 1 d, 2 u, and 21 is Rs, not the gluon. Hessian members are ordered central, 1+, 1-, 2+, 2-, …. Hessian bands use LHAPDF's asymmetric formula; a `.pds` set needs `error_cl`, 90 by default (CTEQ).
 
 ## Testing safety
@@ -65,9 +65,11 @@ To try the launcher, use a temporary project folder outside this one, and put a 
 ## Versions and releases
 
 - **Policy**, written in `docs/development.md` and the `CHANGELOG.md` header:
-  - MAJOR: a change that breaks inputs or skill names.
-  - MINOR: a new scientific capability (skill, analysis, driver).
-  - PATCH: improvements to existing capabilities (formats, interactivity, style, more input formats, CLI compatibility) and fixes.
+  - As Python and ROOT: MAJOR stays for years; 1.9 is followed by 1.10.
+  - MAJOR: only a change of era the user decides on (a redesign of all inputs or of the agent). Never raise it by rule.
+  - MINOR: a new scientific capability (skill, analysis, driver), a visible change of behaviour (a new default), or a breaking change after its deprecation period.
+  - PATCH: fixes and small improvements that keep the defaults (formats, interactivity, style, more input formats, CLI compatibility).
+  - Deprecation: what is replaced keeps working with a warning naming its replacement for at least two MINOR releases (`### Deprecated` in the CHANGELOG, with the removal version), then is removed in a MINOR (`### Removed`). A renamed skill stays as an alias.
 - Put changes under `## [Unreleased]` in `CHANGELOG.md`.
 - Commit, release and push **only when the user asks**. Release with `tools/release.py`.
 - Never move a tag that is already published. Users get releases through `cteq-active update`, which reads the tags on GitHub (`eladolfos/aCtive`).

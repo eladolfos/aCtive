@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to aCtive. Versions follow [semantic versioning](https://semver.org) with this project's reading of it. MAJOR is for changes that break existing inputs (`.in`/JSON formats, skill names). MINOR is for new scientific capabilities (a new skill, analysis or driver). PATCH is for improvements to existing capabilities (output formats, interactive plots, plot style, more input formats, compatibility) and for fixes. Each release is a git tag `vX.Y.Z`; make one with `python3 tools/release.py X.Y.Z`.
+All notable changes to aCtive. Versions are `MAJOR.MINOR.PATCH`, numbered as Python and ROOT do (from 1.6.1 on). MAJOR changes only for a change of era decided on purpose. MINOR is for new scientific capabilities (a new skill, analysis or driver), visible changes of behaviour such as a new default, and breaking changes after a deprecation period: what is replaced keeps working with a warning for at least two MINOR releases (`### Deprecated`, with the version that removes it) and is then removed in a MINOR release (`### Removed`). PATCH is for fixes and small improvements that do not change the defaults (output formats, interactive plots, plot style, more input formats, compatibility). 1.9 is followed by 1.10. Each release is a git tag `vX.Y.Z`; make one with `python3 tools/release.py X.Y.Z`.
 
 ## [Unreleased]
 
