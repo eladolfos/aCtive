@@ -4,6 +4,8 @@ All notable changes to aCtive. Versions follow [semantic versioning](https://sem
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-07
+
 ### Added
 - Eigenvector optimization with ePump's C++ `OptimizePDF` (skill `epump-optimize`, command `active-optimize`, driver `src/epump/run_optimize_C.py`, example `examples/epump_optimize.in`): rotates the eigenvectors of a CTEQ `.pds` set so that the first ones carry the PDF uncertainty of chosen observables (only their `.theory` files are needed). It writes the optimized members and the tables `epump_optimize_eigenvalues.tsv`, `epump_optimize_fractions.tsv` and `epump_optimize_residuals.tsv`, read from ePump's output with a fixed format. Runs locally or on MSU HPCC (`active-hpcc run` recognizes the input by its `OBSERVABLE` lines), and is recorded in the memory (`active-memory find-same` works for it). It is a separate, self-contained driver: `run_epump_C.py` is unchanged. `docs/epump_optimization.md` documents it and explains why the other C++ programs of the image are not used (`l2pFullSet` is broken in the image, `WriteFiles` has fixed paths, `UpdatePDF` and `DrawSinglePDF` duplicate existing tools).
   Tested on MSU HPCC with the group's `epump_v2.0.1.sif`: the same tables and `.pds` members as a local run of the same image.
