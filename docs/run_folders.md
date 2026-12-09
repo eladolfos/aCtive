@@ -84,11 +84,11 @@ Each run is recorded in the project's memory and work log like every other run (
 
 ## On MSU HPCC
 
-`active-hpcc run <folder>` copies the run folder to `~/ePump/runs/<project>-<id>/<folder>/` and `run_container.py`
+`active-hpcc run <folder>` copies the run folder to `~/active_runs/<project>-<id>/<folder>/` and `run_container.py`
 and `check_runfolder.py` one level above it, then, on the development node,
 
 ```sh
-cd ~/ePump/runs/<project>-<id>/<folder>
+cd ~/active_runs/<project>-<id>/<folder>
 EPUMP_SIF=<the ePump image> python3 ../run_container.py run.in
 ```
 

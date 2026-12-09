@@ -56,7 +56,7 @@ class WorklogTests(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 rec = memory.record_run("epump-optimize", "ok", [memory.file_entry("optimize_in", str(self.card))], [],
                                         [], {"where": "hpcc", "host": "hpcc.msu.edu", "dev_node": "dev-amd20",
-                                             "remote_dir": "/mnt/home/u/ePump/runs/proj-1/opt",
+                                             "remote_dir": "/mnt/home/u/active_runs/proj-1/opt",
                                              "remote_command": "python3 run_optimize_C.py /m/opt.in"},
                                         ["hpcc_epump.py", "run", "opt.in"], None, 1.0, analysis="opt")
         finally:
@@ -65,7 +65,7 @@ class WorklogTests(unittest.TestCase):
         text = (Path(rec["worklog"]) / "command.txt").read_text()
         self.assertIn("    cd %s\n    active-hpcc run opt.in\n" % self.proj, text)
         self.assertIn("    python3 <aCtive folder>/src/epump/hpcc_epump.py run opt.in\n", text)
-        self.assertIn("    ssh hpcc.msu.edu\n    ssh dev-amd20\n    cd /mnt/home/u/ePump/runs/proj-1/opt\n"
+        self.assertIn("    ssh hpcc.msu.edu\n    ssh dev-amd20\n    cd /mnt/home/u/active_runs/proj-1/opt\n"
                       "    python3 run_optimize_C.py /m/opt.in\n", text)
         self.assertIn("copy it beside opt.in", text)
         lines = worklog.rerun_text({"command": ["active-l2", "l2.in"], "cwd": "sub"}, "/p")

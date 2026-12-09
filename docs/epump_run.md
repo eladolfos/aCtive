@@ -2,7 +2,7 @@
 
 `src/epump/run_epump_C.py` runs the real ePump 2.0 update, not a reimplementation, inside its container. It reads one analysis `.in` file; `examples/epump_C.in` documents every key. The driver uses only the Python standard library and runs on the host. It validates the inputs, writes the classic ePump input, a job file and `run_epump.sh` in `OUTPUT_DIR`, and runs `RunAnalysis` in the container.
 
-The image is on MSU HPCC at `/mnt/research/CT25NLO/software/ePump_v2.0/src/` (`epump_v2.0.1.sif`); the CT25NLO group can read it. `src/epump/hpcc_epump.py` runs the analysis there from this computer. It copies the `.in` file and its inputs to `~/ePump/runs/<project>-<id>/<name>/` on HPCC, runs the driver on a development node and copies `OUTPUT_DIR` back:
+The image is on MSU HPCC at `/mnt/research/CT25NLO/software/ePump_v2.0/src/` (`epump_v2.0.1.sif`); the CT25NLO group can read it. `src/epump/hpcc_epump.py` runs the analysis there from this computer. It copies the `.in` file and its inputs to `~/active_runs/<project>-<id>/<name>/` on HPCC, runs the driver on a development node and copies `OUTPUT_DIR` back:
 
 ```sh
 # once per session; log in yourself (password/two-factor or SSH key)

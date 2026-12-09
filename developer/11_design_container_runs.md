@@ -143,12 +143,12 @@ today's `summarize`.
 ### Running on HPCC: `active-hpcc run <folder>`
 
 1. `active-epump check <folder>` (stop on errors).
-2. `rsync` the folder to `~/ePump/runs/<project>-<id8>/<folder>/`, with `run_container.py` beside it. The `m/`
+2. `rsync` the folder to `~/active_runs/<project>-<id8>/<folder>/`, with `run_container.py` beside it. The `m/`
    mirror of local absolute paths disappears: everything the run reads is inside the folder or named by `BIND`.
 3. `ssh dev-amd20 'cd <that folder> && python3 run_container.py run.in'`.
 4. `rsync` back what the run added (outputs, `run.sh`, `run.log`, `manifest.json`), not the inputs.
 5. Record in the memory and the work log, as now; `command.txt` says, for HPCC,
-   `cd ~/ePump/runs/<project>-<id8>/epump_ggH && python3 run_container.py run.in`.
+   `cd ~/active_runs/<project>-<id8>/epump_ggH && python3 run_container.py run.in`.
 
 Anyone in the group can do step 3 by hand, and `run_container.py` can live in
 `/mnt/research/CT25NLO/software/` next to `run_epump_C.py`.

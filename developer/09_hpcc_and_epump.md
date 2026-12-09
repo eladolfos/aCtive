@@ -7,7 +7,7 @@
 
 ```mermaid
 flowchart LR
-    A["Project on the laptop<br/>analysis.in + inputs"] -->|scp over the shared SSH connection| B["HPCC ~/ePump/runs/&lt;project&gt;-&lt;id&gt;/"]
+    A["Project on the laptop<br/>analysis.in + inputs"] -->|scp over the shared SSH connection| B["HPCC ~/active_runs/&lt;project&gt;-&lt;id&gt;/"]
     B --> C["apptainer exec epump_v2.0.sif<br/>dev node, or sbatch (SLURM)"]
     C --> D["OUTPUT_DIR on HPCC"]
     D -->|copy back| E["Project: results, memory record, work log"]
@@ -30,7 +30,7 @@ saves the choice in `~/.active/hpcc.json`; the status line shows whether the con
 `src/epump/hpcc_epump.py` (`active-hpcc run analysis.in`):
 
 1. validates the `.in` locally;
-2. copies it and every input it references to `~/ePump/runs/<project>-<id>/` on HPCC, mirroring the local layout so
+2. copies it and every input it references to `~/active_runs/<project>-<id>/` on HPCC, mirroring the local layout so
    relative paths keep working;
 3. runs this aCtive's `run_epump_C.py` there with the HPCC image (`SIF` replaced), on a development node such as
    `dev-amd20` (Apptainer works only on dev nodes), or submits it with `sbatch` when `SLURM = True` (then
@@ -40,7 +40,7 @@ saves the choice in `~/.active/hpcc.json`; the status line shows whether the con
 An `.in` with `OBSERVABLE` lines runs the eigenvector optimization (`run_optimize_C.py`); L2 inputs run `run_l2.py`.
 
 **Run folders.** `active-hpcc run <folder>` (a folder made with `active-run new` from a template, [11](11_design_container_runs.md))
-takes a shorter path: it checks the folder here, copies it as it is to `~/ePump/runs/<project>-<id>/<folder>/` (no
+takes a shorter path: it checks the folder here, copies it as it is to `~/active_runs/<project>-<id>/<folder>/` (no
 mirroring: everything the run reads is inside it or mounted with `BIND`), puts `run_container.py` and
 `check_runfolder.py` one level above, runs `EPUMP_SIF=<image> python3 ../run_container.py run.in` on the development
 node (which checks every file again, there), and copies the folder back. This is how DragonWell runs
@@ -69,7 +69,7 @@ The folder also holds the drivers, so anyone in the group can run them **without
 
 They are copies of `src/epump/`, byte for byte; after changing one in aCtive, copy it there again (a development
 session may copy into the folder, never delete). When aCtive runs on HPCC it does not use these copies: it copies
-the driver into the run folder `~/ePump/runs/<project>/<input name>/` and runs `python3 <driver> <input>` there,
+the driver into the run folder `~/active_runs/<project>/<input name>/` and runs `python3 <driver> <input>` there,
 so that folder can also be run again by hand, and `command.txt` in the work log says how.
 
 ## Locally

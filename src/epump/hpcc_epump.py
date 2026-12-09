@@ -49,7 +49,31 @@ import run_optimize_C as opt  # noqa: E402
 
 SSH_OPTS = ["-o", "ControlMaster=auto", "-o", "ControlPath=~/.ssh/cm-%r@%h:%p",
             "-o", "ControlPersist=8h", "-o", "ServerAliveInterval=60"]
-DEFAULTS = {"host": "hpcc.msu.edu", "dev_node": "dev-amd20", "workdir": "~/ePump/runs"}
+DEFAULTS = {"host": "hpcc.msu.edu", "dev_node": "dev-amd20", "workdir": "~/active_runs"}
+OLD_WORKDIR = "/ePump/runs"            # the default before 1.9.0 (kept for fetching jobs submitted there)
+
+
+def migrate(cfg):
+    """A saved work dir that is the old default (<home>/ePump/runs) becomes <home>/active_runs; the old one is
+    kept as legacy_workdir, where fetch still looks for jobs submitted before 1.9.0."""
+    w = cfg.get("workdir", "").rstrip("/")
+    if w.endswith(OLD_WORKDIR):
+        cfg["legacy_workdir"] = w
+        cfg["workdir"] = w[:-len(OLD_WORKDIR)] + "/active_runs"
+    return cfg
+
+
+def for_fetch(cfg, base):
+    """cfg whose work dir holds the remote folder base: the current one, or the old one if it is only there."""
+    old = cfg.get("legacy_workdir")
+    if not old or not base.startswith(cfg["workdir"]):
+        return cfg
+    alt = old + base[len(cfg["workdir"]):]
+    r = ssh(cfg, "test -d %s || test ! -d %s" % (shlex.quote(base), shlex.quote(alt)), check=False, capture=True)
+    if r.returncode == 0:
+        return cfg
+    print("Found in the work dir used before aCtive 1.9.0: %s" % old)
+    return dict(cfg, workdir=old)
 
 
 def die(msg):
@@ -86,7 +110,7 @@ def load_config():
         die("not connected to HPCC yet. Run first:\n"
             "  python src/epump/hpcc_epump.py connect --folder /mnt/research/CT25NLO/ePump_v2.0")
     with open(CONFIG) as f:
-        return json.load(f)
+        return migrate(json.load(f))
 
 
 def session_ok(cfg):
@@ -114,7 +138,8 @@ def cmd_connect(a):
     cfg = dict(DEFAULTS)
     if os.path.isfile(CONFIG):
         with open(CONFIG) as f:
-            cfg.update(json.load(f))
+            cfg.update(migrate(json.load(f)))
+        cfg.pop("legacy_workdir", None)
     for k in ("host", "dev_node", "workdir"):
         if getattr(a, k):
             cfg[k] = getattr(a, k)
@@ -479,10 +504,12 @@ def cmd_run_optimize(a, cfg):
 def cmd_fetch_optimize(a, cfg):
     p = opt.read_input(a.input)
     name, base, mirror = remote_layout(cfg, p["IN_FILE"])
-    remote_in = mirror + p["IN_FILE"]
     if not session_ok(cfg):
         print(login_hint(cfg))
         return 1
+    cfg = for_fetch(cfg, base)
+    name, base, mirror = remote_layout(cfg, p["IN_FILE"])
+    remote_in = mirror + p["IN_FILE"]
     out = opt.resolve(p["IN_DIR"], p["OUTPUT_DIR"])
     os.makedirs(out, exist_ok=True)
     rsync(cfg, ["-a", "--exclude", "inputs/", "%s:%s/" % (cfg["host"], mirror + out), out + "/"])
@@ -584,6 +611,8 @@ def cmd_fetch_folder(a, cfg):
     if not session_ok(cfg):
         print(login_hint(cfg))
         return 1
+    cfg = for_fetch(cfg, base)
+    base, _ = folder_remote(cfg, folder)
     job = ssh(cfg, "cat %s/slurm_job.txt 2>/dev/null" % shlex.quote(base), check=False, capture=True).stdout.strip()
     if job and ssh(cfg, "squeue -h -j %s 2>/dev/null" % shlex.quote(job), check=False, capture=True).stdout.strip():
         print("Job %s is still in the queue or running (squeue -j %s on HPCC); nothing copied." % (job, job))
@@ -673,6 +702,8 @@ def cmd_fetch(a):
     if not session_ok(cfg):
         print(login_hint(cfg))
         return 1
+    cfg = for_fetch(cfg, base)
+    name, base, mirror = remote_layout(cfg, p["IN_FILE"])
     out = fetch(cfg, p, mirror)
     chi2 = os.path.join(out, "epump_chi2.tsv")
     if not os.path.isfile(chi2):
@@ -697,7 +728,7 @@ def main():
     c.add_argument("--sif", help="image file, if the folder has several")
     c.add_argument("--host", help="default hpcc.msu.edu")
     c.add_argument("--dev-node", dest="dev_node", help="default dev-amd20")
-    c.add_argument("--workdir", help="where runs go on HPCC, default ~/ePump/runs")
+    c.add_argument("--workdir", help="where runs go on HPCC, default ~/active_runs")
     r = sub.add_parser("run", help="run an analysis .in, or a run folder made from a template, on HPCC")
     r.add_argument("input")
     r.add_argument("--dry-run", action="store_true")

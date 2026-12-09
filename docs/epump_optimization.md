@@ -49,7 +49,7 @@ active-hpcc run opt.in                    # run on MSU HPCC with the image saved
 active-hpcc fetch opt.in                  # after a SLURM job (SLURM = True)
 ```
 
-`active-hpcc` recognizes an optimization input by its `OBSERVABLE` lines. It copies the `.theory` files and the `.pds` members to `~/ePump/runs/` on HPCC, runs `run_optimize_C.py` there on a development node, and copies the results back (without the `inputs/` links). Every run, also a failed one, is recorded in the project's memory; `active-memory find-same opt.in` lists earlier runs of the same optimization (same set, observables and file contents).
+`active-hpcc` recognizes an optimization input by its `OBSERVABLE` lines. It copies the `.theory` files and the `.pds` members to `~/active_runs/` on HPCC, runs `run_optimize_C.py` there on a development node, and copies the results back (without the `inputs/` links). Every run, also a failed one, is recorded in the project's memory; `active-memory find-same opt.in` lists earlier runs of the same optimization (same set, observables and file contents).
 
 ## Outputs
 

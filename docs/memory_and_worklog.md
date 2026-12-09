@@ -32,7 +32,7 @@ Besides the memory, every recorded execution gets a readable folder, so anyone w
 
 Every execution is logged, also a repeated one whose results are identical to a recorded run (the memory keeps one record; the work log points to it). Heavy files (`.pds`, `.root`, figures) stay in the run's output folder. The hook refuses to delete, move or edit a work log.
 
-Outside a project, nothing is recorded, and the agent asks before creating one. aCtive refuses to create a project in your home folder or in the agent folder. On HPCC, each project also has its own folder: `~/ePump/runs/<project>-<id>/`.
+Outside a project, nothing is recorded, and the agent asks before creating one. aCtive refuses to create a project in your home folder or in the agent folder. On HPCC, each project also has its own folder: `~/active_runs/<project>-<id>/`.
 
 ePump and L2 runs are recorded automatically, including failed runs; HPCC SLURM jobs are recorded at `fetch`. The plotting skills run their tools through `active-memory exec ... -- <command>`. Common commands:
 

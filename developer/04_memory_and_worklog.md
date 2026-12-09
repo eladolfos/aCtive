@@ -331,8 +331,8 @@ to run it again
   on HPCC, where the driver and its input were copied (runcard_hpcc.in is that input):
     ssh hpcc.msu.edu
     ssh dev-amd20
-    cd /mnt/home/me/ePump/runs/CT18L2Sensitivity-740a9b44/l2
-    python3 run_l2.py /mnt/home/me/ePump/runs/CT18L2Sensitivity-740a9b44/l2/m/Users/me/CT18L2Sensitivity/l2.in
+    cd /mnt/home/me/active_runs/CT18L2Sensitivity-740a9b44/l2
+    python3 run_l2.py /mnt/home/me/active_runs/CT18L2Sensitivity-740a9b44/l2/m/Users/me/CT18L2Sensitivity/l2.in
   runcard/ keeps the input as it was then; to repeat that version, copy it beside l2.in
   under a new name (its relative paths start from its own folder) and run that.
 ```
