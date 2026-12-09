@@ -4,6 +4,12 @@ All notable changes to aCtive. Versions are `MAJOR.MINOR.PATCH`, numbered as Pyt
 
 ## [Unreleased]
 
+### Added
+- `developer/`: how aCtive works, for users who want to trust it and for those who extend it: overview, architecture, hooks, a request step by step, memory and work log, related tools (AiiDA, REANA, Snakemake), why aCtive does not use them yet and where Snakemake would fit, skills, adding a skill, conventions, HPCC and ePump, testing and releases. `docs/development.md` now points there.
+
+### Fixed
+- `active-replot` used the `python3` on `PATH` instead of the conda environment's, so outside a `cteq-active` session it could not find plotly.
+
 ## [1.6.1] - 2026-12-07
 
 ### Added

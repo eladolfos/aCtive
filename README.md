@@ -75,4 +75,4 @@ The first time, `cteq-active` offers to make the folder an aCtive project. Input
 | Parton numbering: LHAPDF, ePump and `.pds` | [`docs/parton_numbering.md`](docs/parton_numbering.md) |
 | Memory per project and work log (`active_worklog`) | [`docs/memory_and_worklog.md`](docs/memory_and_worklog.md) |
 | Experiments database | [`src/experimentsDB/README.md`](src/experimentsDB/README.md) |
-| Agent layout, versions and releases, tests | [`docs/development.md`](docs/development.md) |
+| How aCtive works: architecture, hooks, memory, adding skills, releases | [`developer/`](developer/README.md) |
