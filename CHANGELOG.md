@@ -4,6 +4,11 @@ All notable changes to aCtive. Versions are `MAJOR.MINOR.PATCH`, numbered as Pyt
 
 ## [Unreleased]
 
+### Changed
+- **One folder per analysis.** The agent puts each analysis in its own folder of the project, its input (`.in` or `.json`) with its outputs (`OUTPUT_DIR = results`, `"output": "plots/..."`), instead of the inputs side by side in the project folder (`AGENTS.md`, the skills). `active-examples <example> <folder>/` copies into a new folder.
+- `active-plot`: relative paths in `plot.json` (set folders, `output`) start at the file's folder, as in the other drivers; before, at the current folder. Unchanged for a `plot.json` in the folder it is run from.
+- `active-hpcc`: the remote folder of an analysis is named after its path in the project (`ggH/analysis.in` -> `ggH_analysis`), so analyses in different folders with files of the same name do not share it. A SLURM job submitted with 1.7.0 from a `.in` in a subfolder is fetched with that version's name: fetch it before updating. It refuses an `OUTPUT_DIR` that holds the `.in` (copying the results back would overwrite it).
+
 ## [1.7.0] - 2026-12-08
 
 ### Added

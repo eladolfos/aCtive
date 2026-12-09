@@ -60,7 +60,17 @@ cteq-active                  # Claude Code with aCtive in this folder;  cteq-act
 cteq-active update           # update to the latest release
 ```
 
-The first time, `cteq-active` offers to make the folder an aCtive project. Inputs, results and figures stay in the project folder; the agent folder is never written to.
+The first time, `cteq-active` offers to make the folder an aCtive project. Inputs, results and figures stay in the project folder, one folder per analysis; the agent folder is never written to:
+
+```
+my_project/
+  data/                      shared inputs (tables, PDF sets)
+  ggH_update/                analysis.in (OUTPUT_DIR = results), results/
+  l2_jets/                   l2.in, results/ (tables and figures)
+  gluon_ct18_ct25/           plot.json, plots/
+  chi2_pq125a/               a run folder from a template (run.in, the program's files, results)
+  active_worklog/            what ran, how to run it again (written by aCtive)
+```
 
 ## Documentation
 

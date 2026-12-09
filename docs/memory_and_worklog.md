@@ -14,7 +14,7 @@ aCtive keeps a record of every execution and analysis **per project**, so projec
 
 ## Work log (`active_worklog`)
 
-Besides the memory, every recorded execution gets a readable folder, so anyone with access to the project can see what ran without any tool:
+Besides the memory, every recorded execution gets a readable folder, so anyone with access to the project can see what ran without any tool (the analysis folder, with its input and its outputs, is the work itself; it is edited and run again, so the results there are always the last ones. The work log is the light history beside it: one folder per execution, never changed, with the input as it was, the command, the log and the small results, without the heavy files):
 
 ```
 <project>/active_worklog/                    and, for runs on MSU HPCC, also ~/active_worklog/<project>-<id>/ there

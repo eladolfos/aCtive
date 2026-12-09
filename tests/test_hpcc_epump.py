@@ -1,5 +1,7 @@
 """Offline tests of src/epump/hpcc_epump.py (no SSH): the .in rewritten for HPCC."""
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -28,6 +30,28 @@ class HpccTests(unittest.TestCase):
         p = drv.read_input(str(EXAMPLE))
         files = hp.local_inputs(p)
         self.assertEqual(sorted(Path(f).name for f in files), ["ggHiggsXsec.data", "ggHiggsXsec.theory"])
+
+    def test_analysis_folders(self):
+        with tempfile.TemporaryDirectory() as d:
+            old = os.environ.get("ACTIVE_PROJECT_DIR")
+            os.environ["ACTIVE_PROJECT_DIR"] = d
+            try:
+                for sub in ("ggH", "jets"):
+                    os.makedirs(os.path.join(d, sub, "results"))
+                    Path(d, sub, "analysis.in").write_text("x")
+                names = {hp.remote_layout(CFG, os.path.join(d, s, "analysis.in"))[0] for s in ("ggH", "jets")}
+                self.assertEqual(names, {"ggH_analysis", "jets_analysis"})      # one remote folder each
+                Path(d, "top.in").write_text("x")
+                self.assertEqual(hp.remote_name(os.path.join(d, "top.in")), "top")
+                self.assertEqual(hp.remote_name(os.path.join(tempfile.gettempdir(), "x.in")), "x")   # outside
+                hp.check_output_dir(os.path.join(d, "ggH", "analysis.in"), os.path.join(d, "ggH", "results"))
+                with self.assertRaises(SystemExit):        # the results copied back would replace the .in
+                    hp.check_output_dir(os.path.join(d, "ggH", "analysis.in"), os.path.join(d, "ggH"))
+            finally:
+                if old is None:
+                    os.environ.pop("ACTIVE_PROJECT_DIR")
+                else:
+                    os.environ["ACTIVE_PROJECT_DIR"] = old
 
     def test_deterministic(self):
         p = drv.read_input(str(EXAMPLE))

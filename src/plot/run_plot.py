@@ -1,5 +1,6 @@
 """python src/plot/run_plot.py plot.json: make the plot described by the file and print numbers to quote."""
 import json
+import os
 import sys
 
 import numpy as np
@@ -8,10 +9,14 @@ from pdfplot import plot
 
 # 1. Read the JSON file named on the command line (python src/plot/run_plot.py plot.json) into a dictionary.
 config = json.load(open(sys.argv[1]))
-# 2. `**` hands every key of the dictionary to plot() as an argument: "Q": 2 becomes Q=2.
+# 2. Relative paths in the file (set folders, "output") start at the file's folder, as in the other drivers,
+#    so an analysis folder holds its plot.json and its plots wherever the command is run from.
+here, start = os.path.dirname(os.path.abspath(sys.argv[1])), os.getcwd()
+os.chdir(here)
+# 3. `**` hands every key of the dictionary to plot() as an argument: "Q": 2 becomes Q=2.
 x, curves, files = plot(**config)
 for f in files:
-    print("Saved", f)
+    print("Saved", os.path.relpath(os.path.join(here, f), start))
 
 first = next(iter(config["sets"]))  # the first set is the reference of the ratios
 for flavor in curves[first]:

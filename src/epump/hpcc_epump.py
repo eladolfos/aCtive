@@ -176,9 +176,28 @@ def project_label(in_file):
     return "%s-%s" % (re.sub(r"[^A-Za-z0-9_.-]", "_", info.get("name") or "project"), info["id"][:8]) if info.get("id") else "no-project"
 
 
+def remote_name(in_file):
+    """The analysis name on HPCC: the .in path inside the project without '.in', '/' as '_' (ggH/analysis.in ->
+    ggH_analysis), so analysis folders holding files of the same name do not share a remote folder."""
+    path = os.path.realpath(os.path.abspath(in_file))
+    root = memory.project_root(os.path.dirname(path))
+    rel = os.path.relpath(path, os.path.realpath(root)) if root else os.path.basename(path)
+    if rel.startswith(".."):                        # outside the project
+        rel = os.path.basename(path)
+    return re.sub(r"[^A-Za-z0-9_.-]", "_", os.path.splitext(rel)[0].replace(os.sep, "_"))
+
+
+def check_output_dir(in_file, out):
+    """OUTPUT_DIR must not hold the .in: copying the results back would replace it with the HPCC copy."""
+    o, f = os.path.realpath(out), os.path.realpath(in_file)
+    if f.startswith(o.rstrip(os.sep) + os.sep):
+        die("OUTPUT_DIR (%s) holds the input file %s: the results copied back from HPCC would overwrite it.\n"
+            "Use a subfolder of the analysis folder, e.g. OUTPUT_DIR = results" % (out, os.path.basename(in_file)))
+
+
 def remote_layout(cfg, in_file):
-    """<workdir>/<project>-<id8>/<input name>: each aCtive project has its own folder on HPCC too."""
-    name = os.path.splitext(os.path.basename(in_file))[0]
+    """<workdir>/<project>-<id8>/<analysis name>: each aCtive project has its own folder on HPCC too."""
+    name = remote_name(in_file)
     proj = project_label(in_file)
     base = "%s/%s/%s" % (cfg["workdir"].rstrip("/"), proj, name)
     return name, base, base + "/m"          # m/ mirrors the local absolute paths
@@ -325,6 +344,7 @@ def cmd_run_l2(a, cfg):
     except (run_l2.InputError, ValueError) as e:
         die(str(e))
     out = run_l2.resolve(p["IN_DIR"], p["OUTPUT_DIR"])
+    check_output_dir(p["IN_FILE"], out)
     name, base, mirror = remote_layout(cfg, p["IN_FILE"])
     remote_in = mirror + p["IN_FILE"]
     files = [f for m in members for f in m]
@@ -411,6 +431,7 @@ def cmd_run_optimize(a, cfg):
     if errors:
         die("the optimization cannot run:\n  - " + "\n  - ".join(errors))
     out = opt.resolve(p["IN_DIR"], p["OUTPUT_DIR"])
+    check_output_dir(p["IN_FILE"], out)
     name, base, mirror = remote_layout(cfg, p["IN_FILE"])
     remote_in = mirror + p["IN_FILE"]
     files = [d["path"] + ".theory" for d in p["OBSERVABLES"]]
@@ -594,6 +615,7 @@ def cmd_run(a):
         files = local_inputs(p)
     except drv.InputError as e:
         die(str(e))
+    check_output_dir(p["IN_FILE"], drv.resolve(p["IN_DIR"], p["OUTPUT_DIR"]))
     name, base, mirror = remote_layout(cfg, p["IN_FILE"])
     remote_in = mirror + p["IN_FILE"]
     print("ePump on HPCC: %s" % p["IN_FILE"])
