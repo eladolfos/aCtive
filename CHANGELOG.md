@@ -4,6 +4,11 @@ All notable changes to aCtive. Versions are `MAJOR.MINOR.PATCH`, numbered as Pyt
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-08
+
+### Fixed
+- Removed `sets`, a stray symbolic link (to a temporary folder of a test) committed by mistake in 1.8.0.
+
 ## [1.8.0] - 2026-12-08
 
 ### Changed
