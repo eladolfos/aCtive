@@ -4,6 +4,8 @@ All notable changes to aCtive. Versions are `MAJOR.MINOR.PATCH`, numbered as Pyt
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-08
+
 ### Changed
 - **Runs on HPCC go to `~/active_runs`** (ePump, DragonWell, L2, optimizations), beside `~/active_worklog`, instead of `~/ePump/runs`. A saved configuration with the old default moves to the new folder by itself; `active-hpcc fetch` still finds there a SLURM job submitted to `~/ePump/runs` before this version. A work dir chosen with `connect --workdir` is kept. The runs already in `~/ePump/runs` are not moved.
 
