@@ -18,6 +18,7 @@ Each chapter opens with its key idea in a few lines, so it can be read alone or 
 | 08 | [Conventions](08_conventions.md) | Determinism, files, imports, figures, parton numbering |
 | 09 | [HPCC and ePump](09_hpcc_and_epump.md) | Running ePump's C++ in its container on MSU HPCC |
 | 10 | [Testing and releases](10_testing_and_releases.md) | Tests, the version policy, releases and updates |
+| 11 | [Design: run folders for container programs](11_design_container_runs.md) | *Partly implemented.* Templates of each program's own input files; the skill copies one and changes parameters, a checker verifies, one short runner mounts and runs it here or on HPCC |
 
 **Reading paths.**
 

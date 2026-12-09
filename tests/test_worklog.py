@@ -49,6 +49,30 @@ class WorklogTests(unittest.TestCase):
                                      ["run_optimize_C.py", "opt.in"], None, 1.5, analysis="opt", output_dir=str(out),
                                      stdout="console line\n")
 
+    def test_how_to_run_it_again(self):
+        cwd = os.getcwd()
+        os.chdir(self.proj)
+        try:
+            with redirect_stdout(io.StringIO()):
+                rec = memory.record_run("epump-optimize", "ok", [memory.file_entry("optimize_in", str(self.card))], [],
+                                        [], {"where": "hpcc", "host": "hpcc.msu.edu", "dev_node": "dev-amd20",
+                                             "remote_dir": "/mnt/home/u/ePump/runs/proj-1/opt",
+                                             "remote_command": "python3 run_optimize_C.py /m/opt.in"},
+                                        ["hpcc_epump.py", "run", "opt.in"], None, 1.0, analysis="opt")
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(rec["cwd"], ".")
+        text = (Path(rec["worklog"]) / "command.txt").read_text()
+        self.assertIn("    cd %s\n    active-hpcc run opt.in\n" % self.proj, text)
+        self.assertIn("    python3 <aCtive folder>/src/epump/hpcc_epump.py run opt.in\n", text)
+        self.assertIn("    ssh hpcc.msu.edu\n    ssh dev-amd20\n    cd /mnt/home/u/ePump/runs/proj-1/opt\n"
+                      "    python3 run_optimize_C.py /m/opt.in\n", text)
+        self.assertIn("copy it beside opt.in", text)
+        lines = worklog.rerun_text({"command": ["active-l2", "l2.in"], "cwd": "sub"}, "/p")
+        self.assertIn("    cd /p/sub", lines)
+        self.assertIn("    python3 <aCtive folder>/src/epump/run_l2.py l2.in", lines)
+        self.assertEqual(worklog.rerun_text({"command": ["run_l2.py", "l2.in"]}, "/p")[4], "    active-l2 l2.in")
+
     def test_entry(self):
         rec = self.record()
         entry = Path(rec["worklog"])

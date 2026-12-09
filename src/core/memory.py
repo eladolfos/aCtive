@@ -130,6 +130,12 @@ def rel(path):
     return os.path.relpath(a, base) if (a + os.sep).startswith(base + os.sep) else a
 
 
+def rel_cwd():
+    """The folder a command runs in, relative to the project (links resolved: /var is /private/var on macOS)."""
+    cwd, base = os.path.realpath(os.getcwd()), os.path.realpath(base_dir())
+    return os.path.relpath(cwd, base) if (cwd + os.sep).startswith(base + os.sep) else cwd
+
+
 def file_entry(role, path):
     e = {"role": role, "path": rel(path)}
     if os.path.isfile(path):
@@ -379,7 +385,7 @@ def record_run(kind, status, inputs=(), outputs=(), metrics=(), environment=None
            "user_source": source, "created": iso(t), "aCtive_version": version(), "status": status,
            "seconds": seconds, "input_hash": input_hash, "outputs_hash": outputs_hash,
            "analysis": analysis, "output_dir": rel(output_dir) if output_dir else None,
-           "command": list(command), "environment": environment or {"where": "local", "host": socket.gethostname()},
+           "command": list(command), "cwd": rel_cwd(), "environment": environment or {"where": "local", "host": socket.gethostname()},
            "inputs": inputs, "outputs": outputs, "metrics": list(metrics), "tags": sorted(set(tags)),
            "visibility": "private"}
     root, info = current_project()
@@ -662,6 +668,10 @@ def cmd_exec(a):
     if not cmd:
         sys.exit("give the command after --")
     inputs = [file_entry("input", f) for f in a.input]
+    shown = list(cmd)
+    bin_dir = os.path.join(os.path.realpath(AGENT_ROOT), "bin")
+    if os.path.dirname(os.path.realpath(shown[0])) == bin_dir:   # an aCtive command: its name, not this install's path
+        shown[0] = os.path.basename(shown[0])
     t0, started = time.time(), now()
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
     out = []
@@ -670,7 +680,7 @@ def cmd_exec(a):
         out.append(line)
     rc = proc.wait()
     outputs = [file_entry("output", f) for f in a.output if os.path.exists(f)]
-    rec = record_run(a.kind, "ok" if rc == 0 else "failed", inputs, outputs, [], None, cmd, started,
+    rec = record_run(a.kind, "ok" if rc == 0 else "failed", inputs, outputs, [], None, shown, started,
                      round(time.time() - t0, 3), analysis=a.analysis, tags=split_tags(a.tags),
                      stdout="".join(out), extra={"exit_code": rc})
     print("[memory] %s %s" % ("already recorded as" if rec.get("duplicate") else "recorded", rec["id"]))
@@ -834,10 +844,12 @@ def cmd_export(a):
                 if os.path.isabs(f["path"]):
                     f["path"] = os.path.basename(f["path"])
         env = rec.get("environment", {})
-        for k in ("host", "remote_dir"):
+        for k in ("host", "remote_dir", "remote_command"):
             env.pop(k, None)
         rec.pop("stdout", None) if not a.with_stdout else None
         rec.pop("user_source", None)
+        if os.path.isabs(rec.get("cwd") or ""):
+            rec["cwd"] = os.path.basename(rec["cwd"])
         if rec.get("output_dir") and os.path.isabs(rec["output_dir"]):
             rec["output_dir"] = os.path.basename(rec["output_dir"])
         rec["command"] = [os.path.basename(c) if os.path.isabs(c) else c for c in rec.get("command", [])]

@@ -269,7 +269,8 @@ The memory is made for searching. The **work log** is made for people: one reada
   2026-12-07_174338_epump-optimize_opt/
     runcard/opt.in                            the input as written
     runcard_hpcc.in                           the input that ran on HPCC (HPCC runs only)
-    command.txt                               what ran, where, which image (and its SHA-256), status, duration
+    command.txt                               what ran, where, which image (and its SHA-256), status, duration,
+                                              and how to run it again by hand
     run.log                                   the log and console output
     record.json                               the full memory record
     manifest.json                             the driver's own list of what it wrote (when it writes one)
@@ -309,11 +310,37 @@ run id next to the folder, and `record.json` inside the folder is the full recor
 | --- | --- |
 | `runcard/` | *Run card* is the HEP name for the file that configures a run (as MadGraph's `run_card.dat`). A folder, because a run can have more than one |
 | `runcard_hpcc.in` | The same run card as it ran on HPCC: aCtive replaces the image path and the folders there, so both versions are kept |
-| `command.txt` | The command line, and around it what is needed to repeat it: where, which image and its SHA-256, status, times |
+| `command.txt` | The command line, and around it what is needed to repeat it: where, which image and its SHA-256, status, times; it ends with *to run it again* (below) |
 | `run.log` | The program's log files and its console output, in one place |
 | `record.json` | The same JSON as the memory record (`.active/memory/runs/…`), so the folder is complete on its own, e.g. when copied to HPCC |
 | `manifest.json` | Written by the ePump drivers themselves: their own list of what they produced |
 | `results/` | Copies of the small text results (`.tsv`, `.csv`, `.json`, up to 2 MB each) and of the figure data; heavy files (`.pds`, `.root`, figures) stay in the run's output folder |
+
+### Running it again by hand
+
+Every driver is `python3 <driver> <file>` and every aCtive command is a name for one (`active-l2` runs
+`src/epump/run_l2.py`), so a run can be repeated without the agent. The end of `command.txt` says how:
+
+```
+to run it again
+  here, from the folder it ran in:
+    cd /Users/me/CT18L2Sensitivity
+    active-hpcc run l2.in
+  the same without the agent (the driver reads the same input; plots need the cteq-active Python):
+    python3 <aCtive folder>/src/epump/hpcc_epump.py run l2.in
+  on HPCC, where the driver and its input were copied (runcard_hpcc.in is that input):
+    ssh hpcc.msu.edu
+    ssh dev-amd20
+    cd /mnt/home/me/ePump/runs/CT18L2Sensitivity-740a9b44/l2
+    python3 run_l2.py /mnt/home/me/ePump/runs/CT18L2Sensitivity-740a9b44/l2/m/Users/me/CT18L2Sensitivity/l2.in
+  runcard/ keeps the input as it was then; to repeat that version, copy it beside l2.in
+  under a new name (its relative paths start from its own folder) and run that.
+```
+
+For this the record keeps `cwd`, the folder the command ran in (relative to the project), and HPCC runs keep
+`remote_dir` and `remote_command` in `environment`. Drivers record their own file name (`run_l2.py l2.in`), shown
+as the command (`active-l2 l2.in`); `active-memory exec` records an aCtive command by its name, not by the path of
+this installation. `active-memory export` removes the HPCC folder and command, which are personal paths.
 
 **`index.tsv`.** One line per execution with the columns `created run_id kind analysis status where project folder`.
 TSV (tab-separated values) rather than CSV, because paths and names may contain commas but never tabs; it opens in a

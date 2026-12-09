@@ -6,7 +6,8 @@ MSU HPCC, also in the user's HPCC home (~/active_worklog/<project>/, written by 
       2026-12-07_174338_epump-optimize_opt/
         runcard/<the .in or configuration as written>
         runcard_hpcc.in                            the .in that ran on HPCC (HPCC runs)
-        command.txt                                what ran, where, with which image, status, times
+        command.txt                                what ran, where, with which image, status, times,
+                                                   and how to run it again by hand (here and on HPCC)
         record.json                                the full memory record (inputs and outputs with checksums)
         run.log                                    the log of the run (and its console output when recorded)
         manifest.json                              the driver's manifest, when it wrote one
@@ -19,12 +20,13 @@ folder. Standard library only; a failure here never changes a result (record_run
 import json
 import os
 import re
+import shlex
 import shutil
 
 FOLDER = "active_worklog"
 INDEX = "index.tsv"
 INDEX_HEADER = "created\trun_id\tkind\tanalysis\tstatus\twhere\tproject\tfolder\n"
-RUNCARD_ROLES = ("analysis_in", "optimize_in", "input")
+RUNCARD_ROLES = ("analysis_in", "optimize_in", "input", "runcard")
 RESULT_EXT = (".tsv", ".csv", ".json", ".txt", ".dat")
 MAX_COPY = 2 * 1024 * 1024        # bytes: larger runcards or results are listed in record.json, not copied
 
@@ -49,7 +51,48 @@ def _copy(src, dst):
     return False
 
 
-def command_text(rec):
+# aCtive command -> its driver (bin/active-* runs src/<driver> <same arguments>); drivers recorded by name
+COMMANDS = {"active-epump": "src/epump/run_epump_C.py", "active-optimize": "src/epump/run_optimize_C.py",
+            "active-l2": "src/epump/run_l2.py", "active-hpcc": "src/epump/hpcc_epump.py",
+            "active-plot": "src/plot/run_plot.py", "active-pdf-corr": "src/plot/run_pdf_correlation.py",
+            "active-epump-plot": "src/epump/run_epump_plot.py", "active-replot": "src/plot/replot.py",
+            "active-run": "src/container/runfolder.py"}
+DRIVERS = {os.path.basename(v): k for k, v in COMMANDS.items()}
+
+
+def rerun_text(rec, base=None):
+    """How to repeat this execution by hand: the aCtive command, the same driver without aCtive, and for
+    HPCC runs the folder and command on the development node. Empty when the command is unknown."""
+    cmd = list(rec.get("command") or [])
+    if not cmd:
+        return []
+    name = os.path.basename(cmd[0])
+    active = [DRIVERS.get(name, name)] + cmd[1:]
+    driver = COMMANDS.get(active[0])
+    q = lambda c: " ".join(shlex.quote(x) for x in c)
+    cwd = rec.get("cwd")
+    where = (_abs(cwd, base) if base else cwd) if cwd else (base or "the project folder")
+    lines = ["", "to run it again", "  here, from the folder it ran in:", "    cd %s" % shlex.quote(os.path.normpath(where)),
+             "    %s" % q(active)]
+    if driver:
+        lines += ["  the same without the agent (the driver reads the same input; plots need the cteq-active Python):",
+                  "    python3 <aCtive folder>/%s %s" % (driver, q(active[1:]))]
+    env = rec.get("environment") or {}
+    if env.get("where") == "hpcc" and env.get("remote_dir") and env.get("remote_command"):
+        lines += ["  on HPCC, where the driver and its input were copied (runcard_hpcc.in is that input):",
+                  "    ssh %s" % env.get("host", "hpcc.msu.edu"), "    ssh %s" % env.get("dev_node", "dev-amd20"),
+                  "    cd %s" % shlex.quote(env["remote_dir"]), "    %s" % env["remote_command"]]
+    cards = [f["path"] for f in rec.get("inputs", []) if f.get("role") in RUNCARD_ROLES]
+    if any(f.get("role") == "runcard" for f in rec.get("inputs", [])):
+        lines += ["  runcard/ keeps the run card and the program's input files as they were; to repeat that version,",
+                  "  copy the run folder to a new name (one folder is one run) and run it the same way."]
+    elif cards:
+        lines += ["  runcard/ keeps the input as it was then; to repeat that version, copy it beside %s"
+                  % ", ".join(cards), "  under a new name (its relative paths start from its own folder) and run that."]
+    return lines
+
+
+def command_text(rec, base=None):
     env = rec.get("environment") or {}
     lines = ["run id      : %s%s" % (rec.get("id"), "  (memory record of identical results: this execution repeated it)"
                                        if rec.get("duplicate_of") else ""),
@@ -71,6 +114,7 @@ def command_text(rec):
               for f in rec.get("inputs", [])]
     lines.append("outputs     :")
     lines += ["  %-12s %s" % (f.get("role"), f.get("path")) for f in rec.get("outputs", [])]
+    lines += rerun_text(rec, base)
     return "\n".join(lines) + "\n"
 
 
@@ -87,7 +131,7 @@ def write_entry(log_root, rec, base, stdout=None, extra_files=None):
             src = _abs(f["path"], base)
             _copy(src, os.path.join(entry, "runcard", os.path.basename(src)))
     with open(os.path.join(entry, "command.txt"), "w") as f:
-        f.write(command_text(rec))
+        f.write(command_text(rec, base))
     with open(os.path.join(entry, "record.json"), "w") as f:
         json.dump(rec, f, indent=1, sort_keys=True)
         f.write("\n")

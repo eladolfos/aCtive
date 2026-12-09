@@ -1,0 +1,13 @@
+# RunAnalysis job of the template epump/alphas (ePump 2.0's CT18Am248 example). One directive per line;
+# '#' starts a comment. They run in a fixed order: update, alpha_s update, LM scans, L2, alpha_s scans, tables.
+EPUMP_IN epump                 # epump.in: 54 datasets, the CT18Am248 .pds set (28 pairs), dynamic tolerance
+ALPHAS_IN epump_alphas         # epump_alphas.in: the alpha_s update (1 pair: the alpha_s variations)
+ROOT_FILE epump_results.root
+RESULTS epump                  # tables epump_chi2.tsv, epump_observables.tsv, epump_alphas.tsv
+CORRELATION_COSINE N
+LMSCAN_DRAWLIST /ex/tabsCT18Am248_1164/E160 /ex/tabsCT18Am248_1164/E248 /ex/tabsCT18Am248_1164/E553
+LMSCAN_PDF 0 0.01 125.0 0      # flavor x Q(GeV) 0|1: gluon at x = 0.01, Q = 125 GeV, original PDFs
+LMSCAN_PDF 0 0.01 125.0 1      # the same with the updated PDFs
+L2_SENSITIVITY 0 125.0 1       # flavor Q 0|1
+ALPHAS_LMSCAN_PDF 0 0.01 125.0
+ALPHAS_CORRELATION /ex/tabsCT18Am248_1164/ggHiggsXsec 0

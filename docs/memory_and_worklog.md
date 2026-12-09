@@ -22,7 +22,8 @@ Besides the memory, every recorded execution gets a readable folder, so anyone w
   2026-12-07_174338_epump-optimize_opt/
     runcard/opt.in                           the .in or configuration as you wrote it
     runcard_hpcc.in                          the .in that ran on HPCC (paths and image there)
-    command.txt                              what ran, where, with which image (and its SHA-256), status, duration
+    command.txt                              what ran, where, with which image (and its SHA-256), status, duration,
+                                             and how to run it again by hand (here, without aCtive, and on HPCC)
     run.log                                  the run's log and console output
     record.json                              the full memory record: inputs and outputs with checksums
     manifest.json                            the driver's manifest

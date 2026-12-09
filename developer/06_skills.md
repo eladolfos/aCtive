@@ -10,7 +10,7 @@
 .claude/skills/
   plot-pdfs/SKILL.md          epump-run/SKILL.md        l2-sensitivity/SKILL.md
   pdf-correlation/SKILL.md    epump-optimize/SKILL.md   epump-analysis/SKILL.md
-  experiments/SKILL.md        update/SKILL.md
+  experiments/SKILL.md        update/SKILL.md           dragonwell/SKILL.md
 ```
 
 The plugin manifest points Claude Code to this folder (`"skills": "./.claude/skills/"`). For users the skills appear

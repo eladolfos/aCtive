@@ -1,0 +1,9 @@
+# RunAnalysis job of the template epump/update. One directive per line; '#' starts a comment.
+# Directives run in a fixed order: update, alpha_s update, LM scans, L2 sensitivity, tables.
+EPUMP_IN epump                 # epump.in, the classic ePump input
+ROOT_FILE epump_results.root
+RESULTS epump                  # tables epump_chi2.tsv, epump_observables.tsv
+CORRELATION_COSINE N
+# Actions (optional), e.g.:
+# L2_SENSITIVITY 0 100.0 1     flavor Q(GeV) 0|1 (1 = also with the updated PDFs); needs PDFtype C
+# LMSCAN_OBS data/ggHiggsXsec 0 0 ggH   dataset point 0|1 legend

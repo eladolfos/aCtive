@@ -1,0 +1,4 @@
++++ N(EV pairs)  N(Data Sets)  PDFtype(C/L/N)  DiagonalQuad(Y/N)  Dyn_Tol?(Y/N)  Tol_squared
+  28  1  N  N  N  100.0
++++ ObservableFile  N(Observables)  Data?(Y/N)  Error_type  Weight
+data/ggHiggsXsec  1  Y  1  1.0

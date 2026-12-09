@@ -1,0 +1,59 @@
++++ N(EV pairs)  N(Data Sets)  PDFtype(C/L/N)  DiagonalQuad(Y/N)  Dyn_Tol?(Y/N)  Tol_squared
+  1  54  C  N  Y  100.0
++++ ObservableFile  N(Observables)  Data?(Y/N)  Error_type  Weight
+/ex/tabsCT18Am248AlphaS/ggHiggsXsec  1  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E245  33  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E246  17  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E248  34  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E268  41  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E211  22  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E212  12  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E218  16  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E214  188  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E215  27  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E217  14  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E521  12  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E528  10  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E587  34  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E581  15  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E553  171  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E554  177  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E555  78  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E249  11  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E250  34  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E253  27  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E542  158  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E544  140  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E545  185  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E573  16  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E580  15  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E160  1120  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E101  337  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E102  250  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E104  123  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E108  85  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E109  96  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E110  69  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E111  86  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E124  38  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E125  33  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E126  40  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E127  38  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E145  10  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E147  47  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E169  9  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E201  119  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E203  15  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E204  184  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E225  11  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E227  11  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E234  9  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E260  28  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E261  29  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E266  11  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E267  11  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E281  13  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E504  72  Y  1  0.0
+/ex/tabsCT18Am248AlphaS/E514  110  Y  1  0.0
++++ PDFname  PDFout
+/ex/PDFs/CT18Am248_AlphaS/i2TAn3m248  outPDFs/i2TAn3m248

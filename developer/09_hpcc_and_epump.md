@@ -39,12 +39,38 @@ saves the choice in `~/.active/hpcc.json`; the status line shows whether the con
 
 An `.in` with `OBSERVABLE` lines runs the eigenvector optimization (`run_optimize_C.py`); L2 inputs run `run_l2.py`.
 
+**Run folders.** `active-hpcc run <folder>` (a folder made with `active-run new` from a template, [11](11_design_container_runs.md))
+takes a shorter path: it checks the folder here, copies it as it is to `~/ePump/runs/<project>-<id>/<folder>/` (no
+mirroring: everything the run reads is inside it or mounted with `BIND`), puts `run_container.py` and
+`check_runfolder.py` one level above, runs `EPUMP_SIF=<image> python3 ../run_container.py run.in` on the development
+node (which checks every file again, there), and copies the folder back. This is how DragonWell runs
+(`templates/dragonwell/`, with the group's installation `/mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/`).
+
 ## The image and the shared software
 
 The images are built by `~/Documents/ePump2.0/container/build_sif.sh` (linux/amd64, ROOT and LHAPDF from
 Dragonwell's prebuilt packages) and stored in `/mnt/research/CT25NLO/software/ePump_v2.0/src/` (revisions 2.0 and
 2.0.1). This folder is shared by the group, so the protection hook ([02](02_hooks.md)) refuses any deletion, move or
 in-place change there from every session, also inside `ssh` commands.
+
+The folder also holds the drivers, so anyone in the group can run them **without aCtive**, as
+`python3 <driver> <file>.in` on a development node:
+
+```
+/mnt/research/CT25NLO/software/ePump_v2.0/
+  README.md               how to run each driver on HPCC
+  run_epump_C.py          ePump update (also kept identical in ~/Documents/ePump2.0/run/)
+  run_optimize_C.py       eigenvector optimization
+  run_l2.py, l2_dta.py    L2 sensitivity from .dta/.pds
+  epump_analysis.in       a documented example input
+  Examples/ggHiggs/       ePump's pseudo-measurement example
+  src/epump_v2.0*.sif     the images
+```
+
+They are copies of `src/epump/`, byte for byte; after changing one in aCtive, copy it there again (a development
+session may copy into the folder, never delete). When aCtive runs on HPCC it does not use these copies: it copies
+the driver into the run folder `~/ePump/runs/<project>/<input name>/` and runs `python3 <driver> <input>` there,
+so that folder can also be run again by hand, and `command.txt` in the work log says how.
 
 ## Locally
 

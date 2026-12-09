@@ -116,6 +116,12 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual((data["status"], data["exit_code"]), ("failed", 3))
         self.assertIn("hello", data["stdout"])
 
+    def test_exec_records_an_active_command_by_name(self):
+        tool = str(ROOT / "bin" / "active-check-env")
+        rc, out = run("exec", "--kind", "check", "--", tool, "--prefix")
+        data = json.loads(run("show", out.strip().split()[-1])[1])
+        self.assertEqual(data["command"], ["active-check-env", "--prefix"])     # not this install's path
+
 
 if __name__ == "__main__":
     unittest.main()

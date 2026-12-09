@@ -35,7 +35,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))       # src/epump
 SRC = os.path.dirname(HERE)
 AGENT_ROOT = os.path.dirname(SRC)
-sys.path[:0] = [HERE, os.path.join(SRC, "core")]
+sys.path[:0] = [HERE, os.path.join(SRC, "core"), os.path.join(SRC, "container")]
 import memory  # noqa: E402
 CONFIG = os.path.join(memory.active_home(), "hpcc.json")      # per user, shared by all projects
 _OLD_CONFIG = os.path.join(AGENT_ROOT, ".epump_hpcc.json")     # before aCtive ran per project
@@ -239,10 +239,16 @@ def fetch(cfg, p, mirror):
     return out
 
 
-def remember(cfg, p, out, status, started, seconds, slurm_job=None):
+def remote_run(base, driver, remote_in):
+    """Where and how the driver ran on HPCC (the work log shows it, to repeat the run there by hand)."""
+    return {"remote_dir": base, "remote_command": "python3 %s %s" % (driver, shlex.quote(remote_in))}
+
+
+def remember(cfg, p, out, status, started, seconds, slurm_job=None, remote=None):
     """Record the HPCC run in the local memory (never changes the result)."""
     env = {"where": "hpcc", "host": cfg["host"], "dev_node": cfg["dev_node"], "image": cfg["sif"],
            "image_sha256": cfg.get("sif_sha256"), "slurm_job": slurm_job}
+    env.update(remote or {})
     try:
         rec = memory.record_epump(p["IN_FILE"], out, status, env, started, seconds,
                                   command=["hpcc_epump.py", "run", memory.rel(p["IN_FILE"])])
@@ -344,6 +350,7 @@ def cmd_run_l2(a, cfg):
     r = ssh(cfg, on_dev(cfg, run), check=False)
     env = {"where": "hpcc", "host": cfg["host"], "dev_node": cfg["dev_node"], "engine": "container",
            "image": cfg["sif"], "image_sha256": cfg.get("sif_sha256")}
+    env.update(remote_run(base, "run_l2.py", remote_in))
     p["SET_DIR_ABS"] = set_dir
     if r.returncode != 0:
         print("ERROR: L2 on HPCC exited with code %d (output above)" % r.returncode)
@@ -388,9 +395,10 @@ def optimize_remote_in(p, cfg, mirror):
     return "\n".join(out) + "\n"
 
 
-def optimize_env(cfg):
-    return {"where": "hpcc", "host": cfg["host"], "dev_node": cfg["dev_node"], "runtime": "apptainer",
-            "image": cfg["sif"], "image_sha256": cfg.get("sif_sha256")}
+def optimize_env(cfg, base, remote_in):
+    return dict({"where": "hpcc", "host": cfg["host"], "dev_node": cfg["dev_node"], "runtime": "apptainer",
+                 "image": cfg["sif"], "image_sha256": cfg.get("sif_sha256")},
+                **remote_run(base, "run_optimize_C.py", remote_in))
 
 
 def cmd_run_optimize(a, cfg):
@@ -432,7 +440,7 @@ def cmd_run_optimize(a, cfg):
     if r.returncode != 0:
         print("ERROR: the optimization on HPCC exited with code %d (output above)" % r.returncode)
         if not a.dry_run:
-            rec = opt.record_in_memory(p, out, "failed", optimize_env(cfg), started, round(time.time() - t0, 3), command)
+            rec = opt.record_in_memory(p, out, "failed", optimize_env(cfg, base, remote_in), started, round(time.time() - t0, 3), command)
             push_worklog(cfg, p["IN_FILE"], rec, hpcc_text, "epump-optimize", "failed", out, command)
         return r.returncode
     if a.dry_run or p["SLURM"]:
@@ -442,7 +450,7 @@ def cmd_run_optimize(a, cfg):
     os.makedirs(out, exist_ok=True)
     rsync(cfg, ["-a", "--exclude", "inputs/", "%s:%s/" % (cfg["host"], mirror + out), out + "/"])
     print("\nResults copied to %s" % out)
-    rec = opt.record_in_memory(p, out, "ok", optimize_env(cfg), started, round(time.time() - t0, 3), command)
+    rec = opt.record_in_memory(p, out, "ok", optimize_env(cfg, base, remote_in), started, round(time.time() - t0, 3), command)
     push_worklog(cfg, p["IN_FILE"], rec, hpcc_text, "epump-optimize", "ok", out, command)
     return 0
 
@@ -450,6 +458,7 @@ def cmd_run_optimize(a, cfg):
 def cmd_fetch_optimize(a, cfg):
     p = opt.read_input(a.input)
     name, base, mirror = remote_layout(cfg, p["IN_FILE"])
+    remote_in = mirror + p["IN_FILE"]
     if not session_ok(cfg):
         print(login_hint(cfg))
         return 1
@@ -461,14 +470,121 @@ def cmd_fetch_optimize(a, cfg):
         return 1
     rc = opt.summarize(out, p)
     command = ["hpcc_epump.py", "fetch", memory.rel(p["IN_FILE"])]
-    rec = opt.record_in_memory(p, out, "ok" if rc == 0 else "failed", optimize_env(cfg), None, None, command)
+    rec = opt.record_in_memory(p, out, "ok" if rc == 0 else "failed", optimize_env(cfg, base, remote_in), None, None, command)
     push_worklog(cfg, p["IN_FILE"], rec, optimize_remote_in(p, cfg, mirror), "epump-optimize",
                  "ok" if rc == 0 else "failed", out, command)
     return rc
 
 
+# --------------------------------------------------------------------------- run folders (templates)
+
+def folder_remote(cfg, folder):
+    """Remote run folder <workdir>/<project>-<id8>/<folder name>; the runner and the checker sit one level up."""
+    parent = "%s/%s" % (cfg["workdir"].rstrip("/"), project_label(folder))
+    return "%s/%s" % (parent, os.path.basename(folder.rstrip("/"))), parent
+
+
+def folder_env(cfg, base, dry_run=False):
+    """HPCC environment record and the exact command run in the remote folder (EPUMP_SIF for ePump templates)."""
+    examples = os.path.join(os.path.dirname(os.path.dirname(cfg["sif"])), "Examples", "example_ePump")
+    command = "EPUMP_SIF=%s EPUMP_EXAMPLES=%s python3 ../run_container.py run.in%s" % (
+        shlex.quote(cfg["sif"]), shlex.quote(examples), " --dry-run" if dry_run else "")
+    env = {"where": "hpcc", "host": cfg["host"], "dev_node": cfg["dev_node"], "runtime": "apptainer",
+           "remote_dir": base, "remote_command": command}
+    return env, command
+
+
+def folder_image(folder, cfg, env):
+    """Image and SHA-256 from the manifest the runner wrote on HPCC (copied back)."""
+    try:
+        with open(os.path.join(folder, "manifest.json")) as f:
+            m = json.load(f)
+        env.update(image=m.get("image"), image_sha256=m.get("image_sha256"))
+    except (OSError, ValueError):
+        env.update(image=cfg.get("sif"))
+    return env
+
+
+def folder_record(cfg, folder, status, env, started, seconds, command):
+    import runfolder
+    rec = runfolder.record(folder, status, folder_image(folder, cfg, env), started, seconds, command)
+    with open(os.path.join(folder, "run.in")) as f:
+        card_text = f.read()
+    push_worklog(cfg, folder, rec, card_text, runfolder.KINDS.get(runfolder.rc.read_card(
+        os.path.join(folder, "run.in"))["PROGRAM"], "container-run"), status, folder, command)
+
+
+def cmd_run_folder(a, cfg):
+    """A run folder made from a template: check here, copy it, run run_container.py there, copy it back."""
+    import runfolder
+    folder = os.path.abspath(a.input)
+    try:
+        card = runfolder.rc.read_card(os.path.join(folder, "run.in"))
+    except runfolder.rc.CardError as e:
+        die(str(e))
+    print("Run folder %s (%s) on HPCC" % (folder, card["PROGRAM"]))
+    if runfolder.report(folder, "folder"):          # files outside the folder are checked on HPCC
+        return 1
+    base, parent = folder_remote(cfg, folder)
+    env, command = folder_env(cfg, base, a.dry_run)
+    print("  Remote run : %s:%s" % (cfg["host"], base))
+    if not session_ok(cfg):
+        print(login_hint(cfg))
+        return 1
+    ssh(cfg, "mkdir -p %s" % shlex.quote(base))
+    rsync(cfg, ["-a", folder + "/", "%s:%s/" % (cfg["host"], base)])
+    rsync(cfg, ["-a", os.path.join(SRC, "container", "run_container.py"),
+                os.path.join(SRC, "container", "check_runfolder.py"), "%s:%s/" % (cfg["host"], parent)])
+    print("Running on %s via %s...\n" % (cfg["dev_node"], cfg["host"]), flush=True)
+    started, t0 = memory.now(), time.time()
+    r = ssh(cfg, on_dev(cfg, "cd %s && %s" % (shlex.quote(base), command)), check=False)
+    rsync(cfg, ["-a", "%s:%s/" % (cfg["host"], base), folder + "/"])
+    cmd = ["hpcc_epump.py", "run", memory.rel(folder)]
+    if a.dry_run:
+        return r.returncode
+    if r.returncode != 0:
+        print("ERROR: the run on HPCC exited with code %d (output above; run.log in %s)" % (r.returncode, folder))
+        if os.path.isfile(os.path.join(folder, "manifest.json")):   # it ran (the checks passed)
+            folder_record(cfg, folder, "failed", env, started, round(time.time() - t0, 3), cmd)
+        return r.returncode
+    if card["SLURM"]:
+        print("\nWhen the job ends:  active-hpcc fetch %s" % a.input)
+        return 0
+    print("\nResults copied to %s" % folder)
+    folder_record(cfg, folder, "ok", env, started, round(time.time() - t0, 3), cmd)
+    return 0
+
+
+def cmd_fetch_folder(a, cfg):
+    """Copy back a run folder whose SLURM job has ended, and record it."""
+    import runfolder
+    folder = os.path.abspath(a.input)
+    base, _ = folder_remote(cfg, folder)
+    if not session_ok(cfg):
+        print(login_hint(cfg))
+        return 1
+    job = ssh(cfg, "cat %s/slurm_job.txt 2>/dev/null" % shlex.quote(base), check=False, capture=True).stdout.strip()
+    if job and ssh(cfg, "squeue -h -j %s 2>/dev/null" % shlex.quote(job), check=False, capture=True).stdout.strip():
+        print("Job %s is still in the queue or running (squeue -j %s on HPCC); nothing copied." % (job, job))
+        return 1
+    rsync(cfg, ["-a", "%s:%s/" % (cfg["host"], base), folder + "/"])
+    card = runfolder.rc.read_card(os.path.join(folder, "run.in"))
+    with open(os.path.join(folder, "manifest.json")) as f:
+        made = [n for n in runfolder.rc.folder_files(folder) if n not in json.load(f).get("inputs", {})]
+    if not made:
+        print("No results in %s:%s (see run_%s.out there)" % (cfg["host"], base, job or "<job>"))
+        return 1
+    print("Results of %s copied to %s" % (card["PROGRAM"], folder))
+    env, _ = folder_env(cfg, base)
+    env["slurm_job"] = job or None
+    folder_record(cfg, folder, "ok", env, None, None, ["hpcc_epump.py", "fetch", memory.rel(folder)])
+    return 0
+
+
 def cmd_run(a):
     cfg = load_config()
+    if os.path.isdir(a.input):
+        return cmd_run_folder(a, cfg)
     if is_l2_input(a.input):
         return cmd_run_l2(a, cfg)
     if is_optimize_input(a.input):
@@ -509,7 +625,8 @@ def cmd_run(a):
         print("ERROR: ePump on HPCC exited with code %d (output above)" % r.returncode)
         if not a.dry_run:
             out = drv.resolve(p["IN_DIR"], p["OUTPUT_DIR"])
-            rec = remember(cfg, p, out, "failed", started, round(time.time() - t0, 3))
+            rec = remember(cfg, p, out, "failed", started, round(time.time() - t0, 3),
+                           remote=remote_run(base, "run_epump_C.py", remote_in))
             push_worklog(cfg, p["IN_FILE"], rec, hpcc_text, "epump-run", "failed", out, ["hpcc_epump.py", "run", a.input])
         return r.returncode
     if a.dry_run or p["SLURM"]:
@@ -518,13 +635,15 @@ def cmd_run(a):
         return 0
     out = fetch(cfg, p, mirror)
     print("\nResults copied to %s" % out)
-    rec = remember(cfg, p, out, "ok", started, round(time.time() - t0, 3))
+    rec = remember(cfg, p, out, "ok", started, round(time.time() - t0, 3), remote=remote_run(base, "run_epump_C.py", remote_in))
     push_worklog(cfg, p["IN_FILE"], rec, hpcc_text, "epump-run", "ok", out, ["hpcc_epump.py", "run", a.input])
     return 0
 
 
 def cmd_fetch(a):
     cfg = load_config()
+    if os.path.isdir(a.input):
+        return cmd_fetch_folder(a, cfg)
     if is_optimize_input(a.input):
         return cmd_fetch_optimize(a, cfg)
     p = drv.read_input(a.input)
@@ -541,7 +660,8 @@ def cmd_fetch(a):
     rc = drv.summarize(out, os.path.isfile(os.path.join(out, "epump_alphas.tsv")))
     logs = sorted(n for n in os.listdir(out) if n.startswith("run_epump_") and n.endswith(".out"))
     job = logs[-1][len("run_epump_"):-len(".out")] if logs else None
-    rec = remember(cfg, p, out, "ok" if rc == 0 else "failed", None, None, slurm_job=job)
+    rec = remember(cfg, p, out, "ok" if rc == 0 else "failed", None, None, slurm_job=job,
+                   remote=remote_run(base, "run_epump_C.py", mirror + p["IN_FILE"]))
     push_worklog(cfg, p["IN_FILE"], rec, remote_in_text(p, cfg, mirror), "epump-run", "ok" if rc == 0 else "failed", out,
                  ["hpcc_epump.py", "fetch", a.input])
     return rc
@@ -556,7 +676,7 @@ def main():
     c.add_argument("--host", help="default hpcc.msu.edu")
     c.add_argument("--dev-node", dest="dev_node", help="default dev-amd20")
     c.add_argument("--workdir", help="where runs go on HPCC, default ~/ePump/runs")
-    r = sub.add_parser("run", help="run an analysis .in on HPCC")
+    r = sub.add_parser("run", help="run an analysis .in, or a run folder made from a template, on HPCC")
     r.add_argument("input")
     r.add_argument("--dry-run", action="store_true")
     f = sub.add_parser("fetch", help="copy results of a finished SLURM run")

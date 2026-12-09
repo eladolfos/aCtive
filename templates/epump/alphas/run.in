@@ -1,0 +1,18 @@
+# Run card of an ePump update (template epump/alphas, from ePump 2.0's CT18Am248 example). Run with:
+#   active-run run <this folder>            (here, with Apptainer or Docker)
+#   active-hpcc run <this folder>           (on MSU HPCC)
+#   python3 run_container.py run.in         (by hand)
+# Relative paths start at this folder. See TEMPLATE.md for what may change.
+
+PROGRAM = RunAnalysis
+ARGS    = job.txt
+SIF     = ${EPUMP_SIF}          # the ePump image (.sif) or a Docker tag; on HPCC aCtive sets EPUMP_SIF
+
+# ePump 2.0's example data (example_ePump: tables and .pds sets, 91 MB), seen as /ex in the image.
+# Your own data: copy it into data/ and pdf/ of this folder, or bind its folder here.
+BIND    = ${EPUMP_EXAMPLES}:/ex
+
+SLURM   = False
+CPUS    = 1                     # ePump is single-threaded
+MEM     = 8G
+TIME    = 01:00:00

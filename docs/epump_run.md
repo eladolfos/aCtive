@@ -14,6 +14,8 @@ active-hpcc run examples/epump_C.in
 
 With `SLURM = True` in the `.in` file, the job is submitted with `sbatch`. Collect its results with `active-hpcc fetch examples/epump_C.in` when it ends. The agent asks for the HPCC connection and the image folder at the start of each session.
 
+**Run folders.** A new analysis can also start from the template `epump/update`: `active-run new epump/update <folder>` copies a folder with ePump's own classic `epump.in`, `job.txt`, the data and a run card `run.in`; `active-run check <folder>` shows what was read; `active-hpcc run <folder>` (or `active-run run <folder>` here) runs it, and the results are written in the folder. The tables are the same as with the analysis `.in`, except that the dataset column names `data/<name>` instead of `inputs/main/<name>`. The templates `epump/pdf-update` and `epump/alphas` are ePump 2.0's CT18Am248 example (54 datasets, `.pds` update with dynamic tolerance, LM scans, L2, and the alpha_s update); with `EPUMP_EXAMPLES` pointing to ePump 2.0's `example_ePump/` they give the same tables and updated `.pds` members as `run_epump_C.py` on `ePump2.0/run/ct18/ct18_example.in`. See [run_folders](run_folders.md).
+
 You can also run without HPCC. Set `export EPUMP_SIF=/path/to/epump_v2.0.sif`, or `export EPUMP_SIF=epump:2.0` for a local Docker image, then run `active-epump examples/epump_C.in`. Build the image from the ePump 2.0 repository with `bash container/build_sif.sh`.
 
 The outputs in `OUTPUT_DIR` are:

@@ -1,0 +1,19 @@
+# Run card of a DragonWell PDF fit (template dragonwell/fit). Run with:
+#   active-hpcc run <this folder>          (from aCtive, on MSU HPCC)
+#   python3 run_container.py run.in        (by hand, where the image and the data are)
+# Relative paths start at this folder. See TEMPLATE.md for what may change.
+
+PROGRAM = PDFFit_Minuit2
+ARGS    =
+SIF     = /mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/dragonwell_v1.0.2.e.sif
+
+# The data and grids (GlobalPath of DataList.yml) and the LHAPDF sets, mounted at their own paths
+BIND    = /mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/Input
+BIND    = /mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/pdf_sets
+ENV     = LHAPDF_PDF_DIR=/mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/pdf_sets
+
+# SLURM = True submits a batch job; False runs on the development node (short tests only)
+SLURM   = True
+CPUS    = 64          # about nDISThread + nVBPThread of Config.yml
+MEM     = 64G
+TIME    = 24:00:00

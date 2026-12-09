@@ -1,0 +1,16 @@
+# Run card of an ePump update (template epump/update). Run with:
+#   active-run run <this folder>            (here, with Apptainer or Docker)
+#   active-hpcc run <this folder>           (on MSU HPCC, with the image stored there)
+#   python3 run_container.py run.in         (by hand)
+# Relative paths start at this folder. See TEMPLATE.md for what may change.
+
+PROGRAM = RunAnalysis
+ARGS    = job.txt
+SIF     = ${EPUMP_SIF}      # the ePump image (.sif) or a Docker tag; on HPCC aCtive sets EPUMP_SIF
+
+# BIND = /folder/of/a/pds/set:/pdf    # a PDF set already on the machine, seen as /pdf (keeps paths short)
+
+SLURM   = False
+CPUS    = 1                 # ePump is single-threaded
+MEM     = 8G
+TIME    = 01:00:00

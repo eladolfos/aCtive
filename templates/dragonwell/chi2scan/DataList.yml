@@ -1,0 +1,739 @@
+GlobalPath:
+  data: /mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/Input/da/data2025c/
+  applgrid: /mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/Input/ApplGridtables/
+  fastnlo: /mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/Input/fastNLOtables/
+DataInformation:
+  LHCb7ZWrap: #245
+    Path: LHCb7ZWrap_up2025
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: LHCb7ZWrap
+    DataID: 245
+    ApplGrid:
+      - 245_1.root
+      - 245_2.root
+      - 245_3.root
+    ApplRange:
+      - [1, 1, 17]
+    FastNLO:
+    KFactor: [5, 8]
+    Systematic:
+    Normalization:
+  LHCb8ZResKF: #246
+    Path: LHCb8ZResKF_up2025
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: LHCb8ZResKF
+    DataID: 246
+    ApplGrid:
+      - 246_1_KP_2018.1010.root
+    ApplRange:
+      - [1, 1, 17]
+    FastNLO:
+    KFactor: [6, 8]
+    Systematic:
+    Normalization:
+  ATL7ZW: #248
+    Path: ATL7ZW_up2025
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: ATL7ZW
+    DataID: 248
+    ApplGrid:
+      - 248_40-6-15-3-Z0_zypeak_cc_xfitter_2018.0618.root
+      - 248_40-6-15-3-Wplus_wyl_xfitter_2018.0618.root
+      - 248_40-6-15-3-Wminus_wyl_xfitter_2018.0618.root
+    ApplRange:
+    FastNLO:
+    KFactor: [8]
+    Systematic:
+    Normalization:
+  CMS8Wxa: #249
+    Path: CMS8Wxa_up2025
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CMS8Wxa
+    DataID: 249
+    ApplGrid:
+      - 249_Wplus_applgrid_Pt25_xfitter_2018.0618.root
+      - 249_Wminus_applgrid_Pt25_xfitter_2018.0618.root
+    ApplRange:
+    FastNLO:
+    KFactor: [9]
+    Systematic:
+    Normalization:
+  LHCb8WZ: #250
+    Path: LHCb8WZ_up2025
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: LHCb8WZ
+    DataID: 250
+    ApplGrid:
+      - 250_1.root
+      - 250_2.root
+      - 250_3.root
+    ApplRange:
+    FastNLO:
+    KFactor: [5, 10]
+    Systematic:
+    Normalization:
+  ATL8ZpT: #253
+    Path: ATL8ZpT
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: ATL8ZpT
+    DataID: 253
+    ApplGrid:
+      - 253_4.root
+      - 253_5.root
+      - 253_6.root
+    ApplRange:
+    FastNLO:
+    KFactor: [6]
+    Systematic:
+      - [0, 0, 0]
+      - [1, 100, 1]
+    Normalization:
+  ATL7jtR6u: #544
+    Path: ATL7jtR6u
+    DataType: Jet
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: ATL7jtR6u
+    DataID: 544
+    ApplGrid:
+      - 510_1.root
+      - 510_2.root
+      - 510_3.root
+      - 510_4.root
+      - 510_5.root
+      - 510_6.root
+    ApplRange:
+    FastNLO:
+    KFactor: [5]
+    Systematic:
+      - [0, 0, 0]
+      - [1, 73, 1]
+    Normalization:
+  CMS8pTtyt: #573
+    Path: CMS8pTtyt
+    DataType: Jet
+    CalcMode: FastNLO
+    Collider: LHC
+    subType: CMS8pTtyt
+    DataID: 573
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+      - LHC8-173.3-PTavt_Yavt-0.00-0.35-nnlo.tab
+      - LHC8-173.3-PTavt_Yavt-0.35-0.85-nnlo.tab
+      - LHC8-173.3-PTavt_Yavt-0.85-1.45-nnlo.tab
+      - LHC8-173.3-PTavt_Yavt-1.45-2.50-nnlo.tab
+    KFactor:
+    Systematic:
+    Normalization:
+  ATL8ttcoma: #580
+    Path: ATL8ttcoma
+    DataType: Jet
+    CalcMode: FastNLO
+    Collider: LHC
+    subType: ATL8ttcoma
+    DataID: 580
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+      - LHC8-PTavt-MT2-173_3-bin1.tab
+      - LHC8-Mtt-HT4-173_3-bin1.tab
+    KFactor:
+    Systematic:
+    Normalization:
+  cdf2jtCor2: #504
+    Path: cdf2jtCor2
+    DataType: Jet
+    CalcMode: FastNLO
+    Collider: Tev
+    subType: cdf2jtCor2
+    DataID: 504
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+      - fnt2007midp.tab
+    KFactor:
+    Systematic:
+    Normalization:
+  d02jtCor2: #514
+    Path: d02jtCor2
+    DataType: Jet
+    CalcMode: FastNLO
+    Collider: Tev
+    subType: d02jtCor2
+    DataID: 514
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+      - fnt2009midp.tab
+    KFactor:
+    Systematic:
+    Normalization:
+  HERAIpII: #160
+    Path: HERAIpII
+    DataType: DIS
+    CalcMode: CTEQ
+    Collider:
+    subType: HERAIpII
+    DataID: 160
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization:
+  BcdF2pCor: #101
+    Path: BcdF2pCor
+    DataType: DIS
+    CalcMode: CTEQ
+    Collider: 
+    subType: BcdF2pCor
+    DataID: 101
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization: [[71, N71], [0.9676, 0.1, 1.0]]
+  BcdF2dCor: #102
+    Path: BcdF2dCor
+    DataType: DIS
+    CalcMode: CTEQ
+    Collider:
+    subType: BcdF2dCor
+    DataID: 102
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization: [[71, N71], [0.9676, 1.0, 0.0]]
+  NmcRatCor: #104
+    Path: NmcRatCor
+    DataType: DIS
+    CalcMode: CTEQ
+    Collider:
+    subType: NmcRatCor
+    DataID: 104
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization:
+  NuTvNuChXN: #124
+    Path: NuTvNuChXN
+    DataType: DIS
+    CalcMode: CTEQ
+    Collider:
+    subType: NuTvNuChXN
+    DataID: 124
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization:
+  NuTvNbChXN: #125
+    Path: NuTvNbChXN
+    DataType: DIS
+    CalcMode: CTEQ
+    Collider:
+    subType: NuTvNbChXN
+    DataID: 125
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization: 
+  CcfrNuChXN: #126
+    Path: CcfrNuChXN
+    DataType: DIS
+    CalcMode: CTEQ
+    Collider:
+    subType: CcfrNuChXN
+    DataID: 126
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization: 
+  CcfrNbChXN: #127
+    Path: CcfrNbChXN
+    DataType: DIS
+    CalcMode: CTEQ
+    Collider:
+    subType: CcfrNbChXN
+    DataID: 127
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization: 
+  Hn1X0ccom: #148
+    Path: Hn1X0ccom
+    DataType: DIS
+    CalcMode: CTEQ
+    Collider:
+    subType: Hn1X0ccom
+    DataID: 148
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization:
+  Hn1X0bcom: #149
+    Path: Hn1X0bcom
+    DataType: DIS
+    CalcMode: CTEQ
+    Collider:
+    subType: Hn1X0bcom
+    DataID: 149
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization:
+  e605: #201
+    Path: e605_up2025
+    DataType: DrellYan
+    CalcMode: CTEQ_DY
+    Collider:
+    subType: e605
+    DataID: 201
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor: [2]
+    Systematic:
+    Normalization:
+  e866f: #203
+    Path: e866f_up2025
+    DataType: DrellYan
+    CalcMode: CTEQ_DY
+    Collider:
+    subType: e866f_up2025
+    DataID: 203
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor: []
+    Systematic:
+    Normalization:
+  e866ppxf: #204
+    Path: e866ppxf_up2025
+    DataType: DrellYan
+    CalcMode: CTEQ_DY
+    Collider:
+    subType: e866ppxf
+    DataID: 204
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor: [2]
+    Systematic:
+    Normalization:
+  e906aF: #206
+    Path: e906aF_up2025
+    DataType: DrellYan
+    CalcMode: CTEQ_DY
+    Collider:
+    subType: e906aF_up2025
+    DataID: 206
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+    KFactor: []
+    Systematic:
+    Normalization:
+  cdfLasy: #225
+    Path: cdfLasy_up2025
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: Tev
+    subType: cdfLasy
+    DataID: 225
+    ApplGrid:
+      - 225_mcfm_grid_Wp_CDF1Wp_etal_2020.0819.root
+      - 225_mcfm_grid_Wm_CDF1Wm_etal_2020.0819.root
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization:
+  cdfLasy2: #227
+    Path: cdfLasy2_up2025
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: Tev
+    subType: cdfLasy2
+    DataID: 227
+    ApplGrid:
+      - 227_mcfm_grid_Wp_CDF1Wp_etal_2020.0819.root
+      - 227_mcfm_grid_Wm_CDF1Wm_etal_2020.0819.root
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization:
+  d02Masy1: #234
+    Path: d02Masy1_up2025
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: Tev
+    subType: d02Masy1
+    DataID: 234
+    ApplGrid:
+      - 234_mcfm_grid_Wp_D02Wp_etal_2020.0819.root
+      - 234_mcfm_grid_Wm_D02Wm_etal_2020.0819.root
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization:
+  ZyD02a: #260
+    Path: ZyD02a_up2025
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: Tev
+    subType: ZyD02a_up
+    DataID: 260
+    ApplGrid:
+      - 260_grid-40-6-15-3-Z0_zyd0_2020.0819.root
+    ApplRange:
+    FastNLO:
+    KFactor: [3, 5]
+    Systematic:
+    Normalization:
+  ZyCDF2: #261
+    Path: ZyCDF2_up2025
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: Tev
+    subType: ZyCDF2_up
+    DataID: 261
+    ApplGrid:
+      - 261_grid-40-6-15-3-ZyCDF2_Yao.root
+    ApplRange:
+    FastNLO:
+    KFactor: [3, 4]
+    Systematic:
+    Normalization:
+  CMS7Masy2: #266
+    Path: CMS7Masy2_up2025
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CMS7Masy2
+    DataID: 266
+    ApplGrid:
+      - 266_mcfm_grid_Wp_CMS7Wp_etal_2020.0819.root
+      - 266_mcfm_grid_Wm_CMS7Wm_etal_2020.0819.root
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization:
+  CMS7Easy: #267
+    Path: CMS7Easy_up2025
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CMS7Easy
+    DataID: 267
+    ApplGrid:
+      - 267_CMS-PAS-SMP-12-001-Wplus_eta4_2020.0819.root
+      - 267_CMS-PAS-SMP-12-001-Wminus_eta3_2020.0819.root
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization:
+  d02Easy5: #281
+    Path: d02Easy5_up2025
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: Tev
+    subType: d02Easy5
+    DataID: 281
+    ApplGrid:
+      - 281_grid-40-6-15-3-Wplus_wly_pt25_el_2020.0819.root
+      - 281_grid-40-6-15-3-Wminus_wly_pt25_el_2020.0819.root
+    ApplRange:
+    FastNLO:
+    KFactor:
+    Systematic:
+    Normalization:
+  ATL8W_new3: #211
+    Path: ATL8W_new3_Yao
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CommonDY
+    DataID: 211
+    ApplGrid:
+      - ATL8Wp_mcfm_grid_Wp_etal.root
+      - ATL8Wm_mcfm_grid_Wm_etal.root
+    ApplRange:
+    FastNLO:
+    KFactor: [1, 2]
+    Systematic:
+    Normalization:
+  CMS13Zmu_new2: #212
+    Path: CMS13Zmu_new2_Yao
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CommonDY
+    DataID: 212
+    ApplGrid:
+      - CMS13Z_mcfm_grid_Zonly_yll.root
+    ApplRange:
+    FastNLO:
+    KFactor: [1, 2]
+    Systematic:
+    Normalization:
+  LHCb13Zy2_Decom.data: #218
+    Path: LHCb13Zy2_Decom.data_up2025_Yao
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CommonDY
+    DataID: 218
+    ApplGrid:
+      - LHCb13Z_mcfm_grid_Zonly_yll.root
+    ApplRange:
+      - [1, 2, 17]
+    FastNLO:
+    KFactor: [1, 2]
+    Systematic:
+    Normalization:
+  ATL8Z3d: #214
+    Path: ATL8Z3d_Yao
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: ATL8Z3d
+    DataID: 214
+    ApplGrid:
+      - 66_80.root
+      - 80_91.root
+      - 91_102.root
+      - 102_116.root
+      - 116_150.root
+      - 150_200.root
+    ApplRange:
+    FastNLO:
+    KFactor: [1, 2]
+    Systematic:
+    Normalization:
+  ATL5WZunc.data: #215
+    Path: ATL5WZunc.data_up2025_Yao
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CommonDY
+    DataID: 215
+    ApplGrid:
+      - ATL5Wp_mcfm_grid_Wp_etal.root
+      - ATL5Wm_mcfm_grid_Wm_etal.root
+      - ATL5Z_mcfm_grid_Zonly_yll.root
+    ApplRange:
+    FastNLO:
+    KFactor: [1, 2]
+    Systematic:
+    Normalization:
+  LHCb8W_Lastm2.data: #217
+    Path: LHCb8W_Lastm2.data_up2025_Yao
+    DataType: DrellYan
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CommonDY
+    DataID: 217
+    ApplGrid:
+      - LHCb8Wp_mcfm_grid_Wp_etal.root
+      - LHCb8Wm_mcfm_grid_Wm_etal.root
+    ApplRange:
+      - [1, 1, 7]
+      - [2, 1, 7]
+    FastNLO:
+    KFactor: [1, 2]
+    Systematic:
+    Normalization:
+  ATL13ytt_HTO2: #521
+    Path: ATL13ytt_HTO2
+    DataType: Jet
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CommonJet
+    DataID: 521
+    ApplGrid:
+      - mcfm_grid_ATL13_ttbar_ytt.root
+    ApplRange:
+    FastNLO:
+    KFactor: [2, 3]
+    Systematic:
+    Normalization:
+  CMS13ytt_HTO2: #528
+    Path: CMS13ytt_HTO2
+    DataType: Jet
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CommonJet
+    DataID: 528
+    ApplGrid:
+      - mcfm_grid_CMS13_ttbar_ytt.root
+    ApplRange:
+    FastNLO:
+    KFactor: [2, 3]
+    Systematic:
+    Normalization:
+  ATL13LepJ_MttYttYBHTtt_HTO2: #587
+    Path: ATL13LepJ_MttYttYBHTtt_HTO2
+    DataType: Jet
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CommonJet
+    DataID: 587
+    ApplGrid:
+      - ATL13lj19_172p5_muHTO4_mcfm_grid_ttbar_mtt.root
+      - ATL13lj19_172p5_muHTO4_mcfm_grid_ttbar_yttabs.root
+      - ATL13lj19_172p5_muHTO4_mcfm_grid_ttbar_ybttabs.root
+      - ATL13lj19_172p5_muHTO4_mcfm_grid_ttbar_HTtt.root
+    ApplRange:
+    FastNLO:
+    KFactor: [2, 3]
+    Systematic:
+    Normalization:
+  CMS13lj21mtt_HTO2: #581
+    Path: CMS13lj21mtt_HTO2
+    DataType: Jet
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CMS13lj21mtt_HTO2
+    DataID: 581
+    ApplGrid:
+      - mcfm_grid_ttbar_CMS13lj21_mtt.root
+    ApplRange:
+    FastNLO:
+    KFactor: [2, 3]
+    Systematic:
+    Normalization:
+  ATL8_Inc_pTjDecor: #553
+    Path: ATL8_Inc_pTjDecor
+    DataType: Jet
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CommonJet1000NNLO
+    DataID: 553
+    ApplGrid:
+      - atlas-incjets-appl-arxiv-1706.03192-xsec006.root
+      - atlas-incjets-appl-arxiv-1706.03192-xsec007.root
+      - atlas-incjets-appl-arxiv-1706.03192-xsec008.root
+      - atlas-incjets-appl-arxiv-1706.03192-xsec009.root
+      - atlas-incjets-appl-arxiv-1706.03192-xsec010.root
+      - atlas-incjets-appl-arxiv-1706.03192-xsec011.root
+    ApplRange:
+    FastNLO:
+    KFactor: [2, 3]
+    Systematic:
+      - [0, 0, 0]
+      - [1, 336, 1]
+    Normalization:
+  ATL13_Inc_pTjDecor: #554
+    Path: ATL13_Inc_pTjDecor
+    DataType: Jet
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CommonJet1000NNLO
+    DataID: 554
+    ApplGrid:
+      - atlas-incjets-appl-arxiv-1711.02692-xsec006.root
+      - atlas-incjets-appl-arxiv-1711.02692-xsec007.root
+      - atlas-incjets-appl-arxiv-1711.02692-xsec008.root
+      - atlas-incjets-appl-arxiv-1711.02692-xsec009.root
+      - atlas-incjets-appl-arxiv-1711.02692-xsec010.root
+      - atlas-incjets-appl-arxiv-1711.02692-xsec011.root
+    ApplRange:
+    FastNLO:
+    KFactor: [2, 3]
+    Systematic:
+      - [0, 0, 0]
+      - [1, 342, 1]
+    Normalization:
+  CMS13IncJpTj_v1: #555
+    Path: CMS13IncJpTj_v1
+    DataType: Jet
+    CalcMode: ApplGrid
+    Collider: LHC
+    subType: CommonJet1000NNLO
+    DataID: 555
+    ApplGrid:
+      - cms-incjets-appl-arxiv-2111.10431-xsec012.root
+      - cms-incjets-appl-arxiv-2111.10431-xsec013.root
+      - cms-incjets-appl-arxiv-2111.10431-xsec014.root
+      - cms-incjets-appl-arxiv-2111.10431-xsec015.root
+    ApplRange:
+      - [3, 1, 19]
+      - [4, 1, 16]
+    FastNLO:
+    KFactor: [2, 3]
+    Systematic:
+      - [0, 0, 0]
+      - [1, 31, 1]
+    Normalization:
+    CorrMatrix:
+      - StatCorrMatrices/CMS13IncJetStatCor
+  CMS7jtR7y6_v1: #556
+    Path: CMS7jtR7y6_v1
+    DataType: Jet
+    CalcMode: FastNLO
+    Collider: LHC
+    subType: CMS7jtR7y6_v1
+    DataID: 556
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+      - fnl2332e_v23_fix_I1298810.tab
+    KFactor: [6]
+    Systematic:
+      - [0, 0, 0]
+      - [1, 26, 1]
+    Normalization:
+    CorrMatrix:
+      - StatCorrMatrices/CMS7IncJetStatCor
+  CMS8jtR7_v1: #557
+    Path: CMS8jtR7_v1
+    DataType: Jet
+    CalcMode: FastNLO
+    Collider: LHC
+    subType: CMS8jtR7_v1
+    DataID: 557
+    ApplGrid:
+    ApplRange:
+    FastNLO:
+      - fnl3332_I1487277.tab
+    KFactor: [3]
+    Systematic:
+      - [0, 0, 0]
+      - [1, 31, 1]
+    Normalization:
+    CorrMatrix:
+      - StatCorrMatrices/CMS8IncJetStatCor
