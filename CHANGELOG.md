@@ -4,6 +4,9 @@ All notable changes to aCtive. Versions are `MAJOR.MINOR.PATCH`, numbered as Pyt
 
 ## [Unreleased]
 
+### Added
+- `docs/tutorials/add_a_skill/`: a short tutorial on adding a skill to aCtive (a reader of the nuisance parameters r(k) of a `.dta` file, the command, the `SKILL.md`, the release), with CT18up's central `.dta` to try it on.
+
 ## [1.9.0] - 2026-12-08
 
 ### Changed

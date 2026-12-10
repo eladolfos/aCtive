@@ -5,6 +5,8 @@
 > learns the skill; everything that computes is written and checked by people. `pdf-correlation` (v1.6.0) is the
 > worked example below.
 
+> A shorter walk-through for newcomers, with a small `.dta` reader as the example: [docs/tutorials/add_a_skill](../docs/tutorials/add_a_skill/README.md).
+
 ## Checklist
 
 | # | Step | Files (`pdf-correlation`) |
