@@ -311,6 +311,16 @@ Write it under `## [Unreleased]`, at the top:
 
 ### 8.2 Make the release
 
+First as a **beta**, so the testers try it before everyone else gets it:
+
+```bash
+python3 tools/release.py 1.10.0b1           # a beta (tag v1.10.0b1)
+git push origin main && git push origin v1.10.0b1
+```
+
+The testers install it with `cteq-active update beta`; other users do not see it. If something needs fixing, the
+next beta is `1.10.0b2`. When the testers approve it, make the stable release:
+
 ```bash
 python3 tools/release.py 1.10.0
 ```

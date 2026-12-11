@@ -36,6 +36,11 @@ GitHub.
 | MINOR | A new scientific capability (skill, analysis, driver); a visible change of behaviour, such as a new default; a breaking change after its deprecation period |
 | PATCH | Fixes and small improvements that keep the defaults (formats, interactivity, style, more input formats, compatibility) |
 
+**Betas.** New work can first go out as a beta, `X.Y.ZbN` (as Python: `1.10.0b1`, `1.10.0b2`), for testers; when
+they approve it, the same work is released as `X.Y.Z`. Order: 1.10.0b1 < 1.10.0b2 < 1.10.0 < 1.10.1b1. The number of
+the stable release is chosen as usual, from the largest change of the whole cycle: two new skills tested in
+1.10.0b1 and 1.10.0b2 are one MINOR release, 1.10.0. Users on the stable channel never see betas.
+
 **Deprecation.** What is replaced keeps working with a warning naming its replacement for at least two MINOR
 releases (`### Deprecated` in the CHANGELOG, with the version that removes it), then it is removed in a MINOR release
 (`### Removed`). A renamed skill stays as an alias.
@@ -102,12 +107,40 @@ git status -sb                         # "## main...origin/main" with nothing ah
 A tag that is published is **never moved or deleted**: users may already have that version. A mistake is fixed with
 a new release (`1.7.1`).
 
+### Betas
+
+```sh
+python3 tools/release.py 1.10.0b1          # a beta: same checks and tests, tag v1.10.0b1
+git push origin main && git push origin v1.10.0b1
+# testers: cteq-active update beta. Fixes -> 1.10.0b2, ...
+python3 tools/release.py 1.10.0            # approved: the stable release
+```
+
+A beta writes `VERSION` and the manifests but leaves the notes under `## [Unreleased]`, so the CHANGELOG lists only
+stable releases; the stable release moves them to `## [1.10.0]`. Betas are tagged on `main`, like stable releases.
+
+### Fixing a stable release while a beta is out
+
+`main` may hold work that is still in beta. To fix the stable release without it, branch from its tag, release
+there, and bring the fix to `main`:
+
+```sh
+git switch -c release-1.10 v1.10.0
+# fix, commit
+python3 tools/release.py 1.10.1            # works on any branch; prints the push command for it
+git push origin release-1.10 && git push origin v1.10.1
+git switch main && git cherry-pick <commit of the fix>
+```
+
 ## How users update
 
-`cteq-active update` reads the tags on GitHub, moves the agent folder to the latest release, and, if
+`cteq-active update` reads the tags on GitHub, moves the agent folder to the latest release of the user's channel
+(`stable` by default; `cteq-active update beta` and `cteq-active update stable` switch, remembered in
+`~/.active/update_channel`), and, if
 `environment.yml` changed, offers `conda env update` (it never changes the environment without a yes or
 `--update-env`). The launcher prints one line when a newer release is known (`update.py --notify`, cached in
-`~/.active/update_check.json`).
+`~/.active/update_check.json`, with the latest stable release and the latest beta), following the channel.
+Versions before 1.10.0 only know tags `vX.Y.Z`, so they never see a beta.
 
 ## Logo
 

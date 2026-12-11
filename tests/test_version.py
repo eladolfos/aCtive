@@ -15,12 +15,15 @@ class VersionTests(unittest.TestCase):
         return (ROOT / "VERSION").read_text().strip()
 
     def test_semver(self):
-        self.assertRegex(self.version(), r"^\d+\.\d+\.\d+$")
+        self.assertRegex(self.version(), r"^\d+\.\d+\.\d+(b\d+)?$")          # 1.10.0, or the beta 1.10.0b1
 
     def test_changelog_has_version(self):
         log = (ROOT / "CHANGELOG.md").read_text()
         self.assertIn("## [Unreleased]", log)
-        self.assertRegex(log, r"\n## \[%s\]" % re.escape(self.version()))
+        if "b" in self.version():                 # a beta's notes stay under Unreleased until its release
+            self.assertRegex(log, r"## \[Unreleased\]\n+###")
+        else:
+            self.assertRegex(log, r"\n## \[%s\]" % re.escape(self.version()))
 
     def hook(self, workdir):
         import tempfile
@@ -33,6 +36,7 @@ class VersionTests(unittest.TestCase):
         import tempfile
         out, msg = self.hook(tempfile.mkdtemp())                       # a user's project folder
         self.assertIn("aCtive v" + self.version(), msg["systemMessage"])
+        self.assertEqual("(beta)" in msg["systemMessage"], "b" in self.version())
         self.assertIn("\u2588", msg["systemMessage"])                  # block logo
         self.assertNotIn("\x1b", out)                 # plain text: the logo is printed by cteq-active
         self.assertLess(len(out), 9000)                # hook output is size-limited

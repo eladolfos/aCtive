@@ -58,6 +58,7 @@ case "${1:-}" in
 esac
 
 VERSION=$(cat "$AGENT/VERSION" 2>/dev/null || echo unknown)
+case "$VERSION" in *b[0-9]*) VERSION="$VERSION (beta)" ;; esac
 ORANGE=$'\033[1;38;2;242;153;74m'; BLUE=$'\033[38;2;138;175;250m'; RESET=$'\033[0m'
 if [ -t 1 ] && [ -f "$AGENT/src/assets/logo.ans" ]; then
   cols=$(tput cols 2>/dev/null || echo 80)

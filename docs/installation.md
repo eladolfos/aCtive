@@ -73,11 +73,13 @@ aCtive updates itself to published releases, the git tags `vX.Y.Z`:
 cteq-active update --check      # is there a newer release?
 cteq-active update              # show what changes (CHANGELOG) and update to the latest release
 cteq-active update v1.1.0       # a specific release; also to go back
+cteq-active update beta         # test versions too (betas, e.g. v1.10.0b1), before their release
+cteq-active update stable       # back to stable releases only
 ```
 
 When a newer release exists, `cteq-active` says so on start. It asks GitHub at most once a day, with a 5 s timeout, and never prompts for a password. Inside Claude, `/cteq-active:update` does the same.
 
-The update refuses if the agent folder has local changes. Your data is never there: projects keep theirs in `<project>/.active` and settings live in `~/.active`. If `environment.yml` changed, the update offers the `conda env update` command, or runs it with `--update-env`. It never changes the environment on its own. Start a new session after updating so Claude loads the new skills. `cteq-active update --main` follows the development version instead of releases.
+Switching versions downloads only what is new: every version already downloaded stays in the agent folder's git history, so `update stable`, `update beta` or `update vX.Y.Z` to a version you had works without internet (the update then says it could not reach GitHub). The update refuses if the agent folder has local changes. Your data is never there: projects keep theirs in `<project>/.active` and settings live in `~/.active`. If `environment.yml` changed, the update offers the `conda env update` command, or runs it with `--update-env`. It never changes the environment on its own. Start a new session after updating so Claude loads the new skills. `cteq-active update --main` follows the development version instead of releases.
 
 ## Uninstalling
 

@@ -72,6 +72,7 @@ To try the launcher, use a temporary project folder outside this one, and put a 
   - MINOR: a new scientific capability (skill, analysis, driver), a visible change of behaviour (a new default), or a breaking change after its deprecation period.
   - PATCH: fixes and small improvements that keep the defaults (formats, interactivity, style, more input formats, CLI compatibility).
   - Deprecation: what is replaced keeps working with a warning naming its replacement for at least two MINOR releases (`### Deprecated` in the CHANGELOG, with the removal version), then is removed in a MINOR (`### Removed`). A renamed skill stays as an alias.
+  - Betas: `X.Y.ZbN` (`release.py 1.10.0b1`) for testers (`cteq-active update beta`); the stable `X.Y.Z` follows when they approve it, and its number comes from the largest change of the cycle. A beta keeps the notes under `[Unreleased]`. A fix for a stable release while a beta is out goes on a `release-X.Y` branch from its tag.
 - Put changes under `## [Unreleased]` in `CHANGELOG.md`.
 - Commit, release and push **only when the user asks**. Release with `tools/release.py`.
 - Never move a tag that is already published. Users get releases through `cteq-active update`, which reads the tags on GitHub (`eladolfos/aCtive`).

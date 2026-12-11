@@ -13,6 +13,7 @@ Claude Code runs in. Claude Code shows the message without colors and caps hook 
 """
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -59,6 +60,8 @@ def skills_index():
 
 
 version = read("VERSION", "unknown").strip()
+if re.match(r"^\d+\.\d+\.\d+b\d+$", version):
+    version += " (beta)"                     # a test version: cteq-active update stable goes back
 try:                                         # the welcome message must never fail
     import check_env
     env = check_env.status()

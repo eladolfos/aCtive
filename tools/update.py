@@ -2,14 +2,26 @@
 """
 Update aCtive (the agent folder, a git clone) to a published release.
 
-    cteq-active update              latest release (tag vX.Y.Z); shows what changes first
+    cteq-active update              latest release of your channel; shows what changes first
+    cteq-active update beta         join the beta channel: the latest release, beta (vX.Y.ZbN) or stable
+    cteq-active update stable       back to the stable channel: the latest stable release (vX.Y.Z),
+                                    even if it is older than the beta you have
     cteq-active update --check      only say whether a newer release exists
-    cteq-active update v1.1.0       a specific release (also to go back)
+    cteq-active update v1.1.0       a specific release (also to go back; v1.2.0b1 for a beta)
     cteq-active update --main       the development version (branch main), for developers
     cteq-active update --yes        do not ask before updating the agent
     cteq-active update --update-env also update the conda environment if environment.yml changed
                                     (without it, the command is only offered or printed)
 (also: active-update ..., or python3 tools/update.py ...)
+
+Channels: stable (the default) sees only stable releases, tags vX.Y.Z. Beta also sees betas, tags vX.Y.ZbN,
+made to be tested before the stable release of the same number (1.10.0b1 < 1.10.0b2 < 1.10.0). `beta` and
+`stable` are remembered in ~/.active/update_channel; plain `update`, `--check` and the launcher's notice follow it.
+Versions before 1.10.0 ignore beta tags.
+
+Every version already downloaded is in the clone's git history, so switching to it needs no network: the
+update first asks GitHub for new tags and, if that fails (offline, a node without internet), goes on with the
+versions on this computer.
 
 Rules: the agent folder must be a git clone with no local changes (your data never lives
 there: projects keep theirs in <project>/.active, settings are in ~/.active). After the
@@ -29,7 +41,7 @@ import subprocess
 import sys
 
 AGENT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:b(\d+))?$")          # v1.10.0 (stable) or v1.10.0b1 (beta)
 GIT_ENV = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="true", SSH_ASKPASS="true")
 
 
@@ -42,8 +54,45 @@ def git(*args, check=True, timeout=120):
 
 
 def vkey(tag):
+    """Sort key: (major, minor, patch, 0, N) for a beta bN, (major, minor, patch, 1, 0) for the stable release,
+    so 1.10.0b1 < 1.10.0b2 < 1.10.0 < 1.10.1b1."""
     m = TAG.match(tag)
-    return tuple(int(x) for x in m.groups()) if m else None
+    if not m:
+        return None
+    major, minor, patch, beta = m.groups()
+    if beta is None:
+        return (int(major), int(minor), int(patch), 1, 0)
+    return (int(major), int(minor), int(patch), 0, int(beta))
+
+
+def is_beta(tag):
+    k = vkey(tag)
+    return bool(k) and k[3] == 0
+
+
+def channel_path():
+    return os.path.join(os.environ.get("ACTIVE_HOME") or os.path.expanduser("~/.active"), "update_channel")
+
+
+def channel():
+    """'beta' or 'stable' (the default)."""
+    try:
+        with open(channel_path()) as f:
+            return "beta" if f.read().strip() == "beta" else "stable"
+    except OSError:
+        return "stable"
+
+
+def set_channel(name):
+    os.makedirs(os.path.dirname(channel_path()), exist_ok=True)
+    with open(channel_path(), "w") as f:
+        f.write(name + "\n")
+
+
+def latest(tags, chan):
+    """The newest tag the channel sees, or None."""
+    tags = [t for t in tags if vkey(t) and (chan == "beta" or not is_beta(t))]
+    return max(tags, key=vkey) if tags else None
 
 
 def version_file(ref=None):
@@ -73,12 +122,14 @@ def changelog_between(old, new_ref):
         return ""
     parts = re.split(r"(?m)^## \[", text)
     out = []
-    old_k = vkey("v" + old) if vkey("v" + old) else (0, 0, 0)
+    old_k = vkey("v" + old) or (0, 0, 0, 0, 0)
     for p in parts[1:]:
         name = p.split("]", 1)[0]
         k = vkey("v" + name)
         if k and k > old_k:
             out.append("## [" + p.rstrip())
+        elif name == "Unreleased" and is_beta(new_ref) and p.split("\n", 1)[-1].strip():
+            out.append("## [" + p.rstrip())          # a beta's notes stay under Unreleased until its release
     return "\n\n".join(out)
 
 
@@ -131,8 +182,7 @@ def latest_remote_release(timeout=5):
                          stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, universal_newlines=True,
                          env=GIT_ENV, timeout=timeout).stdout
     tags = [l.split("refs/tags/")[-1] for l in out.splitlines() if "refs/tags/" in l]
-    tags = [t for t in tags if vkey(t)]
-    return max(tags, key=vkey) if tags else None
+    return latest(tags, "stable"), latest(tags, "beta")
 
 
 def notify():
@@ -148,17 +198,21 @@ def notify():
         except (OSError, ValueError):
             pass
         last = cache.get("checked")
-        fresh = last and (now - datetime.datetime.fromisoformat(last)).total_seconds() < 86400
-        latest = cache.get("latest") if fresh else None
-        if not fresh:
-            latest = latest_remote_release()
+        fresh = last and "latest_beta" in cache and \
+            (now - datetime.datetime.fromisoformat(last)).total_seconds() < 86400
+        if fresh:
+            newest = {"stable": cache.get("latest"), "beta": cache.get("latest_beta")}
+        else:
+            stable, beta = latest_remote_release()
+            newest = {"stable": stable, "beta": beta}
             os.makedirs(os.path.dirname(cache_path()), exist_ok=True)
             with open(cache_path(), "w") as f:
-                json.dump({"checked": now.isoformat(), "latest": latest}, f)
+                json.dump({"checked": now.isoformat(), "latest": stable, "latest_beta": beta}, f)
         cur = version_file()
-        if latest and vkey("v" + cur) and vkey(latest) > vkey("v" + cur):
-            print("  A new aCtive release is available: %s (you have v%s). Update with:  cteq-active update"
-                  % (latest, cur))
+        new = newest[channel()]
+        if new and vkey("v" + cur) and vkey(new) > vkey("v" + cur):
+            print("  A new aCtive %s is available: %s (you have v%s). Update with:  cteq-active update"
+                  % ("beta" if is_beta(new) else "release", new, cur))
     except Exception:
         pass
     return 0
@@ -177,9 +231,20 @@ def main(argv):
             check_ready()
         print("aCtive in %s: v%s (%s)" % (AGENT, version_file(), git("describe", "--tags", "--always", "--dirty")))
         print("Fetching releases from %s ..." % (git("remote", "get-url", "origin", check=False) or "origin"))
-        fetch()
+        try:
+            fetch()
+        except (RuntimeError, subprocess.TimeoutExpired) as e:          # offline: the local versions still work
+            print("WARNING: could not reach %s, so only the versions already on this computer are used (%s)."
+                  % (git("remote", "get-url", "origin", check=False) or "origin",
+                     str(e).strip().splitlines()[-1] if str(e).strip() else "timeout"))
         rels = releases()
         cur = version_file()
+        explicit_channel = args and args[0] in ("beta", "stable")
+        if explicit_channel:
+            set_channel(args[0])
+            print("Update channel: %s%s" % (args[0], " (betas are test versions)" if args[0] == "beta" else ""))
+            args = args[1:]
+        chan = channel()
         if "--main" in flags:
             target, label = "origin/main", "the development version (main)"
         elif args:
@@ -188,9 +253,14 @@ def main(argv):
                 raise RuntimeError("no release %s; available: %s" % (target, ", ".join(rels) or "none"))
             label = "release %s" % target
         else:
-            if not rels:
+            target = latest(rels, chan)
+            if not target:
                 raise RuntimeError("no releases (tags vX.Y.Z) in the repository yet")
-            target, label = rels[-1], "the latest release %s" % rels[-1]
+            label = "the latest %s %s" % ("beta" if is_beta(target) else "release", target)
+            if not explicit_channel and vkey("v" + cur) and vkey(target) < vkey("v" + cur):
+                print("You have v%s, newer than %s. To go back to it:  cteq-active update %s"
+                      % (cur, label, "stable" if chan == "stable" else target))
+                return 0
         new_ver = version_file(target)
         head = git("rev-parse", "HEAD")
         tgt = git("rev-parse", target + "^{commit}")
