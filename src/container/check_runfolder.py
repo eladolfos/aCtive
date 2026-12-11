@@ -414,18 +414,106 @@ def check_dragonwell(r):
                     for g in grids:
                         r.need(os.path.join(gp[key.lower()], g), "grid of %s" % name)
     params = par.get("Parameter") or []
+    outside = []
     for p in params:
         v = inline_list(p.get("parameter", "")) if isinstance(p, dict) else []
         if len(v) != 6:
             r.errors.append("Parameters.yml: %r: expected [id, name, start, step, low, high]" % p)
             continue
         start, lo, hi = (number(v[i], float, r.errors, "Parameters.yml " + v[1]) for i in (2, 4, 5))
+        number(v[3], float, r.errors, "Parameters.yml " + v[1])
         if None not in (start, lo, hi) and not lo <= start <= hi:
-            r.errors.append("Parameters.yml %s: start %s outside [%s, %s]" % (v[1], v[2], v[4], v[5]))
+            outside.append(v[1])
+    if outside:      # PDFFit_Minuit2 does not apply the limits (SetLimits is commented out in DragonWell)
+        r.warnings.append("Parameters.yml: start outside [low, high] for %s. PDFFit_Minuit2 does not use these "
+                          "limits, and a parameter linked in ShapeMatch starts from its CentralValue"
+                          % (", ".join(outside) if len(outside) <= 6 else "%d parameters (%s, ...)"
+                             % (len(outside), ", ".join(outside[:4]))))
     r.notes.append("DragonWell %s: %s" % (card["PROGRAM"], what))
     r.notes.append("  %d dataset(s) (IDs %s), %d parameter(s), threads %d" % (
         len(info), " ".join(str(i) for i in sorted(ids)) if len(ids) <= 12 else
         "%d ... %d" % (min(ids), max(ids)) if ids else "-", len(params), nthreads))
+    check_parametrization(r, par, params)
+
+
+# The functional forms of DragonWell's gfuns.C (v1.0.3.e-beta.1), used by ShapeMatch when IFun is 1, 2 or 3
+# (docs/dragonwell_parametrizations.md): form -> (family, the positions k of a1..a15 the form reads). The x stretch
+# (a13, a14) of the CT25prel forms is optional. IFun 999 and 99901 are the Fantomas forms, not checked here.
+def _k(*ranges):
+    return frozenset(k for lo, hi in ranges for k in range(lo, hi + 1))
+
+
+GFUNS = {
+    11849: ("no comment in the code", _k((1, 6))), 60: ("BHPS intrinsic charm", _k()),
+    848: ("CT18NNLO gluon", _k((1, 4))), 981: ("CT18NNLO valence", _k((1, 5))),
+    218: ("CT18NNLO dpu", _k((1, 12))), 219: ("CT18NNLO dmu", _k((1, 12))), 220: ("CT18NNLO strange", _k((1, 8))),
+    310: ("CT25prel d valence", _k((1, 6), (13, 14))), 705: ("CT25prel u valence", _k((1, 5), (13, 14))),
+    406: ("CT25prel gluon", _k((1, 4))), 205: ("CT25prel dmu", _k((1, 14))), 204: ("CT25prel dpu", _k((1, 14))),
+    3319: ("CT25prel strange", _k((1, 8), (13, 14))),
+    881: ("CT25 candidate 072 u valence", _k((1, 5))), 215: ("CT25 candidate 072 dmu", _k((1, 12))),
+    214: ("CT25 candidate 072 dpu", _k((1, 12))),
+    99400: ("CT25 candidate 118 valence, gluon, strange", _k((1, 8))),
+    99403: ("CT25 candidate 118 dmu", _k((1, 9), (11, 14))), 99404: ("CT25 candidate 118 dpu", _k((1, 9), (11, 14))),
+    704: ("CT25 candidate 156 valence", _k((1, 5))), 253: ("CT25 candidate 156 gluon", _k((1, 4))),
+    203: ("CT25 candidate 156 dmu", _k((1, 12))), 202: ("CT25 candidate 156 dpu", _k((1, 12))),
+    586: ("CT25 candidate 169 d valence", _k((1, 5))), 996: ("CT25 candidate 169 strange", _k((1, 3))),
+    285: ("CT25 candidate 243 dmu", _k((1, 12))), 284: ("CT25 candidate 243 dpu", _k((1, 12))),
+    8424: ("CT25As s-sbar", _k((1, 6))),
+}
+GFUNS_FORMS = set(GFUNS)
+SEA_PAIRS = {219: 218, 205: 204, 215: 214, 99403: 99404, 203: 202, 285: 284}    # dmu form -> its dpu form
+
+
+def shape_lines(par):
+    """[(flavor, form, [15 linked ids as strings])] of ShapeMatch; None for a malformed line."""
+    out = []
+    for p in par.get("ShapeMatch") or []:
+        m = re.match(r"\[\s*(\w+)\s*,\s*(-?\d+)\s*,\s*\[(.*)\]\s*\]\s*$", p.get("parameter", "") if isinstance(p, dict) else "")
+        out.append((m.group(1), int(m.group(2)), [i.strip() for i in m.group(3).split(",")]) if m else None)
+    return out
+
+
+def check_parametrization(r, par, params):
+    """ShapeMatch: known functional forms, linked parameters that exist and that the form reads, dmu and dpu of the
+    same family, CentralValue in the same flavor order."""
+    ifun = str((par.get("PDFParameterization") or {}).get("IFun", "1"))
+    ids = {inline_list(p.get("parameter", ""))[0] for p in params if isinstance(p, dict) and p.get("parameter")}
+    lines = shape_lines(par)
+    if None in lines:
+        r.errors.append("Parameters.yml ShapeMatch: expected [flavor, form, [parameter ids]] on every line")
+    shape = [x for x in lines if x]
+    gfuns = ifun in ("1", "2", "3")
+    for flavor, form, linked in shape:
+        if gfuns and form not in GFUNS:
+            r.errors.append("Parameters.yml ShapeMatch %s: form %s is not one of DragonWell's parametrizations "
+                            "(docs/dragonwell_parametrizations.md)" % (flavor, form))
+        missing = sorted({i for i in linked if i not in ("", "0")} - ids, key=int)
+        if missing:
+            r.errors.append("Parameters.yml ShapeMatch %s uses parameter id(s) %s, not in the Parameter list"
+                            % (flavor, ", ".join(missing)))
+        if gfuns and form in GFUNS:
+            unread = [k + 1 for k, i in enumerate(linked) if i not in ("", "0") and k + 1 not in GFUNS[form][1]]
+            if unread:
+                r.warnings.append("Parameters.yml ShapeMatch %s: form %s does not read %s, but a parameter is linked "
+                                  "there (it has no effect on %s)" % (flavor, form, ", ".join("a%d" % k for k in unread), flavor))
+    forms = {f: form for f, form, _ in shape}
+    if gfuns and "dmu" in forms and "dpu" in forms and SEA_PAIRS.get(forms["dmu"]) != forms["dpu"]:
+        r.errors.append("Parameters.yml ShapeMatch: dmu %s and dpu %s are not a pair; they build the same dbar and ubar "
+                        "and must be of the same family (%s)" % (forms["dmu"], forms["dpu"], ", ".join(
+                            "%d/%d" % kv for kv in sorted(SEA_PAIRS.items()))))
+    central = [inline_list(p.get("parameter", ""))[0] for p in par.get("CentralValue") or []
+               if isinstance(p, dict) and p.get("parameter")]
+    for p in par.get("CentralValue") or []:          # Config.C reads a value for every ShapeMatch entry of the flavor
+        m = re.match(r"\[\s*(\w+)\s*,[^\[]*\[(.*)\]\s*\]\s*$", p.get("parameter", "") if isinstance(p, dict) else "")
+        sm = [x for x in shape if m and x[0] == m.group(1)]
+        if m and sm and len([v for v in m.group(2).split(",") if v.strip()]) < len(sm[0][2]):
+            r.errors.append("Parameters.yml %s: CentralValue has fewer values than its ShapeMatch list has entries"
+                            % m.group(1))
+    if shape and central != [f for f, _, _ in shape]:
+        r.errors.append("Parameters.yml: CentralValue must list the flavors of ShapeMatch in the same order (%s), "
+                        "not %s" % (", ".join(f for f, _, _ in shape), ", ".join(central)))
+    if shape:
+        r.notes.append("  parametrization: IFun %s, %s" % (ifun, ", ".join("%s %s" % (f, form) for f, form, _ in shape)))
 
 
 PROGRAMS = {"RunAnalysis": check_epump, "PDFFit_Minuit2": check_dragonwell, "PDFChi2Scan": check_dragonwell}

@@ -59,6 +59,18 @@ and sends them only after you approve**; you can open them and read `Config.yml`
 first. Values are lists (`--mc 1.25 1.3`) or ranges with the stop included (`--mc 1.2:1.5:0.05`); a value not
 given keeps the base's. Each point is an ordinary run folder: `active-hpcc run|fetch <point folder>` work on one.
 
+## Parametrizations
+
+The functional forms DragonWell can fit (the `ShapeMatch` numbers of `Parameters.yml`), their formulas, and the
+example parametrization files of the CTEQ fits and candidates are in
+[`dragonwell_parametrizations.md`](dragonwell_parametrizations.md). `active-dw-param` shows the forms of a file and
+takes the parametrization of some flavors from another file (an example of the group's on HPCC, or your own):
+
+```sh
+active-dw-param examples
+active-dw-param take fit --from Parameters_072.yml --flavor gluon
+```
+
 ## Outputs
 
 - **chi2 scan:** `chi2_<set>_<first>-<last>.txt` (per member: chi2 of the data, points, chi2/point, penalty, total

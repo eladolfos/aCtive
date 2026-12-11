@@ -181,7 +181,9 @@ class RunFolderTests(unittest.TestCase):
             "--norm must be fixed, file or fit": ("run.in", "--norm-file pq125a_N71.txt", "--norm best"),
             "needs PDFInputType: LHAPDF": ("Config.yml", "PDFInputType: LHAPDF", "PDFInputType: None"),
             "is not bound": ("run.in", "BIND    = /mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/Input\n", ""),
-            "start 0.53101 outside": ("Parameters.yml", "0.53101,  0.05,   0.0,   1.0", "0.53101,  0.05,   0.6,   1.0"),
+            "form 999 is not one of": ("Parameters.yml", "[gluon, 406,", "[gluon, 999,"),
+            "parameter id(s) 99, not in the Parameter list": ("Parameters.yml", "[gluon, 406, [  1,", "[gluon, 406, [ 99,"),
+            "CentralValue must list the flavors": ("Parameters.yml", "- parameter: [dv,    0.", "- parameter: [uv,    0."),
             "DataID 245 used by": ("DataList.yml", "DataID: 246", "DataID: 245"),
             "LHAPDF_PDF_DIR": ("run.in", "ENV     = LHAPDF_PDF_DIR=", "# "),
         }
@@ -193,6 +195,19 @@ class RunFolderTests(unittest.TestCase):
             e = self.errors(f, "folder")
             self.assertTrue(any(want in x for x in e), (want, e))
             shutil.rmtree(f)
+
+    def test_dragonwell_parametrization(self):
+        """The forms are read and printed; a start outside [low, high] is only a warning (Minuit2 ignores limits)."""
+        f = self.new("dragonwell/fit", "dw")
+        errors, warnings, notes = chk.check_folder(str(f), "folder")
+        self.assertEqual(errors, [])
+        self.assertIn("  parametrization: IFun 1, dv 310, uv 705, gluon 406, dmu 205, dpu 204, str 3319", notes)
+        text = (f / "Parameters.yml").read_text()
+        (f / "Parameters.yml").write_text(text.replace("0.53101,  0.05,   0.0,   1.0", "0.53101,  0.05,   0.6,   1.0"))
+        errors, warnings, _ = chk.check_folder(str(f), "folder")
+        self.assertEqual(errors, [])
+        self.assertTrue(any("start outside [low, high] for A1glu" in w for w in warnings), warnings)
+        self.assertEqual(len(chk.GFUNS_FORMS), 28)                 # the cases of gfuns.C, v1.0.3.e-beta.1
 
     # ------------------------------------------------------------------ the runner
 

@@ -32,7 +32,7 @@ flowchart TD
 | **Skills** | `.claude/skills/<skill>/SKILL.md` | One file per task: when to use it, the steps, what to report. See [06](06_skills.md) |
 | **Commands** | `bin/active-*` | One per tool. They find the agent folder and the conda Python, so they work from any project folder |
 | **Drivers** | `src/epump/`, `src/plot/`, `src/core/` | The programs that compute. Standard library where possible; plots in the conda environment |
-| **Runner** | `src/container/` | Runs a program of a container image (ePump, DragonWell) on a run folder, after checking its files: `run_container.py`, `check_runfolder.py`, and `runfolder.py` (`active-run`), `dragonwell_scan.py` (`active-dw-scan`). See [11](11_design_container_runs.md) |
+| **Runner** | `src/container/` | Runs a program of a container image (ePump, DragonWell) on a run folder, after checking its files: `run_container.py`, `check_runfolder.py`, and `runfolder.py` (`active-run`), `dragonwell_scan.py` (`active-dw-scan`), `dragonwell_param.py` (`active-dw-param`). See [11](11_design_container_runs.md) |
 | **Templates** | `templates/<program>/<task>/` | Run folders known to work, copied for each run; `TEMPLATE.md` says what may change |
 | **Data** | `src/experimentsDB/`, `pdfsets/`, `examples/` | Experiments database, bundled PDF sets for the examples, example inputs |
 | **Maintenance** | `tools/` | Environment check, self-update, releases, logo |

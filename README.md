@@ -80,7 +80,7 @@ my_project/
 | Installing, updating, conda environment, Codex | [`docs/installation.md`](docs/installation.md) |
 | Running ePump (HPCC, local container, SLURM) | [`docs/epump_run.md`](docs/epump_run.md) |
 | Run folders and templates (`active-run`): ePump, DragonWell | [`docs/run_folders.md`](docs/run_folders.md) |
-| DragonWell: fits, chi2 scans, and loops over masses or parametrizations | [`docs/dragonwell.md`](docs/dragonwell.md) |
+| DragonWell: fits, chi2 scans, and loops over masses or parametrizations; the parametrizations it can fit | [`docs/dragonwell.md`](docs/dragonwell.md), [`docs/dragonwell_parametrizations.md`](docs/dragonwell_parametrizations.md) |
 | The images by hand on HPCC (mount the `.sif`, terminal commands): ePump, DragonWell | [`docs/mount_epump.md`](docs/mount_epump.md), [`docs/mount_dragonwell.md`](docs/mount_dragonwell.md) |
 | Eigenvector optimization | [`docs/epump_optimization.md`](docs/epump_optimization.md) |
 | L2 sensitivity: methods and validation | [`docs/l2_sensitivity.md`](docs/l2_sensitivity.md) |
