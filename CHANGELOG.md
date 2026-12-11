@@ -1,10 +1,14 @@
 # Changelog
 
-All notable changes to aCtive. Versions are `MAJOR.MINOR.PATCH`, numbered as Python and ROOT do (from 1.6.1 on). MAJOR changes only for a change of era decided on purpose. MINOR is for new scientific capabilities (a new skill, analysis or driver), visible changes of behaviour such as a new default, and breaking changes after a deprecation period: what is replaced keeps working with a warning for at least two MINOR releases (`### Deprecated`, with the version that removes it) and is then removed in a MINOR release (`### Removed`). PATCH is for fixes and small improvements that do not change the defaults (output formats, interactive plots, plot style, more input formats, compatibility). 1.9 is followed by 1.10. Each release is a git tag `vX.Y.Z`; make one with `python3 tools/release.py X.Y.Z`.
+All notable changes to aCtive. Versions are `MAJOR.MINOR.PATCH`, numbered as Python and ROOT do (from 1.6.1 on). MAJOR changes only for a change of era decided on purpose. MINOR is for new scientific capabilities (a new skill, analysis or driver), visible changes of behaviour such as a new default, and breaking changes after a deprecation period: what is replaced keeps working with a warning for at least two MINOR releases (`### Deprecated`, with the version that removes it) and is then removed in a MINOR release (`### Removed`). PATCH is for fixes and small improvements that do not change the defaults (output formats, interactive plots, plot style, more input formats, compatibility). 1.9 is followed by 1.10. Each release is a git tag `vX.Y.Z`; make one with `python3 tools/release.py X.Y.Z`. A beta, `X.Y.ZbN`, goes to testers first (`cteq-active update beta`); its notes stay under Unreleased until the stable release.
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-11
+
 ### Added
+- **Beta releases.** `python3 tools/release.py 1.10.0b1` makes a beta (tag `v1.10.0b1`) for testers, before the stable `1.10.0`; its notes stay under Unreleased. `cteq-active update beta` joins the beta channel (the latest release, beta or stable) and `cteq-active update stable` goes back to stable releases only; the channel is remembered in `~/.active/update_channel`, and the launcher's notice follows it. Users on the stable channel, and versions before 1.10.0, never see betas. The version shows `(beta)` in the launcher and the welcome message. `release.py` works on any branch, for a `release-X.Y` branch that fixes a stable release while a beta is out (`developer/10_testing_and_releases.md`).
+- `cteq-active update` works offline for the versions already on the computer: if GitHub cannot be reached, it says so and switches among the local versions (every version downloaded is in the clone's git history, so a switch downloads nothing it already has).
 - `docs/tutorials/add_a_skill/`: a short tutorial on adding a skill to aCtive (a reader of the nuisance parameters r(k) of a `.dta` file, the command, the `SKILL.md`, the release), with CT18up's central `.dta` to try it on.
 
 ## [1.9.0] - 2026-12-08
