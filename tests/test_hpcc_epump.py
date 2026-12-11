@@ -3,6 +3,7 @@ import io
 import contextlib
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -76,6 +77,33 @@ class HpccTests(unittest.TestCase):
         finally:
             hp.ssh = old
 
+    def test_check_path_script_and_login_noise(self):
+        """The remote check script itself, run by a local bash after the warning HPCC's login nodes print."""
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        ok, closed = os.path.join(tmp, "ok"), os.path.join(tmp, "closed")
+        os.makedirs(ok)
+        os.makedirs(os.path.join(closed, "inner"))
+        os.chmod(closed, 0)
+        self.addCleanup(os.chmod, closed, 0o755)
+        cfg = {"host": "h"}
+        old = hp.subprocess.run
+
+        def fake_run(cmd, **kw):
+            r = old(["bash", "-c", cmd[-1]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+            r.stdout = "WARNING: shell name was not found. Assuming 'bash'.\n" + r.stdout
+            return r
+        hp.subprocess.run = fake_run
+        try:
+            got = hp.check_paths(cfg, [ok, os.path.join(tmp, "nothing"), os.path.join(closed, "inner")])
+            self.assertEqual(hp.ssh(cfg, "echo $HOME", capture=True).stdout.strip(), os.environ["HOME"])
+        finally:
+            hp.subprocess.run = old
+        self.assertEqual(got[ok], "ok")
+        self.assertEqual(got[os.path.join(tmp, "nothing")], "missing")
+        if os.geteuid() != 0:
+            self.assertEqual(got[os.path.join(closed, "inner")], "denied " + closed)
+
     def test_software_check(self):
         """active-hpcc status/connect/run say which part of HPCC fails: connection, folder, image, dev node."""
         state = {}
@@ -84,7 +112,8 @@ class HpccTests(unittest.TestCase):
             if command == "true":
                 rc, out = (0 if state["ssh"] else 255), ""
             elif command.startswith("check()"):
-                rc, out = 0, "\n".join(state["paths"])
+                rc, out = 0, "WARNING: shell name was not found. Assuming 'bash'.\n" + "\n".join(   # HPCC's login
+                    "@check %d %s" % (n, a) for n, a in enumerate(state["paths"]) if a)                 # prints it
             else:                                                     # the development node
                 rc, out = 0, "/usr/bin/singularity"
             return type("R", (), {"returncode": rc, "stdout": out})()
@@ -115,6 +144,12 @@ class HpccTests(unittest.TestCase):
             rows = hp.diagnose(cfg, dev=False)
             self.assertEqual(rows[2][:2], ("ePump image", False))
             self.assertIn("NOT FOUND", rows[2][2])
+
+            state.update(paths=["", ""])                              # no answer: never "NOT FOUND"
+            rows = hp.diagnose(cfg, dev=False)
+            self.assertEqual([ok for _, ok, _ in rows], [True, False, False])
+            self.assertIn("could NOT BE CHECKED (an aCtive problem, not your access)", rows[1][2])
+            self.assertNotIn("NOT FOUND", rows[1][2])
 
             state.update(ssh=False)
             rows = hp.diagnose(cfg)

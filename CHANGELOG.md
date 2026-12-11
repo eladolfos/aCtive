@@ -17,6 +17,10 @@ All notable changes to aCtive. Versions are `MAJOR.MINOR.PATCH`, numbered as Pyt
 - **Two HPCC indicators in the status line**: `HPCC connected` (the SSH connection to MSU HPCC is open) and `HPCC software` (that connection can read the group's software folder and the ePump image; red `no HPCC software access` when it cannot). The software check runs in the background at most every 5 minutes and is cached in `~/.active/hpcc_software`; `active-hpcc connect` and `active-hpcc status` refresh it, and `status` prints it. The line shows `(beta)` after a beta's version.
 - **HPCC problems are named.** `active-hpcc status` prints a checklist, item by item: the SSH connection, the software folder, the ePump image and the development node, each `ok`, `NO` with what to do (log in; no access to the group's folder, so ask the group; not found; no apptainer on the node) or not checked, and a `Problem:` line with the first failure. A folder the account cannot open is told apart from a missing one. Runs (`active-hpcc run`) check the connection, folder and image first and stop with the same lines; `connect` says which part failed. Without a saved folder the message says that it is not about the SSH connection. The agent tells the user which item failed (`AGENTS.md`, `epump-run`, `dragonwell`).
 
+### Fixed
+- `active-hpcc status` (and the checks before a run) said `NOT FOUND` for the software folder when it was readable: HPCC's login nodes print `WARNING: shell name was not found. Assuming 'bash'.` before any output, and that line was read as the folder's answer (the image then got the folder's). The check's answers are now marked, a missing answer says the check failed (an aCtive problem, not the user's access) instead of `NOT FOUND`, and that warning is dropped from every captured HPCC output (`$HOME`, job ids, `active-dw-param`).
+
+
 ## [1.10.0] - 2026-12-11
 
 ### Added

@@ -81,12 +81,19 @@ def die(msg):
     sys.exit(1)
 
 
+# Lines HPCC's login nodes print before any command's output; dropped from captured output so that they are never
+# read as an answer (e.g. as the result of the software check, or as $HOME).
+LOGIN_NOISE = re.compile(r"^WARNING: shell name was not found\..*\n?", re.M)
+
+
 def ssh(cfg, command, check=True, capture=False, batch=True):
     cmd = ["ssh"] + SSH_OPTS + (["-o", "BatchMode=yes", "-o", "ConnectTimeout=20"] if batch else []) \
         + [cfg["host"], command]
     r = subprocess.run(cmd, stdin=subprocess.DEVNULL,           # never eat the caller's stdin
                        stdout=subprocess.PIPE if capture else None,
                        stderr=subprocess.STDOUT if capture else None, universal_newlines=True)
+    if capture and r.stdout:
+        r.stdout = LOGIN_NOISE.sub("", r.stdout)
     if check and r.returncode != 0:
         die("command on %s failed (exit %d): %s%s" % (cfg["host"], r.returncode, command,
                                                     ("\n" + r.stdout) if capture and r.stdout else ""))
@@ -123,12 +130,26 @@ DEFAULT_SOFTWARE = "/mnt/research/CT25NLO/software"
 
 # For a path on HPCC: "ok" (readable), "denied <path>" (it, or a folder above it, exists but this account cannot
 # open it: a group permission) or "missing" (not there).
-CHECK_PATH = r"""check() { p=$1
-  if [ -r "$p" ] && { [ ! -d "$p" ] || [ -x "$p" ]; }; then echo ok; return; fi
-  if [ -e "$p" ]; then echo "denied $p"; return; fi
+# Each answer is "@check <n> ok | denied <path> | missing", so that nothing else the login prints is read as one.
+CHECK_PATH = r"""check() { n=$1; p=$2
+  if [ -r "$p" ] && { [ ! -d "$p" ] || [ -x "$p" ]; }; then echo "@check $n ok"; return; fi
+  if [ -e "$p" ]; then echo "@check $n denied $p"; return; fi
   q=$(dirname "$p"); while [ ! -e "$q" ]; do q=$(dirname "$q"); done
-  if [ -r "$q" ] && [ -x "$q" ]; then echo missing; else echo "denied $q"; fi; }
+  if [ -r "$q" ] && [ -x "$q" ]; then echo "@check $n missing"; else echo "@check $n denied $q"; fi; }
 """
+
+
+def check_paths(cfg, paths):
+    """{path: 'ok' | 'denied <where>' | 'missing' | 'unknown <output>'} for each path, on the login node."""
+    script = CHECK_PATH + "".join("check %d %s\n" % (n, shlex.quote(p)) for n, p in enumerate(paths))
+    r = ssh(cfg, script, check=False, capture=True)
+    got = {}
+    for line in r.stdout.splitlines():
+        part = line.split(" ", 2)
+        if len(part) == 3 and part[0] == "@check" and part[1].isdigit():
+            got[int(part[1])] = part[2].strip()
+    return {p: got.get(n, "unknown " + (r.stdout.strip()[-200:] or "exit %d, no output" % r.returncode))
+            for n, p in enumerate(paths)}
 
 
 def login_hint(cfg):
@@ -151,18 +172,21 @@ def diagnose(cfg, dev=True):
     paths = [("Software folder", cfg.get("folder") or DEFAULT_SOFTWARE)]
     if cfg.get("sif"):
         paths.append(("ePump image", cfg["sif"]))
-    script = CHECK_PATH + "".join("check %s\n" % shlex.quote(path) for _, path in paths)
-    answers = ssh(cfg, script, check=False, capture=True).stdout.strip().splitlines()
-    for (item, path), answer in zip(paths, answers + ["missing"] * len(paths)):
+    answers = check_paths(cfg, [path for _, path in paths])
+    for item, path in paths:
+        answer = answers[path]
         if answer == "ok":
             rows.append((item, True, "%s: readable" % path))
         elif answer.startswith("denied"):
             where = answer.split(" ", 1)[1] if " " in answer else path
             rows.append((item, False, "%s: NO ACCESS. Your HPCC account cannot open %s (a permission of the "
                                       "group's research space): ask the group to add your account" % (path, where)))
-        else:
+        elif answer == "missing":
             rows.append((item, False, "%s: NOT FOUND on %s. Check the folder given to active-hpcc connect"
                                       % (path, host)))
+        else:
+            rows.append((item, False, "%s: could NOT BE CHECKED (an aCtive problem, not your access): the check "
+                                      "gave no answer. Output: %s" % (path, answer.split(" ", 1)[1])))
     if not cfg.get("sif"):
         rows.append(("ePump image", False, "none saved: run active-hpcc connect --folder <folder>"))
     software = all(ok for item, ok, _ in rows if item in ("Software folder", "ePump image"))
