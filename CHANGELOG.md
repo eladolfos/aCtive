@@ -4,6 +4,15 @@ All notable changes to aCtive. Versions are `MAJOR.MINOR.PATCH`, numbered as Pyt
 
 ## [Unreleased]
 
+### Added
+- **`dragonwell-scan` skill** (`active-dw-scan`, `src/container/dragonwell_scan.py`): loops of DragonWell runs over the quark masses (`--mc`, `--mb`, `--mt`, lists or `start:stop:step`), `Qini` (`--qini`, or `--qini-below-mc D`) and parametrizations (`--parameters A.yml B.yml`), from DragonWell's `run/scan_masses.py`. `prepare` makes one checked run folder per point from a base run folder (`<scan>/<scan>_<point>/`, Config.yml changed in place, comments kept; `scan.tsv` lists the points) and sends nothing; `submit` sends the points not yet sent with `active-hpcc run` (one SLURM job each) only after a yes at the terminal or `--yes`; `list` shows each point's state; `fetch` copies back the finished ones. `docs/dragonwell.md`.
+- **Review before sending.** Before anything is sent to HPCC (`active-hpcc run`, `active-dw-scan submit`), the agent gives the user the full paths of the local folders or files to be sent and sends only after they approve (`AGENTS.md`, the skills that run on HPCC).
+
+### Changed
+- The DragonWell templates (`dragonwell/fit`, `dragonwell/chi2scan`) and `docs/mount_dragonwell.md` use the image `dragonwell_v1.0.3.e-beta.1.sif` (same folder, `DragonWell_v1.0.2.e/src/`; `dragonwell_v1.0.2.e.sif` stays there).
+- **Two HPCC indicators in the status line**: `HPCC connected` (the SSH connection to MSU HPCC is open) and `HPCC software` (that connection can read the group's software folder and the ePump image; red `no HPCC software access` when it cannot). The software check runs in the background at most every 5 minutes and is cached in `~/.active/hpcc_software`; `active-hpcc connect` and `active-hpcc status` refresh it, and `status` prints it. The line shows `(beta)` after a beta's version.
+- **HPCC problems are named.** `active-hpcc status` prints a checklist, item by item: the SSH connection, the software folder, the ePump image and the development node, each `ok`, `NO` with what to do (log in; no access to the group's folder, so ask the group; not found; no apptainer on the node) or not checked, and a `Problem:` line with the first failure. A folder the account cannot open is told apart from a missing one. Runs (`active-hpcc run`) check the connection, folder and image first and stop with the same lines; `connect` says which part failed. Without a saved folder the message says that it is not about the SSH connection. The agent tells the user which item failed (`AGENTS.md`, `epump-run`, `dragonwell`).
+
 ## [1.10.0] - 2026-12-11
 
 ### Added
