@@ -34,6 +34,31 @@ active-hpcc fetch chi2_pq125a_1-10        # when the job has ended
 On HPCC, without aCtive: copy a template folder there and run `python3 run_container.py run.in` in it, with
 `run_container.py` (and `check_runfolder.py`) from `src/container/`.
 
+## Scans over masses, Qini and parametrizations (`dragonwell-scan`)
+
+The same run repeated with other quark masses (`mc`, `mb`, `mt`), starting scale `Qini` or parametrization
+(`Parameters.yml`), one run folder and one SLURM job per point: the loop of DragonWell's own
+`run/scan_masses.py`, in aCtive's run folders.
+
+- "Run the DragonWell fit for mc from 1.2 to 1.5 GeV in steps of 0.05, with Qini 5 MeV below mc."
+- "Fit with the parametrizations ParA.yml and ParB.yml, for mc = 1.3 and 1.4."
+
+```sh
+active-run new dragonwell/fit fit_base                  # the base: everything common to all points
+active-run check fit_base --files folder
+active-dw-scan prepare fit_base --out mc_scan --mc 1.2:1.5:0.05 --qini-below-mc 0.005 [--parameters A.yml B.yml]
+active-dw-scan submit mc_scan                           # asks before sending; the agent uses --yes after your OK
+active-dw-scan list mc_scan                             # state of each point: prepared, sent (job N), results
+active-dw-scan fetch mc_scan                            # copy back the points whose job has ended
+```
+
+`prepare` sends nothing. It makes `mc_scan/mc_scan_<point>/` for every combination (Config.yml with that point's
+values, the rest of the file unchanged; the parametrization as `Parameters.yml`; `scan_point.json`), checks each
+folder, and lists them in `mc_scan/scan.tsv`. **The agent shows you the full path of every folder that would be sent
+and sends them only after you approve**; you can open them and read `Config.yml`, `Parameters.yml` and `run.in`
+first. Values are lists (`--mc 1.25 1.3`) or ranges with the stop included (`--mc 1.2:1.5:0.05`); a value not
+given keeps the base's. Each point is an ordinary run folder: `active-hpcc run|fetch <point folder>` work on one.
+
 ## Outputs
 
 - **chi2 scan:** `chi2_<set>_<first>-<last>.txt` (per member: chi2 of the data, points, chi2/point, penalty, total

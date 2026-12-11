@@ -40,7 +40,7 @@ positional values (ePump's dataset lines, `job.txt` actions, DragonWell's datase
 ```
 PROGRAM = PDFChi2Scan                           # program inside the image
 ARGS    = 1 288 --norm-file pq125a_N71.txt      # its arguments
-SIF     = /mnt/research/.../dragonwell_v1.0.2.e.sif   # .sif image, or a Docker tag; ${VAR} and ~ expand
+SIF     = /mnt/research/.../dragonwell_v1.0.3.e-beta.1.sif   # .sif image, or a Docker tag; ${VAR} and ~ expand
 BIND    = /mnt/research/.../src/Input           # repeatable: a folder seen inside the image at the same path,
 BIND    = /data/sets/CT18:/pdf                  #   or at a short one (host:inside)
 ENV     = LHAPDF_PDF_DIR=/mnt/research/.../src/pdf_sets    # repeatable: a variable inside the image

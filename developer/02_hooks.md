@@ -215,7 +215,10 @@ So each piece has one job: skills say *how to do a task*, `AGENTS.md` says *the 
 ## The status line
 
 [`.claude/statusline.sh`](../.claude/statusline.sh) is not an event hook but works the same way: Claude Code runs it
-to draw the bottom line (version, project, whether the SSH connection to HPCC is open). Plugins cannot set a status
+to draw the bottom line: version, project, **HPCC connected** (the SSH control socket is open, a local check) and
+**HPCC software** (the connection can read the software folder and the image saved in `~/.active/hpcc.json`; a
+remote `test` run in the background at most every 5 minutes and cached in `~/.active/hpcc_software`, which
+`active-hpcc connect` and `status` also refresh). The line never waits for the network. Plugins cannot set a status
 line, so the launcher passes it with `--settings`.
 
 ## Adding a hook

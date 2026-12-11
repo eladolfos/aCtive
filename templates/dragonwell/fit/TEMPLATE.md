@@ -1,6 +1,6 @@
 # DragonWell PDF fit (PDFFit_Minuit2)
 
-DragonWell's `PDFFit_Minuit2` (image `dragonwell_v1.0.2.e.sif`) fits the PDF parametrization of `Parameters.yml` to
+DragonWell's `PDFFit_Minuit2` (image `dragonwell_v1.0.3.e-beta.1.sif`) fits the PDF parametrization of `Parameters.yml` to
 the datasets of `DataList.yml` with Minuit2. The template is the CT25-style fit of the DragonWell example: 48 datasets,
 34 parameters, 30 iterations. It runs on MSU HPCC, where the image and the data are
 (`/mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/`); a fit takes hours, so it is a SLURM job.

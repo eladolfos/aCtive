@@ -107,8 +107,9 @@ def rsync(cfg, args):
 
 def load_config():
     if not os.path.isfile(CONFIG) or "sif" not in json.load(open(CONFIG)):
-        die("not connected to HPCC yet. Run first:\n"
-            "  python src/epump/hpcc_epump.py connect --folder /mnt/research/CT25NLO/ePump_v2.0")
+        die("aCtive has no HPCC software folder saved yet (this is not about the SSH connection): "
+            "`active-hpcc connect` has not been run on this computer. Open the SSH connection, then run:\n"
+            "  active-hpcc connect --folder /mnt/research/CT25NLO")
     with open(CONFIG) as f:
         return migrate(json.load(f))
 
@@ -117,11 +118,99 @@ def session_ok(cfg):
     return ssh(cfg, "true", check=False, capture=True).returncode == 0
 
 
+SOFTWARE_CACHE = os.path.join(memory.active_home(), "hpcc_software")   # read by the status line
+DEFAULT_SOFTWARE = "/mnt/research/CT25NLO/software"
+
+# For a path on HPCC: "ok" (readable), "denied <path>" (it, or a folder above it, exists but this account cannot
+# open it: a group permission) or "missing" (not there).
+CHECK_PATH = r"""check() { p=$1
+  if [ -r "$p" ] && { [ ! -d "$p" ] || [ -x "$p" ]; }; then echo ok; return; fi
+  if [ -e "$p" ]; then echo "denied $p"; return; fi
+  q=$(dirname "$p"); while [ ! -e "$q" ]; do q=$(dirname "$q"); done
+  if [ -r "$q" ] && [ -x "$q" ]; then echo missing; else echo "denied $q"; fi; }
+"""
+
+
 def login_hint(cfg):
-    return ("No open SSH session to %s. Open one (password / two-factor once), then run connect again:\n"
+    return ("HPCC connection: the SSH connection to %s is NOT open (this is the login, not the software).\n"
+            "Open it (password / two-factor once), in a terminal or after '!' in Claude Code with an SSH key:\n"
             "  ssh -o ControlMaster=auto -o 'ControlPath=~/.ssh/cm-%%r@%%h:%%p' -o ControlPersist=8h -fN %s\n"
-            "Run it in a terminal (or after '!' in Claude Code if you log in with an SSH key);\n"
-            "later commands reuse that connection." % (cfg["host"], cfg["host"]))
+            "Later commands reuse that connection." % (cfg["host"], cfg["host"]))
+
+
+def diagnose(cfg, dev=True):
+    """What works on HPCC, item by item: [(item, ok, text)], in the order they depend on each other: the SSH
+    connection, the software folder, the ePump image, the development node. Also refreshes the status line's
+    'HPCC software' indicator."""
+    host = cfg["host"]
+    if not session_ok(cfg):
+        rows = [("SSH connection", False, "NOT open to %s: log in first (see below)" % host)]
+        return rows + [(item, None, "not checked (needs the SSH connection)")
+                       for item in ("Software folder", "ePump image") + (("Development node",) if dev else ())]
+    rows = [("SSH connection", True, "open to %s" % host)]
+    paths = [("Software folder", cfg.get("folder") or DEFAULT_SOFTWARE)]
+    if cfg.get("sif"):
+        paths.append(("ePump image", cfg["sif"]))
+    script = CHECK_PATH + "".join("check %s\n" % shlex.quote(path) for _, path in paths)
+    answers = ssh(cfg, script, check=False, capture=True).stdout.strip().splitlines()
+    for (item, path), answer in zip(paths, answers + ["missing"] * len(paths)):
+        if answer == "ok":
+            rows.append((item, True, "%s: readable" % path))
+        elif answer.startswith("denied"):
+            where = answer.split(" ", 1)[1] if " " in answer else path
+            rows.append((item, False, "%s: NO ACCESS. Your HPCC account cannot open %s (a permission of the "
+                                      "group's research space): ask the group to add your account" % (path, where)))
+        else:
+            rows.append((item, False, "%s: NOT FOUND on %s. Check the folder given to active-hpcc connect"
+                                      % (path, host)))
+    if not cfg.get("sif"):
+        rows.append(("ePump image", False, "none saved: run active-hpcc connect --folder <folder>"))
+    software = all(ok for item, ok, _ in rows if item in ("Software folder", "ePump image"))
+    try:
+        os.makedirs(os.path.dirname(SOFTWARE_CACHE), exist_ok=True)
+        with open(SOFTWARE_CACHE, "w") as f:
+            f.write("%d %s\n" % (time.time(), "ok" if software else "no"))
+    except OSError:
+        pass
+    if dev:
+        if not software:
+            rows.append(("Development node", None, "not checked (needs the software)"))
+        else:
+            r = ssh(cfg, on_dev(cfg, "command -v apptainer || command -v singularity"), check=False, capture=True)
+            if r.returncode == 0:
+                rows.append(("Development node", True, "%s: reachable, %s" % (cfg["dev_node"], r.stdout.strip())))
+            else:
+                rows.append(("Development node", False, "%s: NOT usable from %s (no apptainer/singularity, or it "
+                                                        "cannot be reached): %s" % (cfg["dev_node"], host,
+                                                                                    r.stdout.strip()[-200:])))
+    return rows
+
+
+def report(rows):
+    """Print the checklist; return True if nothing failed."""
+    for item, ok, text in rows:
+        print("  [%s] %-17s %s" % ({True: "ok", False: "NO", None: "--"}[ok], item, text))
+    failed = [(item, text) for item, ok, text in rows if ok is False]
+    if failed:
+        print("Problem: %s: %s" % failed[0])
+    return not failed
+
+
+def software_ok(cfg):
+    """The SSH session can read the group's software (folder and image); cached for the status line."""
+    return all(ok for _, ok, _ in diagnose(cfg, dev=False))
+
+
+def hpcc_ready(cfg):
+    """Before a run: the SSH connection, the software folder and the image, saying which one fails."""
+    rows = diagnose(cfg, dev=False)
+    if all(ok for _, ok, _ in rows):
+        return True
+    print("HPCC is not ready for this run:")
+    report(rows)
+    if not rows[0][1]:
+        print(login_hint(cfg))
+    return False
 
 
 # --------------------------------------------------------------------------- connect
@@ -156,10 +245,13 @@ def cmd_connect(a):
     r = ssh(cfg, "cd %s 2>/dev/null || exit 3; find -H \"$PWD\" -maxdepth 4 -name '*.sif' 2>/dev/null | sort" % folder,
             check=False, capture=True)
     if r.returncode == 3:
-        die("folder %s does not exist on %s or is not readable" % (cfg["folder"], cfg["host"]))
+        print("The SSH connection works, but not the software folder:")
+        report(diagnose(dict(cfg, sif=None), dev=False)[:2])
+        return 1
     sifs = [s for s in r.stdout.split() if "epump" in s.lower()] or r.stdout.split()
     if not sifs:
-        die("no .sif image found in %s or up to 4 levels below it" % cfg["folder"])
+        die("ePump image: the SSH connection and the software folder %s are fine, but no .sif image was found "
+            "in it or up to 4 levels below it. Check the folder (e.g. /mnt/research/CT25NLO)" % cfg["folder"])
     sif = a.sif or newest_image(sifs)
     if len(sifs) > 1 and not a.sif:
         print("Images found: %s\nUsing the newest revision: %s  (choose another with --sif <name>)"
@@ -168,7 +260,8 @@ def cmd_connect(a):
     r = ssh(cfg, on_dev(cfg, "command -v apptainer || command -v singularity; python3 --version; "
                              "sha256sum %s" % shlex.quote(cfg["sif"])), check=False, capture=True)
     if r.returncode != 0:
-        die("cannot use development node %s:\n%s" % (cfg["dev_node"], r.stdout))
+        die("Development node: the SSH connection and the image are fine, but %s cannot be used from %s to run "
+            "it (it needs apptainer or singularity):\n%s" % (cfg["dev_node"], cfg["host"], r.stdout))
     lines = r.stdout.strip().splitlines()
     cfg["sif_sha256"] = lines[-1].split()[0]
     with open(CONFIG, "w") as f:
@@ -179,13 +272,19 @@ def cmd_connect(a):
     print("Dev node  : %s (%s, %s)" % (cfg["dev_node"], lines[0], lines[1]))
     print("Work dir  : %s" % cfg["workdir"])
     print("Saved in %s" % CONFIG)
+    software_ok(cfg)                                   # the image was just read: refresh the status line
     return 0
 
 
 def cmd_status(a):
     cfg = load_config()
     print(json.dumps(cfg, indent=1, sort_keys=True))
-    print("SSH session: %s" % ("open" if session_ok(cfg) else "closed\n" + login_hint(cfg)))
+    print("HPCC, item by item:")
+    rows = diagnose(cfg)
+    if report(rows):
+        print("Everything needed for HPCC runs works.")
+    elif not rows[0][1]:
+        print(login_hint(cfg))
     return 0
 
 
@@ -377,8 +476,7 @@ def cmd_run_l2(a, cfg):
     print("  Image      : %s:%s" % (cfg["host"], cfg["sif"]))
     print("  Remote run : %s:%s" % (cfg["host"], base))
     print("  Set        : %s.00 .. .%02d (%d .dta + .pds files copied)" % (prefix, len(members) - 1, len(files)))
-    if not session_ok(cfg):
-        print(login_hint(cfg))
+    if not hpcc_ready(cfg):
         return 1
     ssh(cfg, "mkdir -p %s %s" % (shlex.quote(base), shlex.quote(os.path.dirname(remote_in))))
     rsync(cfg, ["-aLR"] + ["/." + f for f in files] + ["%s:%s/" % (cfg["host"], mirror)])
@@ -465,8 +563,7 @@ def cmd_run_optimize(a, cfg):
     print("  Image      : %s:%s" % (cfg["host"], cfg["sif"]))
     print("  Remote run : %s:%s" % (cfg["host"], base))
     print("  Inputs     : %d observable file(s) and %d .pds members copied" % (len(p["OBSERVABLES"]), len(files) - len(p["OBSERVABLES"])))
-    if not session_ok(cfg):
-        print(login_hint(cfg))
+    if not hpcc_ready(cfg):
         return 1
     ssh(cfg, "mkdir -p %s %s" % (shlex.quote(base), shlex.quote(os.path.dirname(remote_in))))
     rsync(cfg, ["-aLR"] + ["/." + f for f in files] + ["%s:%s/" % (cfg["host"], mirror)])
@@ -576,8 +673,7 @@ def cmd_run_folder(a, cfg):
     base, parent = folder_remote(cfg, folder)
     env, command = folder_env(cfg, base, a.dry_run)
     print("  Remote run : %s:%s" % (cfg["host"], base))
-    if not session_ok(cfg):
-        print(login_hint(cfg))
+    if not hpcc_ready(cfg):
         return 1
     ssh(cfg, "mkdir -p %s" % shlex.quote(base))
     rsync(cfg, ["-a", folder + "/", "%s:%s/" % (cfg["host"], base)])
@@ -651,8 +747,7 @@ def cmd_run(a):
     print("  Image      : %s:%s" % (cfg["host"], cfg["sif"]))
     print("  Remote run : %s:%s" % (cfg["host"], base))
     print("  Inputs     : %d file(s)/folder(s) copied" % len(files))
-    if not session_ok(cfg):
-        print(login_hint(cfg))
+    if not hpcc_ready(cfg):
         return 1
 
     ssh(cfg, "mkdir -p %s" % shlex.quote(base))

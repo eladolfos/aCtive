@@ -7,10 +7,10 @@ This file is copied to `/mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/MOUNT
 
 ```
 /mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/
-  src/dragonwell_v1.0.2.e.sif      the image: DragonWell and its programs (PDFFit_Minuit2, PDFChi2Scan, …)
-  src/Input/                       data (da/data2025c), APPLgrid and fastNLO tables: 9 GB, outside the image
-  src/pdf_sets/                    LHAPDF sets, e.g. pq125a (289 members: 0 to 288)
-  Examples/Chi2/, Examples/Fit/    Config.yml, DataList.yml, Parameters.yml of a chi2 scan and of a fit
+  src/dragonwell_v1.0.3.e-beta.1.sif  the image (v1.0.3.e-beta.1; v1.0.2.e is kept beside it): DragonWell and its programs (PDFFit_Minuit2, PDFChi2Scan, …)
+  src/Input/                        data (da/data2025c), APPLgrid and fastNLO tables: 9 GB, outside the image
+  src/pdf_sets/                     LHAPDF sets, e.g. pq125a (289 members: 0 to 288)
+  Examples/Chi2/, Examples/Fit/     Config.yml, DataList.yml, Parameters.yml of a chi2 scan and of a fit
 ```
 
 ## 2. The node and the variables
@@ -22,7 +22,7 @@ The image runs only on a development node (`dev-amd20`, …) or in a SLURM job, 
 ssh hpcc.msu.edu
 ssh dev-amd20
 DW=/mnt/research/CT25NLO/software/DragonWell_v1.0.2.e
-SIF=$DW/src/dragonwell_v1.0.2.e.sif
+SIF=$DW/src/dragonwell_v1.0.3.e-beta.1.sif
 ```
 
 ## 3. Mounting
@@ -111,7 +111,7 @@ Save as `job.sb` in the run folder and submit with `sbatch job.sb` from the gate
 #SBATCH --time=04:00:00
 #SBATCH --output=slurm-%j.out
 DW=/mnt/research/CT25NLO/software/DragonWell_v1.0.2.e
-SIF=$DW/src/dragonwell_v1.0.2.e.sif
+SIF=$DW/src/dragonwell_v1.0.3.e-beta.1.sif
 cd "$SLURM_SUBMIT_DIR"
 singularity exec --cleanenv --bind "$(pwd -P)" --bind "$(realpath $DW/src):$DW/src" \
   --env LHAPDF_PDF_DIR=$DW/src/pdf_sets --pwd "$(pwd -P)" \

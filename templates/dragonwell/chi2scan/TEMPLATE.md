@@ -1,6 +1,6 @@
 # DragonWell chi2 scan: chi2 of every member of an LHAPDF set (PDFChi2Scan)
 
-DragonWell's `PDFChi2Scan` (image `dragonwell_v1.0.2.e.sif`) computes, for each member of an LHAPDF set, the chi2 of
+DragonWell's `PDFChi2Scan` (image `dragonwell_v1.0.3.e-beta.1.sif`) computes, for each member of an LHAPDF set, the chi2 of
 every dataset of `DataList.yml`, loading the data and grids only once. The template scans the 288 members of `pq125a`
 (alternative NNLO CT25 fits) with the 48 datasets of the CT25 example, and the N71 normalization (BCDMS) of each member
 read from `pq125a_N71.txt`. It runs on MSU HPCC, where the image, the data and the sets are

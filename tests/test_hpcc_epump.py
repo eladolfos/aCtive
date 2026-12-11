@@ -1,5 +1,8 @@
 """Offline tests of src/epump/hpcc_epump.py (no SSH): the .in rewritten for HPCC."""
+import io
+import contextlib
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -72,6 +75,58 @@ class HpccTests(unittest.TestCase):
             self.assertEqual(hp.for_fetch(cfg, "/mnt/home/u/active_runs/p/a")["workdir"], "/mnt/home/u/ePump/runs")
         finally:
             hp.ssh = old
+
+    def test_software_check(self):
+        """active-hpcc status/connect/run say which part of HPCC fails: connection, folder, image, dev node."""
+        state = {}
+
+        def fake_ssh(c, command, check=True, capture=False):
+            if command == "true":
+                rc, out = (0 if state["ssh"] else 255), ""
+            elif command.startswith("check()"):
+                rc, out = 0, "\n".join(state["paths"])
+            else:                                                     # the development node
+                rc, out = 0, "/usr/bin/singularity"
+            return type("R", (), {"returncode": rc, "stdout": out})()
+        tmp = tempfile.mkdtemp()
+        old, old_cache = hp.ssh, hp.SOFTWARE_CACHE
+        hp.ssh, hp.SOFTWARE_CACHE = fake_ssh, os.path.join(tmp, "hpcc_software")
+        cfg = {"host": "hpcc.msu.edu", "dev_node": "dev-amd20", "folder": "/mnt/research/CT25NLO",
+               "sif": "/mnt/research/CT25NLO/software/e.sif"}
+        try:
+            state.update(ssh=True, paths=["ok", "ok"])
+            rows = hp.diagnose(cfg)
+            self.assertEqual([ok for _, ok, _ in rows], [True, True, True, True])
+            self.assertEqual(Path(hp.SOFTWARE_CACHE).read_text().split()[1], "ok")
+
+            state.update(paths=["denied /mnt/research/CT25NLO", "denied /mnt/research/CT25NLO"])
+            rows = hp.diagnose(cfg)
+            self.assertEqual([ok for _, ok, _ in rows], [True, False, False, None])
+            self.assertIn("NO ACCESS", rows[1][2])
+            self.assertIn("ask the group", rows[1][2])
+            self.assertEqual(Path(hp.SOFTWARE_CACHE).read_text().split()[1], "no")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertFalse(hp.hpcc_ready(cfg))
+            self.assertIn("Problem: Software folder: /mnt/research/CT25NLO: NO ACCESS", out.getvalue())
+            self.assertNotIn("SSH connection to hpcc.msu.edu is NOT open", out.getvalue())
+
+            state.update(paths=["ok", "missing"])
+            rows = hp.diagnose(cfg, dev=False)
+            self.assertEqual(rows[2][:2], ("ePump image", False))
+            self.assertIn("NOT FOUND", rows[2][2])
+
+            state.update(ssh=False)
+            rows = hp.diagnose(cfg)
+            self.assertEqual([ok for _, ok, _ in rows], [False, None, None, None])
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertFalse(hp.hpcc_ready(cfg))
+            self.assertIn("Problem: SSH connection", out.getvalue())
+            self.assertIn("this is the login, not the software", out.getvalue())
+        finally:
+            hp.ssh, hp.SOFTWARE_CACHE = old, old_cache
+            shutil.rmtree(tmp)
 
     def test_deterministic(self):
         p = drv.read_input(str(EXAMPLE))

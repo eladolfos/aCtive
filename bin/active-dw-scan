@@ -1,0 +1,5 @@
+#!/bin/bash
+# Scans of DragonWell runs over masses, Qini and parametrizations: active-dw-scan prepare|list|submit|fetch
+set -e
+source "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/_common.sh" 2>/dev/null || source "$(dirname "$0")/_common.sh"
+exec "$PY" "$ACTIVE_ROOT/src/container/dragonwell_scan.py" "$@"

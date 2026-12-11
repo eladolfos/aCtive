@@ -18,6 +18,7 @@ The agent prepares inputs and runs deterministic drivers: every number it report
 | `plot-pdfs` | Compare LHAPDF or `.pds` sets at a chosen scale, with uncertainty bands and ratios | [figures](docs/figures.md) |
 | `epump-run` | Run the C++ ePump update (observables, chi2, PDFs, alpha_s) in its container, on MSU HPCC or locally | [epump_run](docs/epump_run.md) |
 | `dragonwell` | Run DragonWell on MSU HPCC: a PDF fit, or the chi2 per dataset of every member of an LHAPDF set | [dragonwell](docs/dragonwell.md) |
+| `dragonwell-scan` | Loops of DragonWell runs over quark masses, Qini or parametrizations, one run folder and SLURM job per point | [dragonwell](docs/dragonwell.md#scans-over-masses-qini-and-parametrizations-dragonwell-scan) |
 | `epump-optimize` | Rotate the eigenvectors of a `.pds` set so the first ones carry the PDF uncertainty of chosen observables | [epump_optimization](docs/epump_optimization.md) |
 | `l2-sensitivity` | L2 sensitivities of the fitted data sets from a Hessian set's `.dta`/`.pds` files | [l2_sensitivity](docs/l2_sensitivity.md) |
 | `epump-analysis` | Correlation cosine or L2 versus x from PDF members and observable values you already have | [epump_analysis](docs/epump_analysis.md) |
@@ -79,7 +80,7 @@ my_project/
 | Installing, updating, conda environment, Codex | [`docs/installation.md`](docs/installation.md) |
 | Running ePump (HPCC, local container, SLURM) | [`docs/epump_run.md`](docs/epump_run.md) |
 | Run folders and templates (`active-run`): ePump, DragonWell | [`docs/run_folders.md`](docs/run_folders.md) |
-| DragonWell: fits and chi2 scans | [`docs/dragonwell.md`](docs/dragonwell.md) |
+| DragonWell: fits, chi2 scans, and loops over masses or parametrizations | [`docs/dragonwell.md`](docs/dragonwell.md) |
 | The images by hand on HPCC (mount the `.sif`, terminal commands): ePump, DragonWell | [`docs/mount_epump.md`](docs/mount_epump.md), [`docs/mount_dragonwell.md`](docs/mount_dragonwell.md) |
 | Eigenvector optimization | [`docs/epump_optimization.md`](docs/epump_optimization.md) |
 | L2 sensitivity: methods and validation | [`docs/l2_sensitivity.md`](docs/l2_sensitivity.md) |
