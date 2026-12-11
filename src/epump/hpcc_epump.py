@@ -122,7 +122,46 @@ def load_config():
 
 
 def session_ok(cfg):
-    return ssh(cfg, "true", check=False, capture=True).returncode == 0
+    """The SSH connection is open. The first time in a command, it also resolves the work dirs to their real paths
+    on HPCC (resolve_workdirs)."""
+    if cfg.get("_resolved") or not str(cfg.get("workdir", "")).startswith("/"):
+        return ssh(cfg, "true", check=False, capture=True).returncode == 0
+    return resolve_workdirs(cfg)
+
+
+def resolve_workdirs(cfg):
+    """Replace the work dirs by their real paths on HPCC: /mnt/home/<user> is a symbolic link owned by another user
+    (cvmfs) to /mnt/ffs24/home/<user>, and HPCC's rsync refuses to follow it, so a run copied to
+    /mnt/home/<user>/active_runs fails. A change is saved in hpcc.json. False if the SSH connection is not open."""
+    keys = [k for k in ("workdir", "legacy_workdir") if str(cfg.get(k, "")).startswith("/")]
+    script = "".join('w=%s; [ %s = workdir ] && mkdir -p "$w" 2>/dev/null; '
+                     'cd "$w" 2>/dev/null && echo "@real %s $(pwd -P)"; ' % (shlex.quote(cfg[k]), k, k) for k in keys)
+    r = ssh(cfg, script + "true", check=False, capture=True)
+    if r.returncode != 0:
+        return False
+    cfg["_resolved"] = True
+    changed = {}
+    for line in r.stdout.splitlines():
+        part = line.split(" ", 2)
+        if len(part) == 3 and part[0] == "@real" and part[1] in keys and part[2].startswith("/") \
+                and part[2] != cfg[part[1]].rstrip("/"):
+            changed[part[1]] = part[2]
+    if changed:
+        for k, v in changed.items():
+            print("HPCC %s: %s is a link to %s; using the real path (HPCC's rsync does not follow that link)"
+                  % (k.replace("_", " "), cfg[k], v))
+        cfg.update(changed)
+        try:
+            with open(CONFIG) as f:
+                saved = json.load(f)
+            if all(saved.get(k) is not None for k in changed):
+                saved.update(changed)
+                with open(CONFIG, "w") as f:
+                    json.dump(saved, f, indent=1, sort_keys=True)
+                    f.write("\n")
+        except (OSError, ValueError):
+            pass
+    return True
 
 
 SOFTWARE_CACHE = os.path.join(memory.active_home(), "hpcc_software")   # read by the status line
@@ -262,8 +301,10 @@ def cmd_connect(a):
         return 1
     print("SSH session to %s: OK" % cfg["host"])
     if cfg["workdir"].startswith("~"):
-        home = ssh(cfg, "echo $HOME", capture=True).stdout.strip()
+        home = ssh(cfg, "cd && pwd -P", capture=True).stdout.strip().splitlines()[-1]   # the real path, not a link
         cfg["workdir"] = home + cfg["workdir"][1:]
+    resolve_workdirs(cfg)
+    cfg.pop("_resolved", None)
     folder = shlex.quote(cfg["folder"])
     # images anywhere up to 4 levels below the folder, e.g. <folder>/software/ePump_v2.0/src/*.sif
     r = ssh(cfg, "cd %s 2>/dev/null || exit 3; find -H \"$PWD\" -maxdepth 4 -name '*.sif' 2>/dev/null | sort" % folder,

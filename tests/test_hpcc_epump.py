@@ -1,6 +1,7 @@
 """Offline tests of src/epump/hpcc_epump.py (no SSH): the .in rewritten for HPCC."""
 import io
 import contextlib
+import json
 import os
 import shutil
 import subprocess
@@ -103,6 +104,38 @@ class HpccTests(unittest.TestCase):
         self.assertEqual(got[os.path.join(tmp, "nothing")], "missing")
         if os.geteuid() != 0:
             self.assertEqual(got[os.path.join(closed, "inner")], "denied " + closed)
+
+    def test_workdir_is_resolved_to_its_real_path(self):
+        """HPCC's /mnt/home/<user> is a link that its rsync will not follow: the work dir becomes the real path."""
+        tmp = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        os.makedirs(os.path.join(tmp, "ffs24", "me"))
+        os.symlink(os.path.join(tmp, "ffs24", "me"), os.path.join(tmp, "me"))
+        config = os.path.join(tmp, "hpcc.json")
+        cfg = {"host": "h", "sif": "/x.sif", "workdir": os.path.join(tmp, "me", "active_runs"),
+               "legacy_workdir": os.path.join(tmp, "me", "gone")}
+        Path(config).write_text(json.dumps(cfg))
+        old_run, old_config = hp.subprocess.run, hp.CONFIG
+
+        def fake_run(cmd, **kw):
+            r = old_run(["bash", "-c", cmd[-1]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                        universal_newlines=True)
+            r.stdout = "WARNING: shell name was not found. Assuming 'bash'.\n" + r.stdout
+            return r
+        hp.subprocess.run, hp.CONFIG = fake_run, config
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertTrue(hp.session_ok(cfg))
+        finally:
+            hp.subprocess.run, hp.CONFIG = old_run, old_config
+        real = os.path.join(tmp, "ffs24", "me", "active_runs")
+        self.assertEqual(cfg["workdir"], real)
+        self.assertTrue(os.path.isdir(real))
+        self.assertEqual(cfg["legacy_workdir"], os.path.join(tmp, "me", "gone"))     # not there: left as it was
+        self.assertEqual(json.loads(Path(config).read_text())["workdir"], real)
+        self.assertNotIn("_resolved", json.loads(Path(config).read_text()))
+        self.assertIn("is a link to", out.getvalue())
 
     def test_software_check(self):
         """active-hpcc status/connect/run say which part of HPCC fails: connection, folder, image, dev node."""
