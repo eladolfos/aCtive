@@ -91,15 +91,28 @@ It writes:
 - the LHAPDF set `<name>/` (`<name>.info`, `<name>_NNNN.dat`; the name is the folder's unless `--name` is given)
   with `NumMembers` corrected: DragonWell writes 59 whatever the number of members, so LHAPDF would ignore the rest
   (or fail). `ErrorConfLevel` is DragonWell's 90 whatever `Tolerance` is; `--conf-level` changes it.
+  The `.info` is corrected by the same code as `active-dw-info` ([`dragonwell_lhapdf.md`](dragonwell_lhapdf.md)):
+  `MCharm`, `MBottom` and `MTop` come from the folder's `Config.yml`, the QCD order from `EvolveOrder`: DragonWell writes 1.3, 4.75 and 172 in
+  `newpdf.info` and in the header of every `newpdf.NN.pds`, whatever the fit used (see
+  [`pds_to_lhapdf.md`](pds_to_lhapdf.md)). These values are only labels; the PDFs are those of the fit's masses.
+  `finish` names the values it changed, and warns when mc lies inside DragonWell's Q grid (above 1.295 GeV and not
+  1.3), where the charm threshold falls inside a subgrid of the `.dat` files.
 
 DragonWell's own `newpdf.*` files are left as they are.
+
+**SLURM says `FAILED` (exit code 1) for every DragonWell job**, also when it finished: the `main` of `PDFEVSet` and
+of `PDFFit_Minuit2` ends with `return 1`. Judge the job by `finish`, not by `sacct`.
+
+A member at distance 0 is a copy of the central member. The log shows why, before its `EV set` line: `Root must be
+bracketed for ZBRNT` after `Try distance = -10 ... Tier2Chi2 = ...`. The chi2 did not rise by `Tolerance` within
+the 10 units of distance the root finder tries, so the PDF uncertainty in that direction is missing from the set.
 
 ## Outputs of PDFEVSet
 
 | File | Content |
 | --- | --- |
-| `newpdf_NNNN.dat`, `newpdf.info` | The set in LHAPDF format (`NumMembers` wrong: use the set made by `finish`) |
-| `newpdf.NN.pds` | The same members as CTEQ tables |
+| `newpdf_NNNN.dat`, `newpdf.info` | The set in LHAPDF format (`NumMembers` and the masses wrong: use the set made by `finish`) |
+| `newpdf.NN.pds` | The same members as CTEQ tables (the header's masses are always 1.3, 4.75, 172) |
 | `newpdf.NN.yml` | The parameters of each member |
 | `newpdf.ev` | Eigenvalues, eigenvectors, shift and the basis |
 | `Hessian.save` | State of the iteration, to continue an interrupted job |

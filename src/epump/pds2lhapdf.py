@@ -20,7 +20,10 @@ computed here that DragonWell does not compute:
 The .dat files are the same as DragonWell's. The .info differs only where DragonWell writes
 fixed values; here they come from the set itself (--as-dragonwell writes DragonWell's):
   NumMembers       the number of members given (DragonWell: always 59)
-  MUp ... MTop     the quark masses of the .pds header (DragonWell: 0.001, 0.001, 0.2, 1.3, 4.75, 172)
+  MUp ... MTop     the quark masses of the .pds header (DragonWell: 0.001, 0.001, 0.2, 1.3, 4.75, 172);
+                   mc, mb, mt from DragonWell's Config.yml instead when there is one (--config, or
+                   Config.yml beside the .pds files), or from --mc/--mb/--mt. DragonWell's .pds headers
+                   always say 1.3, 4.75 and 172, whatever masses the fit used.
   OrderQCD, AlphaS_OrderQCD   the order of the .pds header minus one (DragonWell: 2)
   ErrorConfLevel   --cl (default 90, as DragonWell)
   AlphaS_Vals      from the central member (DragonWell: from the last member, because each
@@ -123,14 +126,40 @@ def bracket(name, values):
     return "%s: [%13.6E," % (name, values[0]) + "".join("%14.6E," % v for v in values[1:-1]) + "%14.6E]" % values[-1]
 
 
-def info_text(central, alphas_pdf, members, cl, as_dragonwell):
+def config_masses(path):
+    """mc, mb, mt of the QCDParameter block of a DragonWell Config.yml ({} when absent)."""
+    out, inside = {}, False
+    with open(path) as f:
+        for line in f:
+            text = line.split("#", 1)[0].rstrip()
+            if not text.strip():
+                continue
+            if not text.startswith((" ", "\t")):
+                inside = text.strip() == "QCDParameter:"
+                continue
+            m = re.match(r"^\s+(mc|mb|mt)\s*:\s*([0-9.eE+-]+)\s*$", text)
+            if inside and m:
+                out[m.group(1)] = float(m.group(2))
+    return out
+
+
+def masses_of(central, override=None):
+    """(mu, md, ms, mc, mb, mt): the .pds header, with mc/mb/mt replaced by `override`."""
+    m = list(central.amass[1:7]) if central.amass[1] is not None else [0.001, 0.001, 0.2, 1.3, 4.75, 172.0]
+    for k, i in (("mc", 3), ("mb", 4), ("mt", 5)):
+        if override and override.get(k) is not None:
+            m[i] = override[k]
+    return tuple(m)
+
+
+def info_text(central, alphas_pdf, members, cl, as_dragonwell, override=None):
     """HoppetInterface::OutputLHAPDFTable, the .info part."""
     if as_dragonwell:
         nmem, order, masses, cl = 59, 2, (0.001, 0.001, 0.2, 1.3, 4.75, 172.0), 90
     else:
         nmem = members
         order = int(round(central.order)) - 1 if central.order else 2
-        masses = tuple(central.amass[1:7]) if central.amass[1] is not None else (0.001, 0.001, 0.2, 1.3, 4.75, 172.0)
+        masses = masses_of(central, override)
     qs = alphas_qs()
     lines = [
         "SetDesc: ''", "Authors:", "Reference: arXiv:22xx.xxxxx", "Format: lhagrid1",
@@ -180,17 +209,17 @@ def find_members(source, prefix):
     return [by_index[i] for i in range(n)]
 
 
-def notes_for(central, pdfs, n):
+def notes_for(central, pdfs, n, masses=None):
     """Warnings about what DragonWell's fixed grid and the set may not match."""
     notes = []
     if n % 2 == 0:
         notes.append("%d members: a Hessian set has 2N+1 (central + N pairs)" % n)
-    mc, mb = central.amass[4], central.amass[5]
+    mc, mb = (masses[3], masses[4]) if masses else (central.amass[4], central.amass[5])
     if mc is not None and abs(mc - 1.3) > 1e-6 and QSUB1[0] < mc < QSUB3[-1]:
-        notes.append("mc = %g in the .pds header lies inside DragonWell's Q grid, which is split at 1.3 GeV, "
+        notes.append("mc = %g lies inside DragonWell's Q grid, which is split at 1.3 GeV, "
                      "not at mc: the charm threshold falls inside a subgrid" % mc)
     if mb is not None and abs(mb - 4.75) > 1e-6 and QSUB1[0] < mb < QSUB3[-1]:
-        notes.append("mb = %g in the .pds header lies inside DragonWell's Q grid, which is split at 4.75 GeV, "
+        notes.append("mb = %g lies inside DragonWell's Q grid, which is split at 4.75 GeV, "
                      "not at mb: the bottom threshold falls inside a subgrid" % mb)
     if central.qini > QSUB1[0] + 1e-9:
         notes.append("the .pds tables start at Q = %g GeV, above the grid's QMin = %g: the lowest Q are extrapolated"
@@ -200,7 +229,7 @@ def notes_for(central, pdfs, n):
     return notes
 
 
-def dragonwell_differences(central, n, a):
+def dragonwell_differences(central, n, a, override=None):
     """Where this .info differs from the one DragonWell's p2lFullSet writes for the same tables."""
     if a.as_dragonwell:
         return ["as DragonWell: NumMembers 59%s, masses 1.3/4.75/172, OrderQCD 2"
@@ -208,8 +237,9 @@ def dragonwell_differences(central, n, a):
     diffs = []
     if n != 59:
         diffs.append("NumMembers %d (DragonWell writes 59)" % n)
-    for label, k, dw in (("MCharm", 4, 1.3), ("MBottom", 5, 4.75), ("MTop", 6, 172.0)):
-        v = central.amass[k]
+    masses = masses_of(central, override)
+    for label, k, dw in (("MCharm", 3, 1.3), ("MBottom", 4, 4.75), ("MTop", 5, 172.0)):
+        v = masses[k]
         if v is not None and abs(v - dw) > 1e-6:
             diffs.append("%s %g (DragonWell writes %g)" % (label, v, dw))
     order = int(round(central.order)) - 1 if central.order else 2
@@ -230,6 +260,10 @@ def main(argv=None):
     ap.add_argument("--name", required=True, help="name of the LHAPDF set")
     ap.add_argument("--out", default=".", help="folder in which the set folder NAME/ is written (default: here)")
     ap.add_argument("--cl", type=float, default=90.0, help="ErrorConfLevel of the .info (default 90, CTEQ)")
+    ap.add_argument("--config", help="DragonWell Config.yml of the fit: mc, mb, mt from it (default: Config.yml beside the .pds files, if any)")
+    ap.add_argument("--mc", type=float, help="charm mass for the .info (instead of the .pds header)")
+    ap.add_argument("--mb", type=float, help="bottom mass for the .info")
+    ap.add_argument("--mt", type=float, help="top mass for the .info")
     ap.add_argument("--as-dragonwell", action="store_true", help="write DragonWell's fixed .info values (for comparisons)")
     ap.add_argument("--force", action="store_true", help="overwrite an existing set folder")
     a = ap.parse_args(argv)
@@ -243,6 +277,21 @@ def main(argv=None):
     if os.path.exists(setdir) and os.listdir(setdir) and not a.force:
         raise SystemExit("error: %s exists; use --force to overwrite it" % setdir)
     os.makedirs(setdir, exist_ok=True)
+    config = a.config
+    if config is None:
+        beside = os.path.join(os.path.dirname(os.path.abspath(paths[0])), "Config.yml")
+        config = beside if os.path.isfile(beside) else None
+    override, source = {}, "the .pds header"
+    if config:
+        if not os.path.isfile(config):
+            raise SystemExit("error: %s not found" % config)
+        override = config_masses(config)
+        if override:
+            source = config
+    for k in ("mc", "mb", "mt"):
+        if getattr(a, k) is not None:
+            override[k] = getattr(a, k)
+            source = "the command line" if not config else source + " and the command line"
     started, t0 = datetime.datetime.now(), time.time()
     pdfs = [l2_dta.PdsPDF(p) for p in paths]
     central = pdfs[0]
@@ -253,15 +302,24 @@ def main(argv=None):
         print("  member %2d  %s" % (i, os.path.basename(p)), flush=True)
     alphas_pdf = pdfs[-1] if a.as_dragonwell else central
     with open(os.path.join(setdir, a.name + ".info"), "w") as f:
-        f.write(info_text(central, alphas_pdf, len(pdfs), a.cl, a.as_dragonwell))
-    notes = notes_for(central, pdfs, len(pdfs))
+        f.write(info_text(central, alphas_pdf, len(pdfs), a.cl, a.as_dragonwell, override))
+    masses = (0.001, 0.001, 0.2, 1.3, 4.75, 172.0) if a.as_dragonwell else masses_of(central, override)
+    notes = notes_for(central, pdfs, len(pdfs), None if a.as_dragonwell else masses)
+    header = (central.amass[4], central.amass[5], central.amass[6])
+    if not a.as_dragonwell and override and any(abs(x - y) > 1e-6 for x, y in zip(masses[3:], header)):
+        notes.append("the .pds headers say mc = %g, mb = %g, mt = %g (DragonWell writes these for every fit); "
+                     "the .info has the masses of %s" % (header + (source,)))
+    elif not a.as_dragonwell and not override and header == (1.3, 4.75, 172.0):
+        notes.append("masses from the .pds header (1.3, 4.75, 172). DragonWell writes these whatever the fit used: "
+                     "for a DragonWell set give --config <its Config.yml> or --mc/--mb/--mt")
     seconds = round(time.time() - t0, 1)
-    print("LHAPDF set: %s  (%d members, alpha_s(MZ) = %.6f, mc = %g, mb = %g)"
-          % (setdir, len(pdfs), central.alfaq, central.amass[4], central.amass[5]))
+    print("LHAPDF set: %s  (%d members, alpha_s(MZ) = %.6f, mc = %g, mb = %g, mt = %g from %s)"
+          % (setdir, len(pdfs), central.alfaq, masses[3], masses[4], masses[5],
+             "DragonWell's fixed values" if a.as_dragonwell else source))
     print("ErrorConfLevel: %g%%%s" % (90 if a.as_dragonwell else a.cl,
           " (DragonWell's fixed value)" if a.as_dragonwell else
           " (--cl; CTEQ sets are 90% CL)" if a.cl == 90 else " (--cl; CTEQ sets are 90% CL, this is not)"))
-    for line in dragonwell_differences(central, len(pdfs), a):
+    for line in dragonwell_differences(central, len(pdfs), a, override):
         print(line)
     for n in notes:
         print("note: " + n)

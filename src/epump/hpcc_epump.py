@@ -764,6 +764,14 @@ def cmd_run_folder(a, cfg):
     return 0
 
 
+def results_made(folder):
+    """Files of a fetched run folder that are not among its inputs (manifest.json)."""
+    import runfolder
+    with open(os.path.join(folder, "manifest.json")) as f:
+        inputs = json.load(f).get("inputs", {})
+    return [n for n in runfolder.rc.folder_files(folder) if n not in inputs]
+
+
 def cmd_fetch_folder(a, cfg):
     """Copy back a run folder whose SLURM job has ended, and record it."""
     import runfolder
@@ -780,8 +788,7 @@ def cmd_fetch_folder(a, cfg):
         return 1
     rsync(cfg, ["-a", "%s:%s/" % (cfg["host"], base), folder + "/"])
     card = runfolder.rc.read_card(os.path.join(folder, "run.in"))
-    with open(os.path.join(folder, "manifest.json")) as f:
-        made = [n for n in runfolder.rc.folder_files(folder) if n not in json.load(f).get("inputs", {})]
+    made = results_made(folder)
     if not made:
         print("No results in %s:%s (see run_%s.out there)" % (cfg["host"], base, job or "<job>"))
         return 1

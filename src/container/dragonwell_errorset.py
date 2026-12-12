@@ -17,8 +17,9 @@ folder). It says whether the fit converged (its last Delta Chi2 below 0.1). Noth
   - every member line of the log ("EV set i: distance = ... Delta Chi2 = ..."; member i is eigenvector (i+1)/2,
     odd members +, even -), in errorset_members.tsv; a member at
     distance 0 is a copy of the central one (the root finder found no solution: "must be bracketed");
-  - the LHAPDF set <name>/ (default: the folder's name) with NumMembers corrected (DragonWell writes 59 whatever the
-    number of members) and, with --conf-level, ErrorConfLevel (DragonWell writes 90 whatever Tolerance is).
+  - the LHAPDF set <name>/ (default: the folder's name): DragonWell's .dat files with the .info corrected by
+    dragonwell_info (active-dw-info): NumMembers, the masses and the QCD order of Config.yml, and, with
+    --conf-level, ErrorConfLevel (DragonWell writes 59, 1.3/4.75/172, 2 and 90 whatever the run used).
 The original newpdf files are not changed. Standard library only.
 """
 import argparse
@@ -32,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.dirname(HERE)
 sys.path[:0] = [HERE, os.path.join(SRC, "core")]
 import check_runfolder as chk  # noqa: E402
+import dragonwell_info as dwinfo  # noqa: E402
 import run_container as rc  # noqa: E402
 import runfolder  # noqa: E402
 
@@ -183,7 +185,11 @@ def read_log(folder):
     members = {}
     for m in re.finditer(r"INFO\| EV set (\d+): (?:distance = (\S+) )?Tier1Chi2 = (\S+) Tier2Chi2 = (\S+) "
                          r"Delta Chi2 = (\S+)", text):
-        members[int(m.group(1))] = (m.group(2) or "", m.group(3), m.group(4), m.group(5))   # the last one counts
+        i = int(m.group(1))
+        # DragonWell writes two lines per member, the second without the distance: the last line counts,
+        # and a line without a distance keeps the one of the line before
+        distance = m.group(2) or (members[i][0] if i in members else "")
+        members[i] = (distance, m.group(3), m.group(4), m.group(5))
     return {"dmeas": dmeas, "members": members, "no_converge": len(re.findall(r"Iterate doesn't converge", text)),
             "bracketed": len(re.findall(r"must be bracketed", text)), "logs": len(logs(folder))}
 
@@ -235,25 +241,10 @@ def finish(folder, name=None, conf_level=None):
         f.write("member\teigenvector\tdirection\tdistance\ttier1_chi2\ttier2_chi2\tdelta_chi2\n")
         for i, m in sorted(log["members"].items()):       # "EV set i" is member i: eigenvector (i+1)/2, odd +
             f.write("%d\t%d\t%s\t%s\n" % (i, (i + 1) // 2, "+" if i % 2 else "-", "\t".join(x or "-" for x in m)))
-    # the LHAPDF set, corrected
-    name = name or re.sub(r"[^A-Za-z0-9_.-]", "_", os.path.basename(folder))
-    out = os.path.join(folder, name)
-    if os.path.exists(out):
-        shutil.rmtree(out)
-    os.makedirs(out)
-    with open(os.path.join(folder, "newpdf.info")) as f:
-        info = f.read()
-    info = re.sub(r"(?m)^NumMembers:.*$", "NumMembers: %d" % len(dats), info)
-    if conf_level is not None:
-        info = re.sub(r"(?m)^ErrorConfLevel:.*$", "ErrorConfLevel: %g" % conf_level, info)
-    cl = re.search(r"(?m)^ErrorConfLevel:\s*(\S+)", info)
-    with open(os.path.join(out, name + ".info"), "w") as f:
-        f.write(info)
-    for n in dats:
-        shutil.copy2(os.path.join(folder, n), os.path.join(out, "%s_%s" % (name, n.split("_", 1)[1])))
-    lines.append("LHAPDF set: %s (%s.info with NumMembers %d, ErrorConfLevel %s%s)"
-                 % (out, name, len(dats), cl.group(1) if cl else "?",
-                    "" if conf_level is not None else ": DragonWell writes 90 whatever Tolerance is"))
+    # the LHAPDF set: DragonWell's .dat files with the .info corrected (dragonwell_info)
+    r = dwinfo.fix(folder, "newpdf", name, None, conf_level)
+    lines += dwinfo.report(r, fixed=True)
+    problems += r["warnings"]
     lines.append("Members from the log: %s" % os.path.join(folder, "errorset_members.tsv"))
     return lines, problems
 
@@ -289,7 +280,7 @@ def main(argv=None):
             return 1
         print("No problem found in the log.")
         return 0
-    except (ErrorSetError, runfolder.UsageError, rc.CardError, ValueError, OSError) as e:
+    except (ErrorSetError, dwinfo.InfoError, runfolder.UsageError, rc.CardError, ValueError, OSError) as e:
         print("ERROR: %s" % e)
         return 1
 

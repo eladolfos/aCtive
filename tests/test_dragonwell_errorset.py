@@ -141,6 +141,7 @@ class ErrorSetTests(unittest.TestCase):
                "Root must be bracketed for ZBRNT. Set = 0 fa = 1 fb = 2"]
         log += ["2026-12-11 12:00:00  INFO| EV set %d: distance = %s Tier1Chi2 = 99.9 Tier2Chi2 = 0.1 Delta Chi2 = %s"
                 % (i, "0" if i == 7 else "1.2", "80.0" if i == 9 else "100.01") for i in range(1, 60)]
+        log.append("2026-12-11 12:00:01  INFO| EV set 7: Tier1Chi2 = 99.9 Tier2Chi2 = 0.1 Delta Chi2 = 100.01")  # as DragonWell: a 2nd line
         (f / "run_5001.out").write_text("\n".join(log) + "\n")
         code, out = self.run_cmd("finish", f, "--name", "CT25test", "--conf-level", "68")
         self.assertEqual(code, 1)
@@ -162,6 +163,28 @@ class ErrorSetTests(unittest.TestCase):
         first = (f / "errorset_members.tsv").read_bytes()
         self.run_cmd("finish", f, "--name", "CT25test", "--conf-level", "68")
         self.assertEqual((f / "errorset_members.tsv").read_bytes(), first)
+
+    def test_finish_masses_from_config(self):
+        """DragonWell writes MCharm 1.3 whatever the fit used; finish takes mc, mb, mt from Config.yml."""
+        self.finished_fit()
+        self.run_cmd("new", self.proj / "es", "--from-fit", self.fit)
+        f = self.proj / "es"
+        text = (f / "Config.yml").read_text()
+        self.assertIn("  mc: 1.3\n", text)
+        (f / "Config.yml").write_text(text.replace("  mc: 1.3\n", "  mc: 1.05\n"))
+        for i in range(67):
+            (f / ("newpdf_%04d.dat" % i)).write_text("PdfType: x\n")
+        (f / "newpdf.info").write_text("NumMembers:    59\nErrorConfLevel: 90\nMCharm:   1.3000\nMBottom:   4.7500\nMTop: 172.000\n")
+        (f / "run_5001.out").write_text("2026-12-11 11:00:00  INFO| iter 2 dmeas = 0.005\n")
+        code, out = self.run_cmd("finish", f, "--name", "S")
+        info = (f / "S" / "S.info").read_text()
+        self.assertIn("MCharm:   1.0500\n", info)
+        self.assertIn("MBottom:   4.7500\n", info)
+        self.assertIn("MTop: 172.000\n", info)
+        self.assertIn("MCharm: 1.3000 -> 1.05", out)
+        (f / "Config.yml").write_text(text.replace("  mc: 1.3\n", "  mc: 1.4\n"))
+        code, out = self.run_cmd("finish", f, "--name", "S")
+        self.assertIn("mc = 1.4 lies inside DragonWell's Q grid", out)
 
     def test_check_of_the_error_set(self):
         self.finished_fit()

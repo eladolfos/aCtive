@@ -201,5 +201,15 @@ class HpccTests(unittest.TestCase):
         self.assertEqual(hp.remote_in_text(p, CFG, "/m"), hp.remote_in_text(p, CFG, "/m"))
 
 
+class ResultsMadeTests(unittest.TestCase):
+    def test_reads_manifest_once(self):
+        """Every result is listed, not only the first one (the manifest was read once per file)."""
+        with tempfile.TemporaryDirectory() as d:
+            for n in ("Config.yml", "a.dat", "b.dat", "c.pds"):
+                Path(d, n).write_text("x")
+            Path(d, "manifest.json").write_text(json.dumps({"inputs": {"Config.yml": "sha"}}))
+            self.assertEqual(hp.results_made(d), ["a.dat", "b.dat", "c.pds"])
+
+
 if __name__ == "__main__":
     unittest.main()

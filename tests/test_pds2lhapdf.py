@@ -69,6 +69,18 @@ class GridTests(unittest.TestCase):
         self.assertEqual(pds2lhapdf.dragonwell_differences(Pdf, 59, Args), ["same .info as DragonWell's p2lFullSet"])
 
 
+    def test_config_masses(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "Config.yml").write_text("QCDParameter:\n  NFlavor: 5\n  mc: 1.05 # charm\n  mb: 4.75\n  mt: 172\n"
+                                             "  Qini: 1.295\nOther:\n  mc: 9\n")
+            self.assertEqual(pds2lhapdf.config_masses(os.path.join(d, "Config.yml")), {"mc": 1.05, "mb": 4.75, "mt": 172.0})
+
+        class Pdf:
+            amass = [None, 0.001, 0.001, 0.2, 1.3, 4.75, 172.0]
+        self.assertEqual(pds2lhapdf.masses_of(Pdf, {"mc": 1.05}), (0.001, 0.001, 0.2, 1.05, 4.75, 172.0))
+        self.assertEqual(pds2lhapdf.masses_of(Pdf), (0.001, 0.001, 0.2, 1.3, 4.75, 172.0))
+
+
 @unittest.skipUnless(SET_DIR and os.path.isfile(os.path.join(SET_DIR, "CT18ev.56.pds")), "L2_SET_DIR (CT18up) not set")
 class DragonWellComparison(unittest.TestCase):
     """Byte-identical to DragonWell's p2lFullSet."""

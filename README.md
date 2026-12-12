@@ -19,6 +19,8 @@ The agent prepares inputs and runs deterministic drivers: every number it report
 | `epump-run` | Run the C++ ePump update (observables, chi2, PDFs, alpha_s) in its container, on MSU HPCC or locally | [epump_run](docs/epump_run.md) |
 | `dragonwell` | Run DragonWell on MSU HPCC: a PDF fit, or the chi2 per dataset of every member of an LHAPDF set | [dragonwell](docs/dragonwell.md) |
 | `dragonwell-scan` | Loops of DragonWell runs over quark masses, Qini or parametrizations, one run folder and SLURM job per point | [dragonwell](docs/dragonwell.md#scans-over-masses-qini-and-parametrizations-dragonwell-scan) |
+| `dragonwell-lhapdf` | Check and correct the `.info` of a set DragonWell wrote (NumMembers, masses, QCD order, CL) | [dragonwell_lhapdf](docs/dragonwell_lhapdf.md) |
+| `pds-to-lhapdf` | A set that exists only as `.pds` tables to an LHAPDF set (`active-pds2lhapdf`) | [pds_to_lhapdf](docs/pds_to_lhapdf.md) |
 | `dragonwell-errorset` | The Hessian error set of a DragonWell fit (`PDFEVSet`), chained to the fit or after it, checked, as an LHAPDF set | [dragonwell_errorsets](docs/dragonwell_errorsets.md) |
 | `epump-optimize` | Rotate the eigenvectors of a `.pds` set so the first ones carry the PDF uncertainty of chosen observables | [epump_optimization](docs/epump_optimization.md) |
 | `l2-sensitivity` | L2 sensitivities of the fitted data sets from a Hessian set's `.dta`/`.pds` files | [l2_sensitivity](docs/l2_sensitivity.md) |
