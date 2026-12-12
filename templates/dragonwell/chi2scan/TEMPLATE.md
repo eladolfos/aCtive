@@ -27,8 +27,8 @@ Make a run folder: `active-run new dragonwell/chi2scan <folder>`; check: `active
 | PDF set | `Config.yml` `PDFInput: PDFInput` (`--set Config.yml:PDFInput.PDFInput=<set>`) | a set in `LHAPDF_PDF_DIR`. Another set: put it in a folder of yours on HPCC, and change `BIND` and `ENV = LHAPDF_PDF_DIR=` in `run.in` to that folder. Members must be numbered from 0000 (add a copy of 0001 as 0000 when a set starts at 1) | `pq125a` |
 | First member read at start | `Config.yml` `PDFInput: PDFiSet` | a member of the set | 1 |
 | Datasets | `DataList.yml` `DataInformation`: remove an entry to leave a dataset out | add only datasets whose data and grids are in `GlobalPath` | 48 datasets |
-| Threads | `Config.yml` `Thread: nDISThread`, `nVBPThread`; request about as many `CPUS` | integers | 55 + 15, CPUS 64 |
-| Resources | `run.in` `SLURM`, `CPUS`, `MEM`, `TIME` | `SLURM = False` only for short tests on the development node (one member takes about 12 s with 64 CPUs, after loading the data) | True, 64, 64G, 04:00:00 |
+| Threads | `Config.yml` `Thread: nDISThread`, `nVBPThread`; they run at the same time: request `CPUS` = their sum | integers | 55 + 15, CPUS 70 |
+| Resources | `run.in` `SLURM`, `CPUS`, `MEM`, `TIME` | `SLURM = False` only for short tests on the development node (one member takes about 12 s with 64 CPUs, after loading the data) | True, 70, 64G, 04:00:00 |
 
 QCD settings (`Config.yml` `QCDParameter`: orders, alpha_s, masses) and the penalties (`LMPenalty`) are physics
 choices: change them only when the user asks for it explicitly, and say so in the report.

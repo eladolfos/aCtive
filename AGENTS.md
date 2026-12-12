@@ -24,7 +24,7 @@ The agent's code lives in its own folder (`$ACTIVE_ROOT`). The user works in a *
    - Ask for the HPCC folder holding the ePump image; suggest `/mnt/research/CT25NLO`. Then run `active-hpcc connect --folder <folder>`.
    - If HPCC was already configured, show `active-hpcc status` and ask them to confirm.
    - If HPCC fails, name the item `active-hpcc status` marks `NO` and its fix; never just "not connected".
-   - **Before sending anything to HPCC** (`active-hpcc run`, `active-dw-scan submit`), give the user the full paths of the local folders or files that will be sent, and send only after they approve.
+   - **Before sending anything to HPCC** (`active-hpcc run`, `active-dw-scan submit`), show the user a block headed `🟡 **Before sending to HPCC**`: the full paths of the local folders or files to send and, for a SLURM job, CPUs, memory and time limit (the check's `Resources:` line). Send only after they approve.
    - Never ask for or handle passwords.
    - Users who only want PDF plots may skip this.
 7. Local memory, one per project in `<project>/.active/memory`:

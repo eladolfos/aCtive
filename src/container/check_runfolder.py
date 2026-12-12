@@ -324,8 +324,9 @@ def check_dragonwell(r):
     nthreads = sum(number(thr.get(k), int, r.errors, "Config.yml Thread." + k) or 0 for k in ("nDISThread", "nVBPThread"))
     if card["SLURM"]:
         cpus = number(card["CPUS"], int, r.errors, "run.in CPUS")
-        if cpus and nthreads and cpus < nthreads * 0.8:
-            r.warnings.append("CPUS = %d but Config.yml asks for %d threads (nDISThread + nVBPThread)" % (cpus, nthreads))
+        if cpus and nthreads and cpus < nthreads:          # the DIS and VBP threads run at the same time
+            r.warnings.append("CPUS = %d but Config.yml runs %d threads at the same time (nDISThread + nVBPThread): "
+                              "threads will share cores; set CPUS = %d" % (cpus, nthreads, nthreads))
 
     # what to run
     what, first, last = "", None, None
@@ -516,12 +517,39 @@ def check_parametrization(r, par, params):
         r.notes.append("  parametrization: IFun %s, %s" % (ifun, ", ".join("%s %s" % (f, form) for f, form, _ in shape)))
 
 
+def color(text, code):
+    """text in an ANSI color (yellow 33, green 32, red 31) when written to a terminal; NO_COLOR turns it off,
+    ACTIVE_COLOR=1 forces it."""
+    on = os.environ.get("ACTIVE_COLOR") == "1" or (sys.stdout.isatty() and not os.environ.get("NO_COLOR"))
+    return "\033[1;%sm%s\033[0m" % (code, text) if on else text
+
+
+def duration(t):
+    """'48:00:00' -> '2 days'; '04:00:00' -> '4 h'; SLURM's D-HH:MM:SS too. The text itself if it is not a time."""
+    m = re.match(r"^(?:(\d+)-)?(\d+):(\d\d)(?::(\d\d))?$", str(t).strip())
+    if not m:
+        return str(t)
+    hours = int(m.group(1) or 0) * 24 + int(m.group(2)) + int(m.group(3)) / 60.0
+    if hours >= 24 and hours % 24 == 0:
+        return "%d day%s" % (hours // 24, "s" if hours != 24 else "")
+    return "%g h" % round(hours, 2)
+
+
+def resources(card):
+    """What the run asks of HPCC, said before it is sent."""
+    if not card.get("SLURM"):
+        return "Resources: runs on the development node, not as a SLURM job (SLURM = False): short tests only"
+    return "Resources: SLURM job, %s CPUs, %s memory, time limit %s (%s): the job is stopped at that limit" % (
+        card.get("CPUS"), card.get("MEM"), card.get("TIME"), duration(card.get("TIME")))
+
+
 PROGRAMS = {"RunAnalysis": check_epump, "PDFFit_Minuit2": check_dragonwell, "PDFChi2Scan": check_dragonwell}
 
 
 def check_program(card, files="all"):
     """(errors, warnings, notes) of the program's own files. files: all | folder | none."""
     r = Report(card, files)
+    r.notes.append(resources(card))
     f = PROGRAMS.get(card["PROGRAM"])
     if f:
         f(r)
@@ -552,7 +580,7 @@ def main(argv):
         print("ERROR: %s" % e)
         return 1
     for line in notes:
-        print(line)
+        print(color(line, "33") if line.startswith("Resources:") else line)
     for w in warnings:
         print("warning: %s" % w)
     if errors:

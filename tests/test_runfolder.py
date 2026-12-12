@@ -75,7 +75,7 @@ class RunFolderTests(unittest.TestCase):
         self.assertEqual(json.loads((f / "template.json").read_text())["template"], "dragonwell/chi2scan")
         card = rc.read_card(str(f / "run.in"))
         self.assertEqual((card["TIME"], card["ARGS"]), ("08:00:00", "1 10 --norm fit"))
-        self.assertIn("CPUS    = 32   # about nDISThread", (f / "run.in").read_text())   # its comment kept
+        self.assertIn("CPUS    = 32   # nDISThread", (f / "run.in").read_text())   # its comment kept
         cfg = chk.yaml_subset(str(f / "Config.yml"))
         self.assertEqual((cfg["Algorithm"]["LFit"], cfg["Algorithm"]["Name"]), ("5", "Migrad"))
         self.assertIn("Evolution: Hoppet #Hoppet/APFEL/APFELxx", (f / "Config.yml").read_text())   # comments kept
@@ -172,7 +172,10 @@ class RunFolderTests(unittest.TestCase):
         self.assertEqual(len(dl["DataInformation"]), 48)
         self.assertEqual(dl["DataInformation"]["LHCb7ZWrap"]["ApplGrid"], ["245_1.root", "245_2.root", "245_3.root"])
         _, _, notes = chk.check_folder(str(ROOT / "templates/dragonwell/chi2scan"), "folder")
-        self.assertIn("members 1-288 of the LHAPDF set pq125a, normalization file (pq125a_N71.txt)", notes[0])
+        self.assertIn("members 1-288 of the LHAPDF set pq125a, normalization file (pq125a_N71.txt)", notes[1])
+        self.assertEqual(notes[0], "Resources: SLURM job, 70 CPUs, 64G memory, time limit 04:00:00 (4 h): the job is stopped at that limit")
+        self.assertEqual(chk.duration("48:00:00"), "2 days")
+        self.assertEqual(chk.duration("1-12:00:00"), "36 h")
 
     def test_dragonwell_refusals(self):
         cases = {
@@ -208,6 +211,11 @@ class RunFolderTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertTrue(any("start outside [low, high] for A1glu" in w for w in warnings), warnings)
         self.assertEqual(len(chk.GFUNS_FORMS), 28)                 # the cases of gfuns.C, v1.0.3.e-beta.1
+        run_in = (f / "run.in").read_text()
+        (f / "run.in").write_text(run_in.replace("CPUS    = 70", "CPUS    = 64"))
+        _, warnings, notes = chk.check_folder(str(f), "folder")
+        self.assertTrue(any("runs 70 threads at the same time" in w and "set CPUS = 70" in w for w in warnings), warnings)
+        self.assertIn("time limit 48:00:00 (2 days)", notes[0])
 
     # ------------------------------------------------------------------ the runner
 
@@ -217,7 +225,7 @@ class RunFolderTests(unittest.TestCase):
         sh = rc.script(card)
         self.assertIn('--bind "%s:%s"' % (os.path.realpath(f), f), sh)
         self.assertIn("export APPTAINERENV_LHAPDF_PDF_DIR=", sh)
-        self.assertIn("#SBATCH --cpus-per-task=64", sh)
+        self.assertIn("#SBATCH --cpus-per-task=70", sh)
         self.assertTrue(sh.rstrip().endswith("PDFChi2Scan 1 288 --norm-file pq125a_N71.txt"))
         card["SIF"], card["BIND"] = "epump:2.0", [str(self.tmp) + ":/data"]
         sh = rc.script(card)

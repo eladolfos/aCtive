@@ -25,8 +25,8 @@ data are checked on HPCC); run: `active-hpcc run <folder>`; when the job ends: `
 | Parameters | `Parameters.yml` `Parameter`: `- parameter: [id, name, start, step, low, high]`; step 0 fixes it (`PDFFit_Minuit2` does not apply low/high; a parameter linked in `ShapeMatch` starts from `CentralValue`) | keep the ids and names | 34 parameters |
 | Parametrization | `Parameters.yml` `PDFParameterization`, `ShapeMatch`, `CentralValue`: the functional form of each flavor, from [`docs/dragonwell_parametrizations.md`](../../../docs/dragonwell_parametrizations.md), or a whole file of DragonWell's examples (`Parameters_072.yml`, ...) | only when the user asks | CT25prel forms 310, 705, 406, 205, 204, 3319 |
 | Datasets | `DataList.yml` `DataInformation`: remove an entry to leave a dataset out | add only datasets whose data and grids are in `GlobalPath` | 48 datasets |
-| Threads | `Config.yml` `Thread: nDISThread`, `nVBPThread`; request about as many `CPUS` | integers | 55 + 15, CPUS 64 |
-| Resources | `run.in` `SLURM`, `CPUS`, `MEM`, `TIME` | `SLURM = False` only for short tests | True, 64, 64G, 24:00:00 |
+| Threads | `Config.yml` `Thread: nDISThread`, `nVBPThread`; they run at the same time: request `CPUS` = their sum | integers | 55 + 15, CPUS 70 |
+| Resources | `run.in` `SLURM`, `CPUS`, `MEM`, `TIME` | `SLURM = False` only for short tests; the job is stopped at `TIME` and a stopped fit writes no `Fit.out`: ask the user rather than shorten it | True, 70, 64G, 48:00:00 |
 
 QCD settings (`QCDParameter`), the penalties (`LMPenalty`), the error-set settings (`ErrorSet`), and `ShapeMatch`,
 `CentralValue` and `PDFParameterization` in `Parameters.yml` (the forms: `docs/dragonwell_parametrizations.md`) are physics choices: change them only when the user asks

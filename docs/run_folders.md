@@ -45,7 +45,7 @@ BIND    = /mnt/research/.../src/Input           # repeatable: a folder seen insi
 BIND    = /data/sets/CT18:/pdf                  #   or at a short one (host:inside)
 ENV     = LHAPDF_PDF_DIR=/mnt/research/.../src/pdf_sets    # repeatable: a variable inside the image
 SLURM   = True                                  # True: submit with sbatch; False: run in the terminal
-CPUS    = 64
+CPUS    = 70
 MEM     = 64G
 TIME    = 04:00:00
 ```

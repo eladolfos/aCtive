@@ -195,6 +195,7 @@ def cmd_prepare(args):
     if failed:
         print("Nothing was sent. Fix the base folder and prepare the scan again in a new folder.")
         return 1
+    print(chk.color(chk.resources(card) + ", for each of the %d points" % len(rows), "33"))
     print("\nNothing was sent yet. Review the folders above (Config.yml, Parameters.yml, run.in in each);\n"
           "to send them to MSU HPCC:  active-dw-scan submit %s" % args.out)
     return 0
@@ -212,7 +213,10 @@ def cmd_submit(args):
     if not todo:
         print("Nothing to send: every point was sent already.")
         return 0
-    print("\n%d run folder(s) above, state 'prepared', would be copied to MSU HPCC and run there." % len(todo))
+    card = rc.read_card(os.path.join(args.scan, todo[0]["folder"], "run.in"))
+    print(chk.color("\n>>> %d run folder(s) above, state 'prepared', would be copied to MSU HPCC and run there."
+                    % len(todo), "33"))
+    print(chk.color(">>> " + chk.resources(card) + " (each)", "33"))
     if not args.yes:
         if not sys.stdin.isatty():
             print("Not sent: show the user these folders, and after they approve run again with --yes.")

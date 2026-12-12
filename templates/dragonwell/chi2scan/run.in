@@ -17,6 +17,6 @@ ENV     = LHAPDF_PDF_DIR=/mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/
 
 # SLURM = True submits a batch job; False runs on the development node (short tests only)
 SLURM   = True
-CPUS    = 64          # about nDISThread + nVBPThread of Config.yml
+CPUS    = 70          # nDISThread + nVBPThread of Config.yml (they run at the same time)
 MEM     = 64G
 TIME    = 04:00:00

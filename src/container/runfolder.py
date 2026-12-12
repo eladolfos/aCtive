@@ -154,7 +154,7 @@ def new(template, folder, sets=()):
 def report(folder, files):
     errors, warnings, notes = chk.check_folder(folder, files)
     for line in notes:
-        print(line)
+        print(chk.color(line, "33") if line.startswith("Resources:") else line)
     for w in warnings:
         print("warning: %s" % w)
     if errors:
