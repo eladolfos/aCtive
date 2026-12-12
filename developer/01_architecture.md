@@ -185,6 +185,7 @@ touched. In a session not started with `cteq-active`, the welcome hook gives the
 | `active-replot` | `src/plot/replot.py` | conda (plotly) |
 | `active-epump-plot` | `src/epump/run_epump_plot.py` | conda |
 | `active-l2` | `src/epump/run_l2.py` | conda if present (plots); the L2 engine needs only the standard library |
+| `active-pds2lhapdf` | `src/epump/pds2lhapdf.py` | conda if present; standard library only |
 | `active-exp` | `src/core/expdb.py` | conda (PyYAML) |
 | `active-epump` | `src/epump/run_epump_C.py` | any `python3`: it starts the ePump container |
 | `active-optimize` | `src/epump/run_optimize_C.py` | any `python3` |

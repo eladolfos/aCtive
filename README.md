@@ -85,6 +85,7 @@ my_project/
 | The images by hand on HPCC (mount the `.sif`, terminal commands): ePump, DragonWell | [`docs/mount_epump.md`](docs/mount_epump.md), [`docs/mount_dragonwell.md`](docs/mount_dragonwell.md) |
 | Eigenvector optimization | [`docs/epump_optimization.md`](docs/epump_optimization.md) |
 | L2 sensitivity: methods and validation | [`docs/l2_sensitivity.md`](docs/l2_sensitivity.md) |
+| `.pds` set to LHAPDF (`active-pds2lhapdf`, port of DragonWell's `p2lFullSet`) | [`docs/pds_to_lhapdf.md`](docs/pds_to_lhapdf.md) |
 | Correlation and L2 plots from matched inputs | [`docs/epump_analysis.md`](docs/epump_analysis.md) |
 | Correlation between PDF flavors (maps) | [`docs/pdf_correlation.md`](docs/pdf_correlation.md) |
 | Figures: formats, interactive plots, `.data.json`, `.pds` sets | [`docs/figures.md`](docs/figures.md) |

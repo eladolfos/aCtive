@@ -4,7 +4,7 @@ L2 sensitivity from the .dta and .pds files of a Hessian eigenvector set, in pur
 This is a line-by-line port of the ePump 2.0 C++ code that the container driver
 L2FromDta uses, so both engines give the same numbers:
   - read_dta_chi2   <- dtaReader::ReadFile    (chi2 of each DATA SET in a .dta file)
-  - PdsPDF          <- pdsReader::Initialize, PartonX12, Polint4F, xfxQ, Getf (.pds tables)
+  - PdsPDF          <- pdsReader::Initialize, PartonX12, Polint4F, xfxQ, Getf, CT14Alphas (.pds tables)
   - l2_sensitivity  <- EVsets::CalcL2Sensitivity(DataID, flavor, x, Q)
 
     L2 = sum_i dchi2_i * df_i / sqrt(sum_i df_i^2)
@@ -94,9 +94,12 @@ class PdsPDF:
             s = _Stream(f.read())
         s.getline()
         line = s.getline()
+        self.order, self.qalfa, self.alfaq, self.amass = None, None, None, [None] * 7
         if "ipk, Ordr" in line:
             fmt = 10
-            [s.num() for _ in range(10)]                  # ipk Dr Qalfa AlfaQ amass[1..6]
+            s.num(); self.order = s.num()                  # ipk Dr
+            self.qalfa, self.alfaq = s.num(), s.num()      # Qalfa AlfaQ (alpha_s(MZ) of the header)
+            self.amass = [None] + [s.num() for _ in range(6)]
             s.getline()
             line = s.getline()
             if "  IMASS" in line:
@@ -109,7 +112,8 @@ class PdsPDF:
             s.getline()
         else:
             fmt = 6
-            [s.num() for _ in range(9)]                   # Dr fl Alambda amass[1..6]
+            self.order = s.num(); s.num(); s.num()         # Dr fl Alambda
+            self.amass = [None] + [s.num() for _ in range(6)]
             s.getline()
             s.getline()
             s.num(); s.num(); s.num()
@@ -124,13 +128,13 @@ class PdsPDF:
             for _ in range(ng + 1):
                 s.getline()
         s.getline()
-        s.num(); s.num()                                   # QINI QMAX
-        self.tv = []
+        self.qini, self.qmax = s.num(), s.num()
+        self.qv, self.tv, self.als = [], [], []
         for _ in range(self.nt + 1):
-            s.num()                                        # qv
+            self.qv.append(s.num())
             self.tv.append(s.num())
-            if fmt >= 11:
-                s.num()                                    # alpha_s
+            self.als.append(s.num() if fmt >= 11 else 0.0)  # alpha_s at each Q of the table
+        self.fmt = fmt
         s.getline()
         self.qbase = 0.1                                   # as in pdsReader (fixed)
         s.getline()
@@ -145,6 +149,7 @@ class PdsPDF:
             upd[i] = s.num()
         self.upd = upd
         self.xvpow = [0.0] + [v ** self.XPOW for v in self.xv[1:]]
+        self._xc = (0.0,) * 9                              # pdsReader.h initial values
 
     def _partonx12(self, iparton, x, q):
         nx, nt, xv, tv, upd, xvpow = self.nx, self.nt, self.xv, self.tv, self.upd, self.xvpow
@@ -177,6 +182,11 @@ class PdsPDF:
             tmp = sy2 * sy3 / sdet
             c5 = (s34 * sy2 - s2434 * sy3) * tmp / s12
             c6 = (s1213 * sy2 - s12 * sy3) * tmp / s34
+            self._xc = (c1, c2, c3, c4, c5, c6, sy2, sy3, s23)
+        else:
+            # pdsReader keeps const1..const6, sy2, sy3 and s23 as members: outside the interior
+            # bins they hold the previous call's values (used at x = 1, where jx = nx - 2).
+            c1, c2, c3, c4, c5, c6, sy2, sy3, s23 = self._xc
         jlq, ju = -1, nt + 1
         while ju - jlq > 1:
             jm = (ju + jlq) // 2
@@ -222,6 +232,27 @@ class PdsPDF:
         g4 = (-1.0 * tf2 * t34 + tf3 * t24) / t23
         h00 = ((t34 * ty2 - tmp2 * ty3) * (fvec[1] - g1) / t12 + (tmp1 * ty2 - t12 * ty3) * (fvec[4] - g4) / t34)
         return (h00 * ty2 * ty3 / tdet + tf2 * ty3 - tf3 * ty2) / t23
+
+    def ct14alphas(self, q):
+        """pdsReader::CT14Alphas: alpha_s(Q) interpolated in the table of the .pds file."""
+        if self.fmt < 11:
+            raise ValueError("this .pds table has an older format without alpha_s values")
+        nt, tv = self.nt, self.tv
+        tt = math.log(math.log(q / self.qbase))
+        jlq, ju = -1, nt + 1
+        while ju - jlq > 1:
+            jm = (ju + jlq) // 2
+            if tt >= tv[jm]:
+                jlq = jm
+            else:
+                ju = jm
+        if jlq <= 0:
+            jq = 0
+        elif jlq <= nt - 2:
+            jq = jlq - 1
+        else:
+            jq = nt - 3
+        return _polint4f(tv[jq:jq + 4], self.als[jq:jq + 4], tt)
 
     def ct14pdf(self, iparton, x, q):
         if x < 0.0 or (x - 1.0) > 1e-10 or q < 0.3 or abs(iparton) > self.nfmx:
