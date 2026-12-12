@@ -60,11 +60,14 @@ class RunFolderTests(unittest.TestCase):
 
     def test_every_template_passes_its_check(self):
         names = runfolder.templates()
-        self.assertEqual(sorted(names), ["dragonwell/chi2scan", "dragonwell/fit", "epump/alphas", "epump/pdf-update",
-                                         "epump/update"])
+        self.assertEqual(sorted(names), ["dragonwell/chi2scan", "dragonwell/errorset", "dragonwell/fit", "epump/alphas",
+                                         "epump/pdf-update", "epump/update"])
         for name, title in names.items():
             self.assertTrue(title, name)                           # TEMPLATE.md has a title
             e, w, notes = chk.check_folder(str(ROOT / "templates" / name), "folder")
+            if name in runfolder.FROM_RUN:                         # completed from a finished run: it says how
+                self.assertTrue(e and all("--from-fit" in x for x in e), (name, e))
+                continue
             self.assertEqual(e, [], name)
             self.assertTrue(notes, name)
 

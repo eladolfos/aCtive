@@ -22,6 +22,7 @@ claude plugin validate .                                      # manifest and ski
 | `test_run_epump_C.py`, `test_run_optimize_C.py`, `test_hpcc_epump.py` | ePump drivers and HPCC commands (no real HPCC) |
 | `test_update.py`, `test_version.py`, `test_check_env.py`, `test_expdb.py` | Self-update, versions, environment, experiments database |
 | `test_statusline.py` | The status line's HPCC indicators, with a fake `ssh` |
+| `test_dragonwell_errorset.py` | DragonWell error sets: the folder from a finished or running fit, `AFTER`/`COPY`, `finish` on PDFEVSet's outputs |
 | `test_dragonwell_scan.py` | DragonWell scans: points, folders, approval before sending, with a fake `active-hpcc` |
 
 **Safety rules.** Tests set `ACTIVE_HOME` and `ACTIVE_MEMORY_DIR` to temporary folders and never write to `~/.active`;

@@ -16,6 +16,10 @@ job.txt, for DragonWell the .yml files), and the run card run.in:
     ENV     = NAME=VALUE           repeatable: environment variable inside the image
     SLURM   = False                True submits run.sh with sbatch
     CPUS, MEM, TIME                SLURM resources
+    AFTER   = 12345                SLURM job to wait for (afterany: it starts when that job ends, whatever its exit
+                                   code); ignored, with a note, when that job is no longer in the queue
+    COPY    = ../fit/ForIterate.yml   repeatable: a file copied into the run folder when the run starts, unless the
+                                   folder has it already (e.g. written by the AFTER job); an error if it is missing then
 
 Relative paths start at the run folder; ${VAR} and ~ are expanded. The program runs in the run folder, which
 is mounted at its own path, and its outputs are written there. The runner writes run.sh (the exact command,
@@ -32,9 +36,9 @@ import sys
 
 CARD = "run.in"
 GENERATED = ("run.sh", "run.log", "manifest.json", "slurm_job.txt")
-REPEATABLE = ("BIND", "ENV")
-KNOWN = set(REPEATABLE) | {"PROGRAM", "ARGS", "SIF", "SLURM", "CPUS", "MEM", "TIME"}
-DEFAULTS = {"ARGS": "", "SLURM": "False", "CPUS": "1", "MEM": "8G", "TIME": "01:00:00"}
+REPEATABLE = ("BIND", "ENV", "COPY")
+KNOWN = set(REPEATABLE) | {"PROGRAM", "ARGS", "SIF", "SLURM", "CPUS", "MEM", "TIME", "AFTER"}
+DEFAULTS = {"ARGS": "", "SLURM": "False", "CPUS": "1", "MEM": "8G", "TIME": "01:00:00", "AFTER": ""}
 
 
 class CardError(Exception):
@@ -45,7 +49,7 @@ def read_card(path):
     """run.in as a dict; BIND and ENV are lists. Unknown keys are errors (a typo must not pass silently)."""
     if not os.path.isfile(path):
         raise CardError("run card not found: %s" % path)
-    card = dict(DEFAULTS, BIND=[], ENV=[])
+    card = dict(DEFAULTS, BIND=[], ENV=[], COPY=[])
     with open(path) as f:
         for n, line in enumerate(f, 1):
             line = line.split("#")[0].strip()
@@ -67,6 +71,8 @@ def read_card(path):
     if card["SLURM"].lower() not in ("true", "false"):
         raise CardError("%s: SLURM must be True or False, not %r" % (path, card["SLURM"]))
     card["SLURM"] = card["SLURM"].lower() == "true"
+    if card["AFTER"] and not card["AFTER"].isdigit():
+        raise CardError("%s: AFTER must be a SLURM job number, not %r" % (path, card["AFTER"]))
     card["FOLDER"] = os.path.dirname(os.path.abspath(path))
     return card
 
@@ -137,6 +143,9 @@ def script(card):
                "#SBATCH --time=%s" % card["TIME"], "#SBATCH --output=%s" % q(os.path.join(folder, "run_%j.out"))]
     sh += ["# Written by run_container.py from run.in; run again with:  bash run.sh", "set -e", "cd %s" % q(folder),
            "export OMP_NUM_THREADS=1"]
+    for src, dest in copies(card):
+        sh += ['[ -e %s ] || { [ -f %s ] || { echo "COPY: %s not found"; exit 1; }; cp %s %s; }'
+               % (q(dest), q(src), src.replace('"', ""), q(src), q(dest))]
     mounts, env = binds(card), env_pairs(card)
     if img.endswith(".sif"):
         for name, value in env:
@@ -153,6 +162,22 @@ def script(card):
         sh += ["  -w %s \\" % q(folder), "  %s \\" % q(img)]
     sh.append("  %s %s" % (card["PROGRAM"], card["ARGS"]))
     return "\n".join(sh).rstrip() + "\n"
+
+
+def copies(card):
+    """[(source, destination in the run folder)] of the COPY lines."""
+    return [(expand(c, card["FOLDER"]), os.path.join(card["FOLDER"], os.path.basename(c.rstrip("/"))))
+            for c in card["COPY"]]
+
+
+def job_waiting(job):
+    """True if the SLURM job is still in the queue (pending or running)."""
+    try:
+        p = subprocess.run(["squeue", "-h", "-j", job], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                           universal_newlines=True)
+    except OSError:
+        return False
+    return p.returncode == 0 and bool(p.stdout.strip())
 
 
 def sha256(path):
@@ -200,6 +225,9 @@ def generic_problems(card, files="all"):
     try:
         env_pairs(card)
         img = image(card)
+        for c, (src, dest) in zip(card["COPY"], copies(card)):
+            if files == "all" and not os.path.exists(dest) and not os.path.isfile(src) and not card["AFTER"]:
+                errors.append("COPY = %s: %s not found (and no AFTER job that could write it)" % (c, src))
         if files == "all" and img.endswith(".sif") and not os.path.isfile(img):
             errors.append("image not found: %s" % img)
         for (host, _), b in zip(binds(card)[1:], card["BIND"]):
@@ -243,8 +271,14 @@ def run(card, dry_run=False):
         print("Dry run: run.sh written, nothing run.")
         return 0
     if card["SLURM"]:
-        p = subprocess.run(["sbatch", "--parsable", "run.sh"], cwd=folder, stdout=subprocess.PIPE,
-                           universal_newlines=True)
+        cmd = ["sbatch", "--parsable"]
+        if card["AFTER"]:
+            if job_waiting(card["AFTER"]):
+                cmd.append("--dependency=afterany:%s" % card["AFTER"])
+                print("  Waits for job %s to end (afterany)" % card["AFTER"])
+            else:
+                print("  Job %s (AFTER) is no longer in the queue: this job does not wait" % card["AFTER"])
+        p = subprocess.run(cmd + ["run.sh"], cwd=folder, stdout=subprocess.PIPE, universal_newlines=True)
         job = p.stdout.strip().split(";")[0]
         if p.returncode != 0 or not job:
             print("ERROR: sbatch failed, nothing was submitted")

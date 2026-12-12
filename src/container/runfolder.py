@@ -35,7 +35,9 @@ import check_runfolder as chk  # noqa: E402
 
 ORIGIN = "template.json"
 KINDS = {"RunAnalysis": "epump-run", "OptimizePDF": "epump-optimize", "L2FromDta": "l2-dta",
-         "PDFFit_Minuit2": "dragonwell-fit", "PDFChi2Scan": "dragonwell-chi2scan"}
+         "PDFFit_Minuit2": "dragonwell-fit", "PDFChi2Scan": "dragonwell-chi2scan",
+         "PDFEVSet": "dragonwell-errorset"}
+FROM_RUN = {"dragonwell/errorset": "active-dw-errorset new <folder> --from-fit <fit folder>"}   # made from a run
 RUNCARD_EXT = (".in", ".yml", ".yaml", ".txt", ".json")
 
 
@@ -131,10 +133,12 @@ def version():
         return None
 
 
-def new(template, folder, sets=()):
+def new(template, folder, sets=(), from_run=False):
     names = templates()
     if template not in names:
         raise UsageError("unknown template %r; templates: %s" % (template, ", ".join(sorted(names))))
+    if template in FROM_RUN and not from_run:
+        raise UsageError("%s is made from a finished run, not alone: %s" % (template, FROM_RUN[template]))
     if os.path.exists(folder):
         raise UsageError("%s exists: one run folder is one run, choose a new folder name" % folder)
     src = os.path.join(TEMPLATES, template)

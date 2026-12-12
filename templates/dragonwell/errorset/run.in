@@ -1,0 +1,21 @@
+# Run card of a DragonWell Hessian error set (template dragonwell/errorset), made from a finished fit with
+#   active-dw-errorset new <this folder> --from-fit <fit folder>
+# which copies the fit's Config.yml, DataList.yml and ForIterate.yml here, and its image, BIND, ENV, CPUS, MEM.
+# Run with:  active-hpcc run <this folder>; send it again to continue a job that ran out of time (Hessian.save).
+# Relative paths start at this folder. See TEMPLATE.md for what may change.
+
+PROGRAM = PDFEVSet
+ARGS    =
+SIF     = /mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/dragonwell_v1.0.3.e-beta.1.sif
+
+# The data and grids (GlobalPath of DataList.yml) and the LHAPDF sets, mounted at their own paths
+BIND    = /mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/Input
+BIND    = /mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/pdf_sets
+ENV     = LHAPDF_PDF_DIR=/mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/pdf_sets
+
+# SLURM = True submits a batch job; an error set takes many hours (about 1.5 h per Hessian iteration for 33 free
+# parameters, and several iterations), so it is always a SLURM job
+SLURM   = True
+CPUS    = 70          # nDISThread + nVBPThread of Config.yml (they run at the same time)
+MEM     = 64G
+TIME    = 48:00:00

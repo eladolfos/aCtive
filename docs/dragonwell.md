@@ -2,14 +2,15 @@
 
 DragonWell is the CTEQ-TEA global QCD analysis code. aCtive runs it on MSU HPCC from
 templates, with the image, the experimental data, the grids and the PDF sets of the group's installation
-`/mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/`. Two tasks are available for now:
+`/mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/`. Three tasks are available for now:
 
 | Template | Program | What it does |
 | --- | --- | --- |
 | `dragonwell/chi2scan` | `PDFChi2Scan` | chi2 of every dataset for each member of an LHAPDF set, loading the data once (about 12 s per member with 64 CPUs) |
 | `dragonwell/fit` | `PDFFit_Minuit2` | A PDF fit of the parametrization of `Parameters.yml` (hours: a SLURM job) |
+| `dragonwell/errorset` | `PDFEVSet` | The Hessian error set (2N + 1 members) of a fit, made from the fit's folder: [`dragonwell_errorsets.md`](dragonwell_errorsets.md) (skill `dragonwell-errorset`) |
 
-Both use the 48 datasets of the CT25 example. The chi2 scan template scans the 288 members of `pq125a` with the N71
+The fit and the chi2 scan use the 48 datasets of the CT25 example. The chi2 scan template scans the 288 members of `pq125a` with the N71
 normalization of each member from `pq125a_N71.txt`.
 
 ## Ask for
@@ -58,6 +59,11 @@ folder, and lists them in `mc_scan/scan.tsv`. **The agent shows you the full pat
 and sends them only after you approve**; you can open them and read `Config.yml`, `Parameters.yml` and `run.in`
 first. Values are lists (`--mc 1.25 1.3`) or ranges with the stop included (`--mc 1.2:1.5:0.05`); a value not
 given keeps the base's. Each point is an ordinary run folder: `active-hpcc run|fetch <point folder>` work on one.
+
+## Error sets
+
+The error set of a fit is its own run folder, made from the fit's (`active-dw-errorset new <folder> --from-fit
+<fit>`), and can wait for a fit that is still running. Everything about it: [`dragonwell_errorsets.md`](dragonwell_errorsets.md).
 
 ## Parametrizations
 

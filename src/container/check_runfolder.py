@@ -301,11 +301,18 @@ def inline_list(text):
 
 def check_dragonwell(r):
     folder, card = r.card["FOLDER"], r.card
-    y = {}
-    for name in ("Config.yml", "DataList.yml", "Parameters.yml"):
+    evset = card["PROGRAM"] == "PDFEVSet"
+    pfile = "ForIterate.yml" if evset else "Parameters.yml"     # PDFEVSet starts from the fit's best parameters
+    y, later = {}, None
+    for name in ("Config.yml", "DataList.yml", pfile):
         path = os.path.join(folder, name)
         if not os.path.isfile(path):
-            r.errors.append("%s not found in the run folder" % name)
+            later = next((c for c in card["COPY"] if os.path.basename(c.rstrip("/")) == name), None)
+            if later:
+                y[name] = {}
+                continue
+            r.errors.append("%s not found in the run folder%s" % (name, " (an error set starts from a finished fit: "
+                            "active-dw-errorset new <folder> --from-fit <fit folder>)" if evset else ""))
             continue
         try:
             y[name] = yaml_subset(path)
@@ -313,7 +320,7 @@ def check_dragonwell(r):
             r.errors.append(str(e))
     if len(y) < 3:
         return
-    cfg, dl, par = y["Config.yml"], y["DataList.yml"], y["Parameters.yml"]
+    cfg, dl, par = y["Config.yml"], y["DataList.yml"], y[pfile]
     pdf = cfg.get("PDFInput") or {}
     ptype, pset = pdf.get("PDFInputType", ""), pdf.get("PDFInput", "")
     if ptype not in ("None", "CTEQ", "LHAPDF"):
@@ -361,6 +368,36 @@ def check_dragonwell(r):
         what = "chi2 of the members %s of the LHAPDF set %s, normalization %s%s" % (
             "%s-%s" % (first, last) if first is not None else "(all)", pset, mode,
             " (%s)" % normfile if normfile else "")
+    elif evset:
+        if card["ARGS"].strip():
+            r.warnings.append("ARGS = %s: PDFEVSet takes no arguments" % card["ARGS"])
+        if ptype != "None":
+            r.errors.append("PDFEVSet needs PDFInputType: None in Config.yml (the same Config.yml as the fit)")
+        es = cfg.get("ErrorSet") or {}
+        tol = number(es.get("Tolerance", "10"), float, r.errors, "Config.yml ErrorSet.Tolerance")
+        number(es.get("dmeasTol", "1e-5"), float, r.errors, "Config.yml ErrorSet.dmeasTol")
+        if es.get("CalcLevel", "Full") not in ("Full", "PDFOnly"):
+            r.errors.append("Config.yml ErrorSet.CalcLevel must be Full or PDFOnly, not %r" % es.get("CalcLevel"))
+        t2 = es.get("Tier2Type", "CTEQ")
+        if t2.replace("-T2Only", "") not in ("CTEQ", "MSTW", "MSTWS", "None"):
+            r.errors.append("Config.yml ErrorSet.Tier2Type must be CTEQ, MSTW, MSTWS or None (optionally with "
+                            "-T2Only), not %r" % t2)
+        if later:
+            what = "Hessian error set; ForIterate.yml is copied from %s when the job starts%s" % (
+                later, " (after job %s)" % card["AFTER"] if card["AFTER"] else "")
+        else:
+            free = [v for v in (inline_list(p.get("parameter", "")) for p in par.get("Parameter") or []
+                                if isinstance(p, dict)) if len(v) == 6 and (number(v[3], float, [], "") or 0) != 0]
+            what = "Hessian error set of %d free parameters: %d members" % (len(free), 2 * len(free) + 1)
+            if not free:
+                r.errors.append("ForIterate.yml has no free parameter (no nonzero fit error): it is not from a "
+                                "finished pass of a fit")
+        what += ", Tolerance %s, Tier2Type %s, dmeasTol %s, CalcLevel %s" % (
+            es.get("Tolerance", "10 (default)"), t2, es.get("dmeasTol", "1e-5 (default)"), es.get("CalcLevel", "Full"))
+        if tol is not None and tol <= 0:
+            r.errors.append("Config.yml ErrorSet.Tolerance must be positive")
+        if os.path.isfile(os.path.join(folder, "Hessian.save")):
+            what += "; continues from Hessian.save (an earlier job of this folder)"
     else:
         if card["ARGS"].strip():
             r.warnings.append("ARGS = %s: PDFFit_Minuit2 takes no arguments in the templates" % card["ARGS"])
@@ -425,7 +462,7 @@ def check_dragonwell(r):
         number(v[3], float, r.errors, "Parameters.yml " + v[1])
         if None not in (start, lo, hi) and not lo <= start <= hi:
             outside.append(v[1])
-    if outside:      # PDFFit_Minuit2 does not apply the limits (SetLimits is commented out in DragonWell)
+    if outside and not evset:      # PDFFit_Minuit2 does not apply the limits (SetLimits is commented out in DragonWell)
         r.warnings.append("Parameters.yml: start outside [low, high] for %s. PDFFit_Minuit2 does not use these "
                           "limits, and a parameter linked in ShapeMatch starts from its CentralValue"
                           % (", ".join(outside) if len(outside) <= 6 else "%d parameters (%s, ...)"
@@ -433,8 +470,12 @@ def check_dragonwell(r):
     r.notes.append("DragonWell %s: %s" % (card["PROGRAM"], what))
     r.notes.append("  %d dataset(s) (IDs %s), %d parameter(s), threads %d" % (
         len(info), " ".join(str(i) for i in sorted(ids)) if len(ids) <= 12 else
-        "%d ... %d" % (min(ids), max(ids)) if ids else "-", len(params), nthreads))
-    check_parametrization(r, par, params)
+        "%d ... %d" % (min(ids), max(ids)) if ids else "-", len(params), nthreads)
+        if not later else "  %d dataset(s) (IDs %s), threads %d; parameters from the fit's ForIterate.yml" % (
+            len(info), " ".join(str(i) for i in sorted(ids)) if len(ids) <= 12 else
+            "%d ... %d" % (min(ids), max(ids)) if ids else "-", nthreads))
+    if par:
+        check_parametrization(r, par, params)
 
 
 # The functional forms of DragonWell's gfuns.C (v1.0.3.e-beta.1), used by ShapeMatch when IFun is 1, 2 or 3
@@ -543,7 +584,8 @@ def resources(card):
         card.get("CPUS"), card.get("MEM"), card.get("TIME"), duration(card.get("TIME")))
 
 
-PROGRAMS = {"RunAnalysis": check_epump, "PDFFit_Minuit2": check_dragonwell, "PDFChi2Scan": check_dragonwell}
+PROGRAMS = {"RunAnalysis": check_epump, "PDFFit_Minuit2": check_dragonwell, "PDFChi2Scan": check_dragonwell,
+            "PDFEVSet": check_dragonwell}
 
 
 def check_program(card, files="all"):

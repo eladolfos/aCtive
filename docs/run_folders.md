@@ -48,9 +48,14 @@ SLURM   = True                                  # True: submit with sbatch; Fals
 CPUS    = 70
 MEM     = 64G
 TIME    = 04:00:00
+AFTER   = 12345                                 # optional: wait for this SLURM job to end (afterany)
+COPY    = ../fit/ForIterate.yml                 # optional, repeatable: copied into the folder when the run starts
 ```
 
-Relative paths start at the run folder. An unknown key is an error. The run folder itself is always mounted at its
+Relative paths start at the run folder. An unknown key is an error. `AFTER` is ignored, with a note, when that job is
+no longer in the queue; a `COPY` whose file is already in the folder is skipped, and one whose source is missing
+stops the run (it is checked before only without `AFTER`, since that job may write it). The error-set template uses
+both to chain an error set to a running fit (`docs/dragonwell_errorsets.md`). The run folder itself is always mounted at its
 own path and is the working folder of the program, so its outputs are written there.
 
 ## The check
