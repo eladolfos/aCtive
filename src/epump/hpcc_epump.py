@@ -796,6 +796,15 @@ def cmd_fetch_folder(a, cfg):
     env, _ = folder_env(cfg, base)
     env["slurm_job"] = job or None
     folder_record(cfg, folder, "ok", env, None, None, ["hpcc_epump.py", "fetch", memory.rel(folder)])
+    if job:
+        try:
+            import runtimes
+            row = runtimes.record_folder(cfg, folder, job)
+            if row:
+                print("[runtimes] job %s: %s h (%s CPUs, %s); active-runtimes show"
+                      % (job, runtimes.hours(row.get("elapsed_s")), row.get("cpus"), row.get("state")))
+        except Exception as e:  # noqa: BLE001
+            print("[runtimes] not recorded: %s" % e)
     return 0
 
 

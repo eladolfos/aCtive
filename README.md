@@ -86,6 +86,7 @@ my_project/
 | DragonWell: fits, chi2 scans, and loops over masses or parametrizations; the parametrizations it can fit; error sets | [`docs/dragonwell.md`](docs/dragonwell.md), [`docs/dragonwell_parametrizations.md`](docs/dragonwell_parametrizations.md), [`docs/dragonwell_errorsets.md`](docs/dragonwell_errorsets.md) |
 | The images by hand on HPCC (mount the `.sif`, terminal commands): ePump, DragonWell | [`docs/mount_epump.md`](docs/mount_epump.md), [`docs/mount_dragonwell.md`](docs/mount_dragonwell.md) |
 | Eigenvector optimization | [`docs/epump_optimization.md`](docs/epump_optimization.md) |
+| Run times on MSU HPCC (`active-runtimes`, averages shown before sending) | [`docs/hpcc_runtimes.md`](docs/hpcc_runtimes.md) |
 | L2 sensitivity: methods and validation | [`docs/l2_sensitivity.md`](docs/l2_sensitivity.md) |
 | `.pds` set to LHAPDF (`active-pds2lhapdf`, port of DragonWell's `p2lFullSet`) | [`docs/pds_to_lhapdf.md`](docs/pds_to_lhapdf.md) |
 | Correlation and L2 plots from matched inputs | [`docs/epump_analysis.md`](docs/epump_analysis.md) |

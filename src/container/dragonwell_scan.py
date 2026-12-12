@@ -196,9 +196,20 @@ def cmd_prepare(args):
         print("Nothing was sent. Fix the base folder and prepare the scan again in a new folder.")
         return 1
     print(chk.color(chk.resources(card) + ", for each of the %d points" % len(rows), "33"))
+    earlier = runfolder_earlier(card)
+    if earlier:
+        print(chk.color(earlier, "33"))
     print("\nNothing was sent yet. Review the folders above (Config.yml, Parameters.yml, run.in in each);\n"
           "to send them to MSU HPCC:  active-dw-scan submit %s" % args.out)
     return 0
+
+
+def runfolder_earlier(card):
+    try:
+        import runtimes
+        return runtimes.summary_line(card["PROGRAM"], card.get("TIME") if card.get("SLURM") else None)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def cmd_list(args):
@@ -217,6 +228,9 @@ def cmd_submit(args):
     print(chk.color("\n>>> %d run folder(s) above, state 'prepared', would be copied to MSU HPCC and run there."
                     % len(todo), "33"))
     print(chk.color(">>> " + chk.resources(card) + " (each)", "33"))
+    earlier = runfolder_earlier(card)
+    if earlier:
+        print(chk.color(">>> " + earlier, "33"))
     if not args.yes:
         if not sys.stdin.isatty():
             print("Not sent: show the user these folders, and after they approve run again with --yes.")

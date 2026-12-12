@@ -155,10 +155,24 @@ def new(template, folder, sets=(), from_run=False):
     return folder
 
 
+def earlier_runs(folder):
+    """The line on how long this program took on HPCC before (runtimes.py), or None."""
+    try:
+        import runtimes
+        card = rc.read_card(os.path.join(folder, rc.CARD))
+        return runtimes.summary_line(card["PROGRAM"], card.get("TIME") if card.get("SLURM") else None)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def report(folder, files):
     errors, warnings, notes = chk.check_folder(folder, files)
     for line in notes:
         print(chk.color(line, "33") if line.startswith("Resources:") else line)
+        if line.startswith("Resources:"):
+            earlier = earlier_runs(folder)
+            if earlier:
+                print(chk.color(earlier, "33"))
     for w in warnings:
         print("warning: %s" % w)
     if errors:

@@ -1,0 +1,5 @@
+job	program	run	cpus	mem	timelimit_s	elapsed_s	state	exit_code	end	free_params	passes	hessian_iterations	members	mc	source
+22755524	PDFFit_Minuit2	mc_scan_fit_mc1.05	64	64G	86400	25666	FAILED	1:0	2026-12-11T21:48:51	33	3	-	-	1.05	reference
+22755547	PDFFit_Minuit2	mc_scan_fit_mc1.1	64	64G	86400	26106	FAILED	1:0	2026-12-11T21:56:11	33	3	-	-	1.1	reference
+22767067	PDFFit_Minuit2	mc_scan_fit_48h_mc1.15	64	64G	172800	26648	FAILED	1:0	2026-12-12T05:07:41	33	3	-	-	1.15	reference
+22768365	PDFEVSet	errorset_mc1.05	70	64G	259200	37950	FAILED	1:0	2026-12-12T09:05:15	33	-	7	67	1.05	reference
