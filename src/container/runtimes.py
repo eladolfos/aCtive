@@ -32,7 +32,7 @@ import run_container as rc  # noqa: E402
 REFERENCE = os.path.join(SRC, "runtimesDB", "hpcc_runtimes.tsv")
 COLUMNS = ["job", "program", "run", "cpus", "mem", "timelimit_s", "elapsed_s", "state", "exit_code", "end",
            "free_params", "passes", "hessian_iterations", "members", "mc", "source"]
-DRAGONWELL = ("PDFFit_Minuit2", "PDFEVSet", "PDFChi2Scan")
+DRAGONWELL = ("PDFFit_Minuit2", "PDFEVSet", "PDFChi2Scan", "PDFEVSetOnlydta")
 SAFETY = 1.5          # suggested time limit: this times the longest finished run
 
 

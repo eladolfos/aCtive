@@ -4,6 +4,8 @@ DragonWell Hessian error sets (PDFEVSet) of finished fits.
 
     active-dw-errorset new <folder> --from-fit <fit folder> [--set KEY=VALUE ...]
     active-dw-errorset finish <folder> [--name SET] [--conf-level CL]
+    active-dw-errorset dta <folder> --from-errorset <error-set folder> [--set KEY=VALUE ...]
+    active-dw-errorset dta-check <folder>
 
 `new` makes a run folder from the template dragonwell/errorset and the fit's own files: Config.yml and DataList.yml
 (unchanged), ForIterate.yml (the fit's best parameters and errors) and, in run.in, the fit's image, BIND, ENV, CPUS
@@ -20,7 +22,15 @@ folder). It says whether the fit converged (its last Delta Chi2 below 0.1). Noth
   - the LHAPDF set <name>/ (default: the folder's name): DragonWell's .dat files with the .info corrected by
     dragonwell_info (active-dw-info): NumMembers, the masses and the QCD order of Config.yml, and, with
     --conf-level, ErrorConfLevel (DragonWell writes 59, 1.3/4.75/172, 2 and 90 whatever the run used).
-The original newpdf files are not changed. Standard library only.
+The original newpdf files are not changed.
+
+`dta` makes the run folder of DragonWell's PDFEVSetOnlydta (template dragonwell/errorset-dta): one .dta per member
+of the error set (PDFEVSet writes none), which with the members' .pds is what the L2 sensitivity needs. It copies
+the error set's Config.yml, DataList.yml, ForIterate.yml, newpdf.NN.yml and newpdf.NN.pds, or, while the error
+set's job is running, waits for it (AFTER) and copies them when it starts (one COPY per file). The image is the one
+chosen with active-dw-image, which must be v1.0.3.e-beta.3 or newer (the error set may come from an older one).
+`dta-check`, after `active-hpcc fetch`, compares the .dta files and newpdf_dta_chi2.txt with the members.
+Standard library only.
 """
 import argparse
 import json
@@ -38,7 +48,10 @@ import run_container as rc  # noqa: E402
 import runfolder  # noqa: E402
 
 TEMPLATE = "dragonwell/errorset"
+TEMPLATE_DTA = "dragonwell/errorset-dta"
 FROM = "errorset_from.json"
+FROM_DTA = "dta_from.json"
+SET = "newpdf"           # the name PDFEVSet gives the error set
 CONVERGED = 0.1          # PDFFit_Minuit2 stops when a pass changes the chi2 by less than this
 
 
@@ -79,8 +92,9 @@ def project_of(folder):
         return None
 
 
-def rewrite_card(path, fit_card, after=None, copy=None):
-    """run.in of the template with the fit's SIF, BIND, ENV, CPUS, MEM (and AFTER, COPY when waiting for it)."""
+def rewrite_card(path, fit_card, after=None, copy=None, keep_sif=False):
+    """run.in of the template with the fit's SIF, BIND, ENV, CPUS, MEM (and AFTER, COPY when waiting for it).
+    copy: a file or a list of files; keep_sif: keep the template's SIF (a program the fit's image may not have)."""
     with open(path) as f:
         lines = f.readlines()
     out, placed = [], False
@@ -96,12 +110,12 @@ def rewrite_card(path, fit_card, after=None, copy=None):
         out.append("\n# Waits for the fit's job and takes its best parameters when it starts (active-dw-errorset new)\n")
         if after:
             out.append("AFTER   = %s\n" % after)
-        if copy:
-            out.append("COPY    = %s\n" % copy)
+        for c in ([copy] if isinstance(copy, str) else copy or []):
+            out.append("COPY    = %s\n" % c)
     with open(path, "w") as f:
         f.writelines(out)
-    for key in ("SIF", "CPUS", "MEM"):
-        runfolder.set_card(path, key, fit_card[key] if key != "SIF" else fit_card["SIF"])
+    for key in ("CPUS", "MEM") if keep_sif else ("SIF", "CPUS", "MEM"):
+        runfolder.set_card(path, key, fit_card[key])
 
 
 def new(folder, fit, sets=()):
@@ -142,6 +156,11 @@ def new(folder, fit, sets=()):
         json.dump(info, f, indent=1, sort_keys=True)
         f.write("\n")
     lines = ["Error-set run folder %s, from the fit %s" % (os.path.abspath(folder), fit)]
+    try:
+        import dragonwell_images
+        lines += dragonwell_images.folder_notice(fcard["SIF"], same_as="the fit")
+    except Exception:  # noqa: BLE001
+        pass
     if finished:
         lines.append("ForIterate.yml copied from the fit (%d pass(es) in its log)." % len(passes))
         if last is None:
@@ -158,6 +177,153 @@ def new(folder, fit, sets=()):
                      "its ForIterate.yml when it starts. Whether the fit converged can only be seen afterwards "
                      "(active-dw-errorset finish reports it)." % (job, job))
     return lines
+
+
+# --------------------------------------------------------------------------- the .dta of the members
+
+def members_of(folder, name=SET, ext="yml"):
+    """NAME.00.EXT, NAME.01.EXT, ... in the folder, up to the first missing."""
+    n = 0
+    while os.path.isfile(os.path.join(folder, "%s.%02d.%s" % (name, n, ext))):
+        n += 1
+    return n
+
+
+def expected_members(errorset):
+    """2N + 1 from the free parameters of the error set's ForIterate.yml, or of its fit's; None if unknown."""
+    for path in (os.path.join(errorset, "ForIterate.yml"), fit_foriterate(errorset)):
+        if path and os.path.isfile(path):
+            free = free_parameters(path)
+            return 2 * len(free) + 1 if free else None
+    return None
+
+
+def fit_foriterate(errorset):
+    try:
+        with open(os.path.join(errorset, FROM)) as f:
+            fit = json.load(f)["fit"]
+    except (OSError, ValueError, KeyError):
+        return None
+    return os.path.join(os.path.dirname(os.path.abspath(errorset)), fit, "ForIterate.yml")
+
+
+def dta_image():
+    """(SIF or None to keep the template's, lines): the chosen image, which must have PDFEVSetOnlydta."""
+    import dragonwell_images
+    sif, lines = dragonwell_images.image_for_new_folder()
+    first = chk.FIRST_IMAGE["PDFEVSetOnlydta"]
+    v = chk.image_version(sif) if sif else None
+    if v is not None and v < first:
+        raise ErrorSetError("the DragonWell image in use, %s, has no PDFEVSetOnlydta (v1.0.3.e-beta.3 and newer): "
+                            "ask the user to choose a newer one (active-dw-image list, active-dw-image use ...)" % sif)
+    return sif, lines
+
+
+def dta(folder, errorset, sets=()):
+    """Make the PDFEVSetOnlydta run folder of an error set; returns the lines to show the user."""
+    es = os.path.abspath(errorset)
+    try:
+        ecard = rc.read_card(os.path.join(es, rc.CARD))
+    except rc.CardError as e:
+        raise ErrorSetError("%s is not a run folder: %s" % (es, e))
+    if ecard["PROGRAM"] != "PDFEVSet":
+        raise ErrorSetError("%s runs %s; the .dta files are made from an error set (PDFEVSet)" % (es, ecard["PROGRAM"]))
+    if project_of(es) != project_of(folder):
+        raise ErrorSetError("the error set %s and the .dta folder %s must be in the same project" % (es, folder))
+    want = expected_members(es)
+    have = members_of(es)
+    job = fit_job(es)
+    finished = have > 0 and (want is None or have >= want)
+    if not finished:
+        if have:
+            raise ErrorSetError("the error set %s has %d of %d members (%s.NN.yml): it has not finished; send it "
+                                "again (active-hpcc run) or fetch it when it ends" % (es, have, want, SET))
+        if not job:
+            raise ErrorSetError("the error set %s has not been sent (no slurm_job.txt) and has no %s.NN.yml: run it "
+                                "first" % (es, SET))
+        if want is None:
+            raise ErrorSetError("cannot tell how many members the error set %s will have (no ForIterate.yml in it "
+                                "or in its fit)" % es)
+    sif, image_lines = dta_image()
+    runfolder.new(TEMPLATE_DTA, folder, from_run=True)
+    base = os.path.basename(es.rstrip("/"))
+    n = have if finished else want
+    files = ["%s.%02d.%s" % (SET, i, ext) for i in range(n) for ext in ("yml", "pds")]
+    try:
+        for name in ("Config.yml", "DataList.yml"):
+            shutil.copy2(os.path.join(es, name), os.path.join(folder, name))
+        card = os.path.join(folder, rc.CARD)
+        if finished:
+            for name in ["ForIterate.yml"] + files:
+                if os.path.isfile(os.path.join(es, name)):
+                    shutil.copy2(os.path.join(es, name), os.path.join(folder, name))
+            rewrite_card(card, ecard, keep_sif=True)
+        else:
+            later = [] if os.path.isfile(os.path.join(es, "ForIterate.yml")) else ["ForIterate.yml"]
+            if not later:
+                shutil.copy2(os.path.join(es, "ForIterate.yml"), os.path.join(folder, "ForIterate.yml"))
+            rewrite_card(card, ecard, after=job, copy=["../%s/%s" % (base, f) for f in later + files], keep_sif=True)
+        if sif:
+            runfolder.set_card(card, "SIF", sif)
+        for item in sets:
+            runfolder.apply_set(folder, item)
+    except Exception:
+        shutil.rmtree(folder)
+        raise
+    info = {"errorset": os.path.relpath(es, os.path.dirname(os.path.abspath(folder))), "errorset_job": job,
+            "errorset_finished_here": finished, "members": n}
+    with open(os.path.join(folder, FROM_DTA), "w") as f:
+        json.dump(info, f, indent=1, sort_keys=True)
+        f.write("\n")
+    lines = ["Run folder of the .dta files %s, from the error set %s" % (os.path.abspath(folder), es)] + image_lines
+    if finished:
+        lines.append("%d members: %s.NN.yml and .pds copied from the error set." % (n, SET))
+    else:
+        lines.append("The error set's job %s has not been copied back: this run waits for it (AFTER = %s) and takes "
+                     "its %d members' %s.NN.yml and .pds when it starts." % (job, job, n, SET))
+    return lines
+
+
+def dta_check(folder):
+    """(lines, problems) of a finished PDFEVSetOnlydta run, from its files only."""
+    folder = os.path.abspath(folder)
+    card = rc.read_card(os.path.join(folder, rc.CARD))
+    name = card["ARGS"].strip() or SET
+    ymls, dtas, pdss = (members_of(folder, name, e) for e in ("yml", "dta", "pds"))
+    table = os.path.join(folder, "%s_dta_chi2.txt" % name)
+    if not os.path.isfile(table):
+        raise ErrorSetError("no %s in %s: the job has not ended or failed (active-hpcc fetch %s; see run_<job>.out)"
+                            % (os.path.basename(table), folder, folder))
+    rows = []
+    with open(table) as f:
+        for line in f:
+            v = line.split()
+            if v and not line.lstrip().startswith("#") and len(v) >= 5:
+                rows.append((int(v[0]), float(v[1]), float(v[4])))
+    cfg = chk.yaml_subset(os.path.join(folder, "Config.yml"))
+    tol = float((cfg.get("ErrorSet") or {}).get("Tolerance", "10"))
+    lines = ["%s: %d member(s) (%s.NN.yml), %d .dta, %d .pds; %s: %d row(s)"
+             % (folder, ymls, name, dtas, pdss, os.path.basename(table), len(rows))]
+    problems = []
+    if dtas < ymls:
+        problems.append("only %d .dta for %d members: the job did not finish (see run_<job>.out)" % (dtas, ymls))
+    if pdss < ymls:
+        problems.append("%d .pds for %d members: the L2 sensitivity needs both .dta and .pds of every member"
+                        % (pdss, ymls))
+    if rows:
+        lines.append("Member 0 (central): chi2 = %s" % ("%.4f" % rows[0][1] if rows[0][0] == 0 else "-"))
+    copies = [m for m, _, total in rows if m > 0 and total == 0]
+    if copies:
+        problems.append("member(s) %s: Tier-1 + Tier-2 = 0, copies of the central member (PDFEVSet found no "
+                        "solution along that direction)" % ", ".join(map(str, copies)))
+    far = [m for m, _, total in rows if m > 0 and total != 0 and abs(total - tol) > 0.05 * tol]
+    if far:
+        problems.append("member(s) %s: Tier-1 + Tier-2 more than 5 %% away from Tolerance %g" % (
+            ", ".join(map(str, far)), tol))
+    if dtas and pdss >= dtas:
+        lines.append("Ready for the L2 sensitivity (skill l2-sensitivity): SET_DIR = %s, PREFIX = %s"
+                     % (folder, name))
+    return lines, problems
 
 
 # --------------------------------------------------------------------------- finish
@@ -262,8 +428,30 @@ def main(argv=None):
     f.add_argument("folder")
     f.add_argument("--name", help="name of the LHAPDF set (default: the folder's name)")
     f.add_argument("--conf-level", type=float, help="ErrorConfLevel of the set (DragonWell writes 90)")
+    d = sub.add_parser("dta", help="make the run folder of the .dta files of an error set (PDFEVSetOnlydta)")
+    d.add_argument("folder")
+    d.add_argument("--from-errorset", required=True)
+    d.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
+    dc = sub.add_parser("dta-check", help="check the .dta files PDFEVSetOnlydta wrote")
+    dc.add_argument("folder")
     a = ap.parse_args(argv)
     try:
+        if a.cmd in ("dta", "dta-check"):
+            lines, problems = (dta(a.folder, a.from_errorset, a.set), None) if a.cmd == "dta" \
+                else dta_check(a.folder)
+            for line in lines:
+                print(line)
+            if a.cmd == "dta":
+                print()
+                errors = runfolder.report(a.folder, "folder")
+                if not errors:
+                    print("\nNothing was sent. To send it: active-hpcc run %s" % a.folder)
+                return 1 if errors else 0
+            if problems:
+                print("Problems:\n  - " + "\n  - ".join(problems))
+                return 1
+            print("No problem found.")
+            return 0
         if a.cmd == "new":
             for line in new(a.folder, a.from_fit, a.set):
                 print(line)

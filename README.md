@@ -87,6 +87,7 @@ my_project/
 | The images by hand on HPCC (mount the `.sif`, terminal commands): ePump, DragonWell | [`docs/mount_epump.md`](docs/mount_epump.md), [`docs/mount_dragonwell.md`](docs/mount_dragonwell.md) |
 | Eigenvector optimization | [`docs/epump_optimization.md`](docs/epump_optimization.md) |
 | Run times on MSU HPCC (`active-runtimes`, averages shown before sending) | [`docs/hpcc_runtimes.md`](docs/hpcc_runtimes.md) |
+| Which DragonWell image runs; newer images on HPCC (`active-dw-image`) | [`docs/dragonwell_images.md`](docs/dragonwell_images.md) |
 | L2 sensitivity: methods and validation | [`docs/l2_sensitivity.md`](docs/l2_sensitivity.md) |
 | `.pds` set to LHAPDF (`active-pds2lhapdf`, port of DragonWell's `p2lFullSet`) | [`docs/pds_to_lhapdf.md`](docs/pds_to_lhapdf.md) |
 | Correlation and L2 plots from matched inputs | [`docs/epump_analysis.md`](docs/epump_analysis.md) |

@@ -12,6 +12,7 @@ changed, never a file written from memory. Each template's `TEMPLATE.md` says wh
 | `dragonwell/fit` | DragonWell `PDFFit_Minuit2` | A PDF fit | MSU HPCC |
 | `dragonwell/chi2scan` | DragonWell `PDFChi2Scan` | chi2 per dataset of every member of an LHAPDF set | MSU HPCC |
 | `dragonwell/errorset` | DragonWell `PDFEVSet` | Hessian error set of a fit; made from the fit's folder with `active-dw-errorset new <folder> --from-fit <fit>`, not alone | MSU HPCC |
+| `dragonwell/errorset-dta` | DragonWell `PDFEVSetOnlydta` | one `.dta` per member of an error set (`PDFEVSet` writes none); made with `active-dw-errorset dta <folder> --from-errorset <error set>`, not alone | MSU HPCC |
 
 ```sh
 active-run list                                    # the templates

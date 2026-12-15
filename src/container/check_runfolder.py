@@ -299,10 +299,58 @@ def inline_list(text):
     return [x.strip() for x in text.strip().strip("[]").split(",") if x.strip()]
 
 
+# The first DragonWell image that has a program (older images do not have it)
+FIRST_IMAGE = {"PDFEVSetOnlydta": (1, 0, 3, 0, 3)}         # v1.0.3.e-beta.3
+
+
+def image_version(sif):
+    """dragonwell_v1.0.3.e-beta.3.sif -> (1, 0, 3, 0, 3); a stable 1.0.3.e -> (1, 0, 3, 1, 0); else None."""
+    m = re.search(r"dragonwell_v(\d+)\.(\d+)\.(\d+)\.e(?:-beta\.(\d+))?\.sif$", str(sif))
+    if not m:
+        return None
+    return tuple(int(v) for v in m.groups()[:3]) + ((0, int(m.group(4))) if m.group(4) else (1, 0))
+
+
+def check_evset_dta(r, card, ptype, par, later):
+    """PDFEVSetOnlydta: one .dta per member of a finished PDFEVSet error set (NAME.NN.yml in the folder)."""
+    name = card["ARGS"].strip() or "newpdf"
+    if len(name.split()) > 1:
+        r.errors.append("ARGS = %s: PDFEVSetOnlydta takes only the name of the error set (default newpdf)" % name)
+    if ptype != "None":
+        r.errors.append("PDFEVSetOnlydta needs PDFInputType: None in Config.yml (the same Config.yml as the fit)")
+    v = image_version(card["SIF"])
+    if v is not None and v < FIRST_IMAGE["PDFEVSetOnlydta"]:
+        r.errors.append("SIF = %s: PDFEVSetOnlydta is in DragonWell v1.0.3.e-beta.3 and newer images only "
+                        "(active-dw-image list)" % card["SIF"])
+    folder = card["FOLDER"]
+    copied = set(os.path.basename(c.rstrip("/")) for c in card["COPY"])
+    members = 0
+    while True:
+        f = "%s.%02d.yml" % (name, members)
+        if not (os.path.isfile(os.path.join(folder, f)) or f in copied):
+            break
+        members += 1
+    if not members:
+        r.errors.append("%s.00.yml not found in the run folder (nor in COPY): PDFEVSetOnlydta reads the members' "
+                        "parameters that PDFEVSet wrote (%s.00.yml, %s.01.yml, ...)" % (name, name, name))
+    if os.path.isfile(os.path.join(folder, "%s.00.dta" % name)):
+        r.warnings.append("%s.00.dta is already in the run folder: PDFEVSetOnlydta will overwrite the members' .dta"
+                          % name)
+    free = [v for v in (inline_list(p.get("parameter", "")) for p in (par or {}).get("Parameter") or []
+                        if isinstance(p, dict)) if len(v) == 6 and (number(v[3], float, [], "") or 0) != 0]
+    if free and members and members != 2 * len(free) + 1:
+        r.warnings.append("%d members %s.NN.yml, but ForIterate.yml has %d free parameters (2N + 1 = %d)"
+                          % (members, name, len(free), 2 * len(free) + 1))
+    return "one .dta per member of the error set %s: %d members%s" % (
+        name, members, " (copied from the error set when the job starts, after job %s)" % card["AFTER"]
+        if card["AFTER"] else " (copied when the job starts)" if later or copied else "")
+
+
 def check_dragonwell(r):
     folder, card = r.card["FOLDER"], r.card
     evset = card["PROGRAM"] == "PDFEVSet"
-    pfile = "ForIterate.yml" if evset else "Parameters.yml"     # PDFEVSet starts from the fit's best parameters
+    evdta = card["PROGRAM"] == "PDFEVSetOnlydta"
+    pfile = "ForIterate.yml" if evset or evdta else "Parameters.yml"   # both start from the fit's best parameters
     y, later = {}, None
     for name in ("Config.yml", "DataList.yml", pfile):
         path = os.path.join(folder, name)
@@ -312,7 +360,9 @@ def check_dragonwell(r):
                 y[name] = {}
                 continue
             r.errors.append("%s not found in the run folder%s" % (name, " (an error set starts from a finished fit: "
-                            "active-dw-errorset new <folder> --from-fit <fit folder>)" if evset else ""))
+                            "active-dw-errorset new <folder> --from-fit <fit folder>)" if evset else
+                            " (the .dta of an error set: active-dw-errorset dta <folder> --from-errorset <error set>)"
+                            if evdta else ""))
             continue
         try:
             y[name] = yaml_subset(path)
@@ -341,7 +391,7 @@ def check_dragonwell(r):
         if ptype != "LHAPDF":
             r.errors.append("PDFChi2Scan needs PDFInputType: LHAPDF in Config.yml (the set whose members are scanned)")
         a = card["ARGS"].split()
-        norm, normfile = None, None
+        norm, normfile, nodta = None, None, False
         nums = []
         while a and not a[0].startswith("--"):
             nums.append(a.pop(0))
@@ -360,6 +410,8 @@ def check_dragonwell(r):
             elif opt == "--norm-file" and a:
                 normfile = a.pop(0)
                 r.need(normfile, "--norm-file")
+            elif opt == "--no-dta":
+                nodta = True
             else:
                 r.errors.append("ARGS: unknown or incomplete option %s" % opt)
         if norm == "file" and not normfile:
@@ -368,6 +420,9 @@ def check_dragonwell(r):
         what = "chi2 of the members %s of the LHAPDF set %s, normalization %s%s" % (
             "%s-%s" % (first, last) if first is not None else "(all)", pset, mode,
             " (%s)" % normfile if normfile else "")
+        v = image_version(card["SIF"])
+        if not nodta and (v is None or v >= (1, 0, 3, 0, 2)):     # PDFChi2Scan writes them from v1.0.3.e-beta.2 on
+            what += "; one <set>.NN.dta per member (--no-dta to leave them out)"
     elif evset:
         if card["ARGS"].strip():
             r.warnings.append("ARGS = %s: PDFEVSet takes no arguments" % card["ARGS"])
@@ -398,6 +453,8 @@ def check_dragonwell(r):
             r.errors.append("Config.yml ErrorSet.Tolerance must be positive")
         if os.path.isfile(os.path.join(folder, "Hessian.save")):
             what += "; continues from Hessian.save (an earlier job of this folder)"
+    elif evdta:
+        what = check_evset_dta(r, card, ptype, par, later)
     else:
         if card["ARGS"].strip():
             r.warnings.append("ARGS = %s: PDFFit_Minuit2 takes no arguments in the templates" % card["ARGS"])
@@ -585,7 +642,7 @@ def resources(card):
 
 
 PROGRAMS = {"RunAnalysis": check_epump, "PDFFit_Minuit2": check_dragonwell, "PDFChi2Scan": check_dragonwell,
-            "PDFEVSet": check_dragonwell}
+            "PDFEVSet": check_dragonwell, "PDFEVSetOnlydta": check_dragonwell}
 
 
 def check_program(card, files="all"):

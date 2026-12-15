@@ -60,13 +60,13 @@ class RunFolderTests(unittest.TestCase):
 
     def test_every_template_passes_its_check(self):
         names = runfolder.templates()
-        self.assertEqual(sorted(names), ["dragonwell/chi2scan", "dragonwell/errorset", "dragonwell/fit", "epump/alphas",
+        self.assertEqual(sorted(names), ["dragonwell/chi2scan", "dragonwell/errorset", "dragonwell/errorset-dta", "dragonwell/fit", "epump/alphas",
                                          "epump/pdf-update", "epump/update"])
         for name, title in names.items():
             self.assertTrue(title, name)                           # TEMPLATE.md has a title
             e, w, notes = chk.check_folder(str(ROOT / "templates" / name), "folder")
             if name in runfolder.FROM_RUN:                         # completed from a finished run: it says how
-                self.assertTrue(e and all("--from-fit" in x for x in e), (name, e))
+                self.assertTrue(e and all("--from-fit" in x or "--from-errorset" in x for x in e), (name, e))
                 continue
             self.assertEqual(e, [], name)
             self.assertTrue(notes, name)
@@ -82,6 +82,16 @@ class RunFolderTests(unittest.TestCase):
         cfg = chk.yaml_subset(str(f / "Config.yml"))
         self.assertEqual((cfg["Algorithm"]["LFit"], cfg["Algorithm"]["Name"]), ("5", "Migrad"))
         self.assertIn("Evolution: Hoppet #Hoppet/APFEL/APFELxx", (f / "Config.yml").read_text())   # comments kept
+
+    def test_chi2scan_dta_per_member(self):
+        f = self.new("dragonwell/chi2scan", "scan_dta", ["ARGS=1 2 --norm fixed"])
+        e, w, notes = chk.check_folder(str(f), "folder")
+        self.assertEqual(e, [])
+        self.assertIn("one <set>.NN.dta per member (--no-dta to leave them out)", "\n".join(notes))
+        runfolder.apply_set(str(f), "ARGS=1 2 --norm fixed --no-dta")
+        e, w, notes = chk.check_folder(str(f), "folder")
+        self.assertEqual(e, [])
+        self.assertNotIn(".dta per member", "\n".join(notes))
 
     def test_new_refuses(self):
         self.new()

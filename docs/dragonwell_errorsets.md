@@ -120,3 +120,30 @@ the 10 units of distance the root finder tries, so the PDF uncertainty in that d
 
 PDFEVSet also writes `mypdf_bestfit.*` and `NewParameters.yml` in its folder when it starts (in the error-set folder,
 not the fit's).
+
+## The `.dta` of each member: `active-dw-errorset dta`
+
+`PDFEVSet` computes the chi2 of every dataset for every member but writes no `.dta` per member, and the L2
+sensitivity (skill `l2-sensitivity`) needs one `.dta` and one `.pds` per member. DragonWell's `PDFEVSetOnlydta`
+(image v1.0.3.e-beta.3 and newer) writes them from the members' `newpdf.NN.yml`, with the K-factors fixed by the
+fit's best parameters as in `PDFEVSet`. It does not fit and does not compute the Hessian: 67 members took 4 minutes
+on 64 CPUs. The error set itself may come from an older image.
+
+```sh
+active-dw-errorset dta errorset_mc1.05_dta --from-errorset errorset_mc1.05   # run folder, template dragonwell/errorset-dta
+active-hpcc run errorset_mc1.05_dta                                          # after the user approves it
+active-hpcc fetch errorset_mc1.05_dta
+active-dw-errorset dta-check errorset_mc1.05_dta
+```
+
+- **Error set finished and copied back:** `dta` copies its `Config.yml`, `DataList.yml`, `ForIterate.yml`, and every member's `newpdf.NN.yml` and `newpdf.NN.pds`. The `.pds` are not read by `PDFEVSetOnlydta`; they are there so that the folder is a complete set for the L2 sensitivity.
+- **Error set still running:** `run.in` gets `AFTER = <its job>` and one `COPY` per file, and the job takes the files when it starts. The number of members, `2N + 1`, comes from the fit's `ForIterate.yml`. The error set must have been sent first, since the job ID is needed.
+- **The image:** the one chosen with `active-dw-image`. It must be v1.0.3.e-beta.3 or newer, otherwise `dta` stops and says so.
+- **`dta-check`:**
+  - counts the `.dta` and `.pds` against the members;
+  - reads `newpdf_dta_chi2.txt` (per member: chi2, Tier-1 = chi2 minus that of member 0, Tier-2, and their sum, which is about `Tolerance` for a member at its eigenvector's limit);
+  - lists the members whose sum is 0, copies of the central member (see above), and those more than 5 % away from `Tolerance`;
+  - gives the `SET_DIR` and `PREFIX` for the L2 sensitivity.
+
+`PDFChi2Scan` on the LHAPDF set of an error set also writes a `.dta` per member (v1.0.3.e-beta.2 and newer). Its
+normalizations and K-factors are those of a chi2 scan, not of the fit, so for an error set use `dta`.

@@ -1,6 +1,6 @@
 # DragonWell chi2 scan: chi2 of every member of an LHAPDF set (PDFChi2Scan)
 
-DragonWell's `PDFChi2Scan` (image `dragonwell_v1.0.3.e-beta.1.sif`) computes, for each member of an LHAPDF set, the chi2 of
+DragonWell's `PDFChi2Scan` (the image chosen with `active-dw-image`; run.in falls back to `dragonwell_v1.0.3.e-beta.3.sif`) computes, for each member of an LHAPDF set, the chi2 of
 every dataset of `DataList.yml`, loading the data and grids only once. The template scans the 288 members of `pq125a`
 (alternative NNLO CT25 fits) with the 48 datasets of the CT25 example, and the N71 normalization (BCDMS) of each member
 read from `pq125a_N71.txt`. It runs on MSU HPCC, where the image, the data and the sets are
@@ -44,4 +44,7 @@ choices: change them only when the user asks for it explicitly, and say so in th
   penalty terms, total chi2, normalization and its source.
 - `chi2_<set>_<first>-<last>_datasets.txt`: chi2 of each dataset for each member (including the normalization penalty
   for datasets with a normalization parameter).
+- `<set>.NN.dta` (image v1.0.3.e-beta.2 and newer): one file per member with all the datasets (data, theory, shifts,
+  chi2), as in the CTEQ sets. `--no-dta` in `ARGS` leaves them out. For the members of an error set made by
+  `PDFEVSet`, use `active-dw-errorset dta` instead (the K-factors of the fit; template `dragonwell/errorset-dta`).
 - `run.sh`, `run.log` (or `run_<job>.out` with SLURM), `manifest.json`.

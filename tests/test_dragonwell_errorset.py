@@ -127,6 +127,94 @@ class ErrorSetTests(unittest.TestCase):
         finally:
             rc.subprocess.run, rc.problems = old
 
+    def errorset(self, members=None):
+        """An error set made from the finished fit; with members, PDFEVSet's newpdf.NN.yml/.pds written in it."""
+        self.finished_fit()
+        self.run_cmd("new", self.proj / "es", "--from-fit", self.fit)
+        f = self.proj / "es"
+        (f / "slurm_job.txt").write_text("5151\n")
+        for i in range(members or 0):
+            (f / ("newpdf.%02d.yml" % i)).write_text("m%d" % i)
+            (f / ("newpdf.%02d.pds" % i)).write_text("p%d" % i)
+        return f
+
+    def test_dta_from_a_finished_error_set(self):
+        f = self.errorset(67)
+        with self.assertRaises(runfolder.UsageError):
+            runfolder.new("dragonwell/errorset-dta", str(self.proj / "x"))           # not used alone
+        code, out = self.run_cmd("dta", self.proj / "dta", "--from-errorset", f)
+        self.assertEqual(code, 0, out)
+        self.assertIn("67 members: newpdf.NN.yml and .pds copied", out)
+        self.assertIn("one .dta per member of the error set newpdf: 67 members", out)
+        d = self.proj / "dta"
+        for name in ("Config.yml", "DataList.yml", "ForIterate.yml", "newpdf.00.yml", "newpdf.66.pds"):
+            self.assertEqual((d / name).read_text(), (f / name).read_text(), name)
+        card, ecard = rc.read_card(str(d / "run.in")), rc.read_card(str(f / "run.in"))
+        self.assertEqual(card["PROGRAM"], "PDFEVSetOnlydta")
+        self.assertTrue(card["SIF"].endswith("dragonwell_v1.0.3.e-beta.3.sif"))     # not the fit's image
+        for key in ("BIND", "ENV", "CPUS", "MEM"):
+            self.assertEqual(card[key], ecard[key], key)
+        self.assertEqual((card["AFTER"], card["COPY"]), ("", []))
+
+    def test_dta_refuses_an_unfinished_or_old_image(self):
+        f = self.errorset(10)
+        code, out = self.run_cmd("dta", self.proj / "dta", "--from-errorset", f)
+        self.assertEqual(code, 1)
+        self.assertIn("has 10 of 67 members", out)
+        self.assertFalse((self.proj / "dta").exists())
+        sif = "/x/dragonwell_v1.0.3.e-beta.1.sif"
+        self.assertEqual(chk.image_version(sif), (1, 0, 3, 0, 1))
+        self.assertLess(chk.image_version("/x/dragonwell_v1.0.3.e-beta.3.sif"), chk.image_version("/dragonwell_v1.0.3.e.sif"))
+        for name in list(os.listdir(f)):
+            if name.startswith("newpdf."):
+                os.remove(os.path.join(f, name))
+        for i in range(67):
+            (f / ("newpdf.%02d.yml" % i)).write_text("m")
+        code, out = self.run_cmd("dta", self.proj / "dta", "--from-errorset", f, "--set", "SIF=" + sif)
+        self.assertEqual(code, 1)
+        self.assertIn("PDFEVSetOnlydta is in DragonWell v1.0.3.e-beta.3 and newer images only", out)
+
+    def test_dta_waits_for_a_running_error_set(self):
+        f = self.errorset(0)
+        code, out = self.run_cmd("dta", self.proj / "dta", "--from-errorset", f)
+        self.assertEqual(code, 0, out)
+        card = rc.read_card(str(self.proj / "dta" / "run.in"))
+        self.assertEqual(card["AFTER"], "5151")
+        self.assertEqual(len(card["COPY"]), 2 * 67)                                  # .yml and .pds of 67 members
+        self.assertEqual(card["COPY"][:2], ["../es/newpdf.00.yml", "../es/newpdf.00.pds"])
+        self.assertTrue((self.proj / "dta" / "ForIterate.yml").is_file())
+        self.assertIn("waits for it (AFTER = 5151)", out)
+        self.assertIn("67 members (copied from the error set when the job starts, after job 5151)", out)
+
+    def test_dta_check(self):
+        f = self.errorset(5)
+        expected = es.expected_members
+        es.expected_members = lambda e: 5
+        try:
+            self.run_cmd("dta", self.proj / "dta", "--from-errorset", f)
+        finally:
+            es.expected_members = expected
+        d = self.proj / "dta"
+        code, out = self.run_cmd("dta-check", d)
+        self.assertIn("newpdf_dta_chi2.txt", out)
+        self.assertEqual(code, 1)
+        for i in range(5):
+            (d / ("newpdf.%02d.dta" % i)).write_text("x")
+        (d / "newpdf_dta_chi2.txt").write_text(
+            "# member         chi2        Tier1        Tier2        Total     (Tier1 = chi2 - chi2 of member 0)\n"
+            "       0    4942.4103       0.0000       0.0000       0.0000\n"
+            "       1    4988.5552      46.1449      54.0037     100.1486\n"
+            "       2    5019.6889      77.2786      22.7477     100.0263\n"
+            "       3    4942.4103       0.0000       0.0000       0.0000\n"
+            "       4    5100.0000     120.0000      30.0000     150.0000\n")
+        code, out = self.run_cmd("dta-check", d)
+        self.assertEqual(code, 1)
+        self.assertIn("5 member(s) (newpdf.NN.yml), 5 .dta, 5 .pds", out)
+        self.assertIn("Member 0 (central): chi2 = 4942.4103", out)
+        self.assertIn("member(s) 3: Tier-1 + Tier-2 = 0, copies of the central member", out)
+        self.assertIn("member(s) 4: Tier-1 + Tier-2 more than 5 % away from Tolerance 100", out)
+        self.assertIn("Ready for the L2 sensitivity", out)
+
     def test_finish(self):
         self.finished_fit()
         self.run_cmd("new", self.proj / "es", "--from-fit", self.fit)

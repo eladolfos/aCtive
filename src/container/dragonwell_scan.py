@@ -188,6 +188,8 @@ def cmd_prepare(args):
         w.writeheader()
         w.writerows(rows)
     print("Base folder : %s (%s)" % (base, card["PROGRAM"]))
+    for line in image_notice(card):
+        print(line)
     show(scan, rows)
     print("Point list  : %s" % os.path.join(scan, "scan.tsv"))
     for point, errors in failed:
@@ -202,6 +204,15 @@ def cmd_prepare(args):
     print("\nNothing was sent yet. Review the folders above (Config.yml, Parameters.yml, run.in in each);\n"
           "to send them to MSU HPCC:  active-dw-scan submit %s" % args.out)
     return 0
+
+
+def image_notice(card):
+    """Every point runs the base folder's image; say which, and whether a newer one is on HPCC."""
+    try:
+        import dragonwell_images
+        return dragonwell_images.folder_notice(card["SIF"])
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def runfolder_earlier(card):

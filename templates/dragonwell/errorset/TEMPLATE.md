@@ -1,6 +1,6 @@
 # DragonWell Hessian error set (PDFEVSet)
 
-DragonWell's `PDFEVSet` (image `dragonwell_v1.0.3.e-beta.1.sif`) makes the Hessian error set of a finished fit of
+DragonWell's `PDFEVSet` (the image of its fit) makes the Hessian error set of a finished fit of
 `PDFFit_Minuit2`: it finds the Hessian of the chi2 around the best fit iteratively, then writes the central member
 and two members per eigenvector, `2N + 1` members for `N` free parameters, as an LHAPDF set, CTEQ `.pds` tables and
 `.yml` parameter files. It runs on MSU HPCC as a SLURM job of many hours. How it works:
