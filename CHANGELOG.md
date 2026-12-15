@@ -20,6 +20,9 @@ All notable changes to aCtive. Versions are `MAJOR.MINOR.PATCH`, numbered as Pyt
 - **`dragonwell-scan` skill** (`active-dw-scan`, `src/container/dragonwell_scan.py`): loops of DragonWell runs over the quark masses (`--mc`, `--mb`, `--mt`, lists or `start:stop:step`), `Qini` (`--qini`, or `--qini-below-mc D`) and parametrizations (`--parameters A.yml B.yml`), from DragonWell's `run/scan_masses.py`. `prepare` makes one checked run folder per point from a base run folder (`<scan>/<scan>_<point>/`, Config.yml changed in place, comments kept; `scan.tsv` lists the points) and sends nothing; `submit` sends the points not yet sent with `active-hpcc run` (one SLURM job each) only after a yes at the terminal or `--yes`; `list` shows each point's state; `fetch` copies back the finished ones. `docs/dragonwell.md`.
 - **Review before sending.** Before anything is sent to HPCC (`active-hpcc run`, `active-dw-scan submit`), the agent gives the user the full paths of the local folders or files to be sent and sends only after they approve (`AGENTS.md`, the skills that run on HPCC).
 
+### Fixed
+- The DragonWell scan and parametrization tests use a temporary `ACTIVE_HOME`: they read the index of DragonWell images on HPCC and cached it in the user's `~/.active`.
+
 ### Changed
 - The DragonWell templates fall back to `dragonwell_v1.0.3.e-beta.3.sif` (compiled with `-O2`: 10 s per member instead of 16 s; adds `PDFEVSetOnlydta`) when the index of images cannot be read; `docs/mount_dragonwell.md` names it and `IMAGES.json`.
 - The DragonWell templates ask SLURM for 70 CPUs (was 64): DragonWell runs its `nDISThread` + `nVBPThread` threads (55 + 15) at the same time, and `active-run check` now warns whenever `CPUS` is below their sum (it warned below 80 %). The fit template's time limit is 48 hours (was 24): a fit stopped at the limit writes no `Fit.out`.
