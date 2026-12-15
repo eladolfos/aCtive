@@ -2,6 +2,7 @@
 the group's example files stay on HPCC, not in this public repository."""
 import contextlib
 import io
+import os
 import re
 import shutil
 import sys
@@ -34,6 +35,10 @@ class ParamTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp)
+        old = os.environ.get("ACTIVE_HOME")
+        os.environ["ACTIVE_HOME"] = str(self.tmp / "home")        # never the user's ~/.active (nor HPCC)
+        self.addCleanup(lambda: os.environ.pop("ACTIVE_HOME", None) if old is None
+                        else os.environ.__setitem__("ACTIVE_HOME", old))
         (self.tmp / "src.yml").write_text(source())
         self.folder = self.tmp / "fit"
         runfolder.new("dragonwell/fit", str(self.folder))

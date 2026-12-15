@@ -32,6 +32,8 @@ else:
 class ScanTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
+        self.old_home = os.environ.get("ACTIVE_HOME")
+        os.environ["ACTIVE_HOME"] = str(self.tmp / "home")        # never the user's ~/.active (nor HPCC)
         self.base = self.tmp / "base"
         runfolder.new("dragonwell/fit", str(self.base))
         (self.tmp / "fake_hpcc.py").write_text(FAKE_HPCC)
@@ -43,6 +45,10 @@ class ScanTests(unittest.TestCase):
     def tearDown(self):
         ds.HPCC = self.old
         os.environ.pop("FAKE_LOG", None)
+        if self.old_home is None:
+            os.environ.pop("ACTIVE_HOME", None)
+        else:
+            os.environ["ACTIVE_HOME"] = self.old_home
         shutil.rmtree(self.tmp)
 
     def run_cmd(self, *argv):
