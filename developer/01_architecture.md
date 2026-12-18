@@ -31,8 +31,8 @@ flowchart TD
 | **Rules** | `AGENTS.md` | What the model must and must not do with users. Given to the model by the welcome hook |
 | **Skills** | `.claude/skills/<skill>/SKILL.md` | One file per task: when to use it, the steps, what to report. See [06](06_skills.md) |
 | **Commands** | `bin/active-*` | One per tool. They find the agent folder and the conda Python, so they work from any project folder |
-| **Drivers** | `src/epump/`, `src/plot/`, `src/core/` | The programs that compute. Standard library where possible; plots in the conda environment |
-| **Runner** | `src/container/` | Runs a program of a container image (ePump, DragonWell) on a run folder, after checking its files: `run_container.py`, `check_runfolder.py`, and `runfolder.py` (`active-run`), `dragonwell_scan.py` (`active-dw-scan`), `dragonwell_param.py` (`active-dw-param`), `dragonwell_errorset.py` (`active-dw-errorset`), `dragonwell_images.py` (`active-dw-image`). See [11](11_design_container_runs.md) |
+| **Drivers** | `src/epump/`, `src/plot/`, `src/hessian/`, `src/core/` | The programs that compute. Standard library where possible; plots in the conda environment |
+| **Runner** | `src/container/` | Runs a program of a container image (ePump, DragonWell) on a run folder, after checking its files: `run_container.py`, `check_runfolder.py`, and `runfolder.py` (`active-run`), `dragonwell_scan.py` (`active-dw-scan`), `dragonwell_param.py` (`active-dw-param`), `dragonwell_errorset.py` (`active-dw-errorset`), `dragonwell_images.py` (`active-dw-image`), `dragonwell_programs.py` (`active-dw-programs`, DragonWell's catalog of programs). See [11](11_design_container_runs.md) |
 | **Templates** | `templates/<program>/<task>/` | Run folders known to work, copied for each run; `TEMPLATE.md` says what may change |
 | **Data** | `src/experimentsDB/`, `pdfsets/`, `examples/` | Experiments database, bundled PDF sets for the examples, example inputs |
 | **Maintenance** | `tools/` | Environment check, self-update, releases, logo |
@@ -182,6 +182,8 @@ touched. In a session not started with `cteq-active`, the welcome hook gives the
 | --- | --- | --- |
 | `active-plot` | `src/plot/run_plot.py` | conda (LHAPDF, Matplotlib) |
 | `active-pdf-corr` | `src/plot/run_pdf_correlation.py` | conda |
+| `active-tolerance` | `src/hessian/hessian_tolerance.py` | standard library (`plot`: conda) |
+| `active-rescale` | `src/hessian/hessian_rescale.py` | conda (NumPy, Matplotlib) |
 | `active-replot` | `src/plot/replot.py` | conda (plotly) |
 | `active-epump-plot` | `src/epump/run_epump_plot.py` | conda |
 | `active-l2` | `src/epump/run_l2.py` | conda if present (plots); the L2 engine needs only the standard library |
@@ -189,6 +191,7 @@ touched. In a session not started with `cteq-active`, the welcome hook gives the
 | `active-dw-info` | `src/container/dragonwell_info.py` | standard library only |
 | `active-runtimes` | `src/container/runtimes.py` | standard library only |
 | `active-dw-image` | `src/container/dragonwell_images.py` | standard library only |
+| `active-dw-programs` | `src/container/dragonwell_programs.py` | standard library only |
 | `active-exp` | `src/core/expdb.py` | conda (PyYAML) |
 | `active-epump` | `src/epump/run_epump_C.py` | any `python3`: it starts the ePump container |
 | `active-optimize` | `src/epump/run_optimize_C.py` | any `python3` |

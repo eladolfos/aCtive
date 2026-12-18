@@ -50,7 +50,12 @@ MEM     = 64G
 TIME    = 04:00:00
 AFTER   = 12345                                 # optional: wait for this SLURM job to end (afterany)
 COPY    = ../fit/ForIterate.yml                 # optional, repeatable: copied into the folder when the run starts
+EXIT_OK = 0 1                                   # optional: exit codes of a normal end (default 0)
 ```
+
+`EXIT_OK` lists the exit codes that mean the program ended normally; `run.sh` then exits 0, so SLURM marks the job
+`COMPLETED`. DragonWell's programs return 1 when they finish: the folders of `active-dw-programs new` take the codes
+from DragonWell's catalog ([`dragonwell_programs.md`](dragonwell_programs.md)).
 
 Relative paths start at the run folder. An unknown key is an error. `AFTER` is ignored, with a note, when that job is
 no longer in the queue; a `COPY` whose file is already in the folder is skipped, and one whose source is missing

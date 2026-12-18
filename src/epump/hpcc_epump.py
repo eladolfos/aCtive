@@ -720,8 +720,8 @@ def folder_record(cfg, folder, status, env, started, seconds, command):
     rec = runfolder.record(folder, status, folder_image(folder, cfg, env), started, seconds, command)
     with open(os.path.join(folder, "run.in")) as f:
         card_text = f.read()
-    push_worklog(cfg, folder, rec, card_text, runfolder.KINDS.get(runfolder.rc.read_card(
-        os.path.join(folder, "run.in"))["PROGRAM"], "container-run"), status, folder, command)
+    push_worklog(cfg, folder, rec, card_text, runfolder.kind_of(runfolder.rc.read_card(
+        os.path.join(folder, "run.in"))["PROGRAM"]), status, folder, command)
 
 
 def cmd_run_folder(a, cfg):

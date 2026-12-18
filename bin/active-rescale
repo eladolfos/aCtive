@@ -1,0 +1,6 @@
+#!/bin/bash
+# Hessian set rescaled to a common tolerance, and the symmetry of its pairs: active-rescale set|symmetry|plot-map|plot-profile ...
+set -e
+source "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/_common.sh" 2>/dev/null || source "$(dirname "$0")/_common.sh"
+active_env_python
+exec "$PY" "$ACTIVE_ROOT/src/hessian/hessian_rescale.py" "$@"

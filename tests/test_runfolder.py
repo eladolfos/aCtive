@@ -60,11 +60,16 @@ class RunFolderTests(unittest.TestCase):
 
     def test_every_template_passes_its_check(self):
         names = runfolder.templates()
-        self.assertEqual(sorted(names), ["dragonwell/chi2scan", "dragonwell/errorset", "dragonwell/errorset-dta", "dragonwell/fit", "epump/alphas",
-                                         "epump/pdf-update", "epump/update"])
+        self.assertEqual(sorted(names), ["dragonwell/chi2scan", "dragonwell/errorset", "dragonwell/errorset-dta", "dragonwell/fit",
+                                         "dragonwell/program", "epump/alphas", "epump/pdf-update", "epump/update"])
         for name, title in names.items():
             self.assertTrue(title, name)                           # TEMPLATE.md has a title
             e, w, notes = chk.check_folder(str(ROOT / "templates" / name), "folder")
+            if name == "dragonwell/program":                       # filled by active-dw-programs new
+                with self.assertRaises(runfolder.UsageError) as c:
+                    self.new(name, "prog")
+                self.assertIn("active-dw-programs new", str(c.exception))
+                continue
             if name in runfolder.FROM_RUN:                         # completed from a finished run: it says how
                 self.assertTrue(e and all("--from-fit" in x or "--from-errorset" in x for x in e), (name, e))
                 continue
@@ -223,12 +228,25 @@ class RunFolderTests(unittest.TestCase):
         errors, warnings, _ = chk.check_folder(str(f), "folder")
         self.assertEqual(errors, [])
         self.assertTrue(any("start outside [low, high] for A1glu" in w for w in warnings), warnings)
-        self.assertEqual(len(chk.GFUNS_FORMS), 28)                 # the cases of gfuns.C, v1.0.3.e-beta.1
+        self.assertEqual(len(chk.GFUNS_FORMS), 29)                 # the cases of gfuns.C, v1.0.3.e-beta.6
+        self.assertEqual(set(chk.FORM_SINCE), {1406})
         run_in = (f / "run.in").read_text()
         (f / "run.in").write_text(run_in.replace("CPUS    = 70", "CPUS    = 64"))
         _, warnings, notes = chk.check_folder(str(f), "folder")
         self.assertTrue(any("runs 70 threads at the same time" in w and "set CPUS = 70" in w for w in warnings), warnings)
         self.assertIn("time limit 48:00:00 (2 days)", notes[0])
+
+    def test_dragonwell_form_1406_needs_beta6(self):
+        f = self.new("dragonwell/fit", "dw1406")
+        text = (f / "Parameters.yml").read_text()
+        (f / "Parameters.yml").write_text(text.replace("[gluon, 406, [  1,  2,  3,  4,  0,  0,", "[gluon,1406, [  1,  2,  3,  4,  0,  6,"))
+        sif = "/x/dragonwell_v%s.sif"
+        runfolder.set_card(str(f / "run.in"), "SIF", sif % "1.0.3.e-beta.5")
+        errors = chk.check_folder(str(f), "none")[0]
+        self.assertTrue(any("form 1406 is in DragonWell v1.0.3.e-beta.6 and newer images only" in e for e in errors), errors)
+        runfolder.set_card(str(f / "run.in"), "SIF", sif % "1.0.3.e-beta.6")
+        errors = chk.check_folder(str(f), "none")[0]
+        self.assertFalse(any("1406" in e for e in errors), errors)
 
     # ------------------------------------------------------------------ the runner
 

@@ -20,6 +20,8 @@ job.txt, for DragonWell the .yml files), and the run card run.in:
                                    code); ignored, with a note, when that job is no longer in the queue
     COPY    = ../fit/ForIterate.yml   repeatable: a file copied into the run folder when the run starts, unless the
                                    folder has it already (e.g. written by the AFTER job); an error if it is missing then
+    EXIT_OK = 0 1                  exit codes of a normal end (default 0): run.sh then exits 0, so SLURM marks the
+                                   job COMPLETED (DragonWell's programs return 1 when they finish)
 
 Relative paths start at the run folder; ${VAR} and ~ are expanded. The program runs in the run folder, which
 is mounted at its own path, and its outputs are written there. The runner writes run.sh (the exact command,
@@ -37,8 +39,8 @@ import sys
 CARD = "run.in"
 GENERATED = ("run.sh", "run.log", "manifest.json", "slurm_job.txt")
 REPEATABLE = ("BIND", "ENV", "COPY")
-KNOWN = set(REPEATABLE) | {"PROGRAM", "ARGS", "SIF", "SLURM", "CPUS", "MEM", "TIME", "AFTER"}
-DEFAULTS = {"ARGS": "", "SLURM": "False", "CPUS": "1", "MEM": "8G", "TIME": "01:00:00", "AFTER": ""}
+KNOWN = set(REPEATABLE) | {"PROGRAM", "ARGS", "SIF", "SLURM", "CPUS", "MEM", "TIME", "AFTER", "EXIT_OK"}
+DEFAULTS = {"ARGS": "", "SLURM": "False", "CPUS": "1", "MEM": "8G", "TIME": "01:00:00", "AFTER": "", "EXIT_OK": "0"}
 
 
 class CardError(Exception):
@@ -73,6 +75,10 @@ def read_card(path):
     card["SLURM"] = card["SLURM"].lower() == "true"
     if card["AFTER"] and not card["AFTER"].isdigit():
         raise CardError("%s: AFTER must be a SLURM job number, not %r" % (path, card["AFTER"]))
+    codes = card["EXIT_OK"].replace(",", " ").split()
+    if not codes or not all(c.isdigit() and int(c) < 256 for c in codes):
+        raise CardError("%s: EXIT_OK must be exit codes (0 to 255), e.g. 0 1, not %r" % (path, card["EXIT_OK"]))
+    card["EXIT_OK"] = " ".join(str(int(c)) for c in codes)
     card["FOLDER"] = os.path.dirname(os.path.abspath(path))
     return card
 
@@ -160,7 +166,12 @@ def script(card):
         sh += ["  -v %s \\" % q("%s:%s" % m) for m in mounts]
         sh += ["  -e %s \\" % q("%s=%s" % e) for e in env]
         sh += ["  -w %s \\" % q(folder), "  %s \\" % q(img)]
-    sh.append("  %s %s" % (card["PROGRAM"], card["ARGS"]))
+    line = "  %s %s" % (card["PROGRAM"], card["ARGS"])
+    if card.get("EXIT_OK", "0") != "0":            # a normal end with another code: run.sh exits 0
+        line = line.rstrip() + (' || { code=$?; case " %s " in *" $code "*) echo "%s ended with exit code $code: '
+                                'a normal end (EXIT_OK)"; exit 0;; esac; exit $code; }'
+                                % (card["EXIT_OK"], card["PROGRAM"]))
+    sh.append(line)
     return "\n".join(sh).rstrip() + "\n"
 
 

@@ -28,6 +28,7 @@ SRC = os.path.dirname(HERE)
 sys.path[:0] = [HERE, os.path.join(SRC, "core"), os.path.join(SRC, "epump")]
 import check_runfolder as chk  # noqa: E402
 import run_container as rc  # noqa: E402
+import check_runfolder as chk  # noqa: E402
 
 REFERENCE = os.path.join(SRC, "runtimesDB", "hpcc_runtimes.tsv")
 COLUMNS = ["job", "program", "run", "cpus", "mem", "timelimit_s", "elapsed_s", "state", "exit_code", "end",
@@ -60,7 +61,10 @@ def finished(row):
     st = row.get("state", "")
     if st == "COMPLETED":
         return True
-    return st == "FAILED" and row.get("exit_code") == "1:0" and row.get("program") in DRAGONWELL
+    if st != "FAILED" or row.get("exit_code") != "1:0":
+        return False
+    prog = row.get("program")
+    return prog in DRAGONWELL or 1 in (chk.program_catalog().get(prog, {}).get("exit_ok") or [])
 
 
 # --------------------------------------------------------------------------- the details of a run folder

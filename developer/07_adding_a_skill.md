@@ -5,6 +5,11 @@
 > learns the skill; everything that computes is written and checked by people. `pdf-correlation` (v1.6.0) is the
 > worked example below.
 
+> **A DragonWell program is not a skill.** DragonWell lists its programs in its catalog (`PROGRAMS.json`, published on
+> HPCC with its images and guides); the `dragonwell` skill and `active-dw-programs` run any program of it. A new
+> DragonWell program is an entry and a guide in DragonWell ([docs/dragonwell_programs.md](../docs/dragonwell_programs.md)).
+> Code in aCtive only for checks the entry cannot express (`check_runfolder.PROGRAMS`) or a workflow of several runs.
+
 > A shorter walk-through for newcomers, with a small `.dta` reader as the example: [docs/tutorials/add_a_skill](../docs/tutorials/add_a_skill/README.md).
 
 ## Checklist

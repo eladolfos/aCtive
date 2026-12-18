@@ -26,6 +26,8 @@ The agent prepares inputs and runs deterministic drivers: every number it report
 | `l2-sensitivity` | L2 sensitivities of the fitted data sets from a Hessian set's `.dta`/`.pds` files | [l2_sensitivity](docs/l2_sensitivity.md) |
 | `epump-analysis` | Correlation cosine or L2 versus x from PDF members and observable values you already have | [epump_analysis](docs/epump_analysis.md) |
 | `pdf-correlation` | Correlation between two PDF flavors, or two x regions, of a Hessian set: maps in the (x1, x2) plane | [pdf_correlation](docs/pdf_correlation.md) |
+| `hessian-tolerance` | Delta chi2 of every member of a Hessian set over the central fit, and the factors s that move each member to a common tolerance (e.g. delta chi2 = 10) | [hessian_tolerance](docs/hessian_tolerance.md) |
+| `hessian-rescale` | A Hessian LHAPDF set rescaled to a common tolerance, and the symmetry of its eigenvector pairs (maps and x profiles) | [hessian_tolerance](docs/hessian_tolerance.md#3-symmetry-of-the-pairs) |
 | `experiments` | The experiments used in a fit (CT25NNLO and variants, the CT18 family): table, one experiment, groups | [experimentsDB](src/experimentsDB/README.md) |
 
 In a session they appear as `/cteq-active:<skill>`, and Claude also uses them by itself when a request matches.
@@ -88,6 +90,7 @@ my_project/
 | Eigenvector optimization | [`docs/epump_optimization.md`](docs/epump_optimization.md) |
 | Run times on MSU HPCC (`active-runtimes`, averages shown before sending) | [`docs/hpcc_runtimes.md`](docs/hpcc_runtimes.md) |
 | Which DragonWell image runs; newer images on HPCC (`active-dw-image`) | [`docs/dragonwell_images.md`](docs/dragonwell_images.md) |
+| Any DragonWell program from its catalog, e.g. `ConvertCTfitinp` (`active-dw-programs`) | [`docs/dragonwell_programs.md`](docs/dragonwell_programs.md) |
 | L2 sensitivity: methods and validation | [`docs/l2_sensitivity.md`](docs/l2_sensitivity.md) |
 | `.pds` set to LHAPDF (`active-pds2lhapdf`, port of DragonWell's `p2lFullSet`) | [`docs/pds_to_lhapdf.md`](docs/pds_to_lhapdf.md) |
 | Correlation and L2 plots from matched inputs | [`docs/epump_analysis.md`](docs/epump_analysis.md) |

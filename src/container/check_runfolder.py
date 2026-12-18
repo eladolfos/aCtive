@@ -9,14 +9,19 @@ Check a run folder before it runs: the run card and the program's own input file
 
 Programs with their own checks:
   RunAnalysis (ePump)            epump.in (classic, positional) and job.txt
-  PDFFit_Minuit2, PDFChi2Scan    DragonWell's Config.yml, DataList.yml, Parameters.yml and ARGS
-Other programs get the generic checks of run_container.py only.
+  PDFFit_Minuit2, PDFChi2Scan,   DragonWell's Config.yml, DataList.yml, Parameters.yml (ForIterate.yml) and ARGS
+  PDFEVSet, PDFEVSetOnlydta
+Any other program of DragonWell's catalog (PROGRAMS.json, see program_catalog) gets the checks the catalog allows:
+the first image that has it, its input arguments present, its output arguments not overwriting a file, the files
+it reads. Other programs get the generic checks of run_container.py only.
 
 It prints what it understood, so a misread positional file shows before anything runs. Exit code 0 when the
 folder can run, 1 when it cannot. Standard library only (a small reader for the YAML subset DragonWell uses).
 """
+import json
 import os
 import re
+import shlex
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -299,16 +304,98 @@ def inline_list(text):
     return [x.strip() for x in text.strip().strip("[]").split(",") if x.strip()]
 
 
-# The first DragonWell image that has a program (older images do not have it)
-FIRST_IMAGE = {"PDFEVSetOnlydta": (1, 0, 3, 0, 3)}         # v1.0.3.e-beta.3
+# DragonWell's catalog of programs, PROGRAMS.json, written in the DragonWell repository and copied beside IMAGES.json
+# on HPCC by its scripts/publish_hpcc.py. aCtive keeps the last copy read in $ACTIVE_HOME/dragonwell_programs.json
+# (dragonwell_programs.py); ACTIVE_DW_PROGRAMS=<file> replaces both (tests, a local copy).
+DW_CATALOG = "/mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/PROGRAMS.json"
+# The first DragonWell image that has a program, when the catalog cannot be read
+FIRST_IMAGE = {"PDFEVSetOnlydta": "1.0.3.e-beta.3"}
+
+
+def catalog_paths():
+    if os.environ.get("ACTIVE_DW_PROGRAMS"):
+        return [os.environ["ACTIVE_DW_PROGRAMS"]]
+    home = os.environ.get("ACTIVE_HOME") or os.path.join(os.path.expanduser("~"), ".active")
+    return [os.path.join(home, "dragonwell_programs.json"), DW_CATALOG]
+
+
+def program_catalog():
+    """{name: entry} of DragonWell's PROGRAMS.json (the first copy found of catalog_paths), or {}."""
+    for path in catalog_paths():
+        try:
+            with open(path) as f:
+                return {p["name"]: p for p in json.load(f).get("programs", []) if isinstance(p, dict) and p.get("name")}
+        except (OSError, ValueError, TypeError, AttributeError, KeyError):
+            continue
+    return {}
+
+
+def version_tuple(version):
+    """1.0.3.e-beta.3 -> (1, 0, 3, 0, 3); a stable 1.0.3.e -> (1, 0, 3, 1, 0): above all its betas; else None."""
+    m = re.match(r"^v?(\d+)\.(\d+)\.(\d+)\.e(?:-beta\.(\d+))?$", str(version).strip())
+    if not m:
+        return None
+    return tuple(int(v) for v in m.groups()[:3]) + ((0, int(m.group(4))) if m.group(4) else (1, 0))
 
 
 def image_version(sif):
     """dragonwell_v1.0.3.e-beta.3.sif -> (1, 0, 3, 0, 3); a stable 1.0.3.e -> (1, 0, 3, 1, 0); else None."""
-    m = re.search(r"dragonwell_v(\d+)\.(\d+)\.(\d+)\.e(?:-beta\.(\d+))?\.sif$", str(sif))
-    if not m:
-        return None
-    return tuple(int(v) for v in m.groups()[:3]) + ((0, int(m.group(4))) if m.group(4) else (1, 0))
+    m = re.search(r"dragonwell_v(\d[^/]*?)\.sif$", str(sif))
+    return version_tuple(m.group(1)) if m else None
+
+
+def first_image(program, catalog=None):
+    """The version string of the first image that has the program, or None (any image)."""
+    entry = (program_catalog() if catalog is None else catalog).get(program)
+    return entry.get("since") if entry else FIRST_IMAGE.get(program)
+
+
+def check_image(r, card, catalog):
+    first = first_image(card["PROGRAM"], catalog)
+    v, f = image_version(card["SIF"]), version_tuple(first) if first else None
+    if v is not None and f is not None and v < f:
+        r.errors.append("SIF = %s: %s is in DragonWell v%s and newer images only (active-dw-image list)"
+                        % (card["SIF"], card["PROGRAM"], first))
+
+
+def check_catalog_program(r, entry):
+    """A DragonWell program known only from the catalog: its arguments and the files it reads."""
+    card, folder = r.card, r.card["FOLDER"]
+    try:
+        args = shlex.split(card["ARGS"])
+    except ValueError as e:
+        r.errors.append("ARGS = %s: %s" % (card["ARGS"], e))
+        return
+    spec = entry.get("arguments") or []
+    needed = [a for a in spec if not a.get("optional")]
+    if len(args) < len(needed):
+        r.errors.append("ARGS = %s: %s needs %d argument(s): %s" % (card["ARGS"] or "(empty)", entry["name"],
+                        len(needed), entry.get("usage") or ", ".join(a["name"] for a in needed)))
+    elif len(args) > len(spec) and not any(a.startswith("-") for a in args[len(spec):]):
+        r.warnings.append("ARGS = %s: more arguments than the catalog lists (%s)" % (card["ARGS"], entry.get("usage")))
+    shown = []
+    for a, value in zip(spec, args):
+        shown.append("%s = %s" % (a["name"], value))
+        if a.get("kind") == "input":
+            r.need(value, a["name"])
+        elif a.get("kind") == "output":
+            h = rc.to_host(value, card) if not os.path.isabs(value) or r.files != "none" else None
+            if os.path.isabs(value) and h is None:
+                r.errors.append("%s = %s is not visible inside the image: write it in the run folder" % (a["name"], value))
+            elif h and os.path.exists(h):
+                r.warnings.append("%s %s exists already: %s overwrites it without asking" % (a["name"], value,
+                                                                                            entry["name"]))
+    copied = set(os.path.basename(c.rstrip("/")) for c in card["COPY"])
+    for name in entry.get("reads") or []:
+        if "NN" in name:
+            continue                                # a member pattern (newpdf.NN.yml): checked by its own program
+        if not os.path.isfile(os.path.join(folder, name)) and name not in copied:
+            r.errors.append("%s not found in the run folder (%s reads it)" % (name, entry["name"]))
+    r.notes.append("DragonWell %s: %s" % (entry["name"], entry.get("summary", "")))
+    if shown:
+        r.notes.append("  " + "; ".join(shown))
+    if entry.get("doc"):
+        r.notes.append("  guide: %s of DragonWell (active-dw-programs doc %s)" % (entry["doc"], entry["name"]))
 
 
 def check_evset_dta(r, card, ptype, par, later):
@@ -318,10 +405,6 @@ def check_evset_dta(r, card, ptype, par, later):
         r.errors.append("ARGS = %s: PDFEVSetOnlydta takes only the name of the error set (default newpdf)" % name)
     if ptype != "None":
         r.errors.append("PDFEVSetOnlydta needs PDFInputType: None in Config.yml (the same Config.yml as the fit)")
-    v = image_version(card["SIF"])
-    if v is not None and v < FIRST_IMAGE["PDFEVSetOnlydta"]:
-        r.errors.append("SIF = %s: PDFEVSetOnlydta is in DragonWell v1.0.3.e-beta.3 and newer images only "
-                        "(active-dw-image list)" % card["SIF"])
     folder = card["FOLDER"]
     copied = set(os.path.basename(c.rstrip("/")) for c in card["COPY"])
     members = 0
@@ -547,7 +630,8 @@ GFUNS = {
     848: ("CT18NNLO gluon", _k((1, 4))), 981: ("CT18NNLO valence", _k((1, 5))),
     218: ("CT18NNLO dpu", _k((1, 12))), 219: ("CT18NNLO dmu", _k((1, 12))), 220: ("CT18NNLO strange", _k((1, 8))),
     310: ("CT25prel d valence", _k((1, 6), (13, 14))), 705: ("CT25prel u valence", _k((1, 5), (13, 14))),
-    406: ("CT25prel gluon", _k((1, 4))), 205: ("CT25prel dmu", _k((1, 14))), 204: ("CT25prel dpu", _k((1, 14))),
+    406: ("CT25prel gluon", _k((1, 4))), 1406: ("CT25 gluon, 406 with a second low-x pole", _k((1, 4), (6, 7))),
+    205: ("CT25prel dmu", _k((1, 14))), 204: ("CT25prel dpu", _k((1, 14))),
     3319: ("CT25prel strange", _k((1, 8), (13, 14))),
     881: ("CT25 candidate 072 u valence", _k((1, 5))), 215: ("CT25 candidate 072 dmu", _k((1, 12))),
     214: ("CT25 candidate 072 dpu", _k((1, 12))),
@@ -560,6 +644,7 @@ GFUNS = {
     8424: ("CT25As s-sbar", _k((1, 6))),
 }
 GFUNS_FORMS = set(GFUNS)
+FORM_SINCE = {1406: "1.0.3.e-beta.6"}           # forms added after v1.0.3.e-beta.1: the first image that has them
 SEA_PAIRS = {219: 218, 205: 204, 215: 214, 99403: 99404, 203: 202, 285: 284}    # dmu form -> its dpu form
 
 
@@ -586,6 +671,12 @@ def check_parametrization(r, par, params):
         if gfuns and form not in GFUNS:
             r.errors.append("Parameters.yml ShapeMatch %s: form %s is not one of DragonWell's parametrizations "
                             "(docs/dragonwell_parametrizations.md)" % (flavor, form))
+        elif gfuns and form in FORM_SINCE:
+            v = image_version(r.card["SIF"])
+            if v is not None and v < version_tuple(FORM_SINCE[form]):
+                r.errors.append("Parameters.yml ShapeMatch %s: form %s is in DragonWell v%s and newer images only (an "
+                                "older image gives a zero %s): active-dw-image list" % (flavor, form, FORM_SINCE[form],
+                                                                                       flavor))
         missing = sorted({i for i in linked if i not in ("", "0")} - ids, key=int)
         if missing:
             r.errors.append("Parameters.yml ShapeMatch %s uses parameter id(s) %s, not in the Parameter list"
@@ -649,9 +740,13 @@ def check_program(card, files="all"):
     """(errors, warnings, notes) of the program's own files. files: all | folder | none."""
     r = Report(card, files)
     r.notes.append(resources(card))
+    catalog = program_catalog()
+    check_image(r, card, catalog)
     f = PROGRAMS.get(card["PROGRAM"])
     if f:
         f(r)
+    elif card["PROGRAM"] in catalog:
+        check_catalog_program(r, catalog[card["PROGRAM"]])
     else:
         r.notes.append("%s: no program-specific checks (generic checks only)" % card["PROGRAM"])
     return r.errors, r.warnings, r.notes

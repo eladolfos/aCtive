@@ -38,7 +38,8 @@ KINDS = {"RunAnalysis": "epump-run", "OptimizePDF": "epump-optimize", "L2FromDta
          "PDFFit_Minuit2": "dragonwell-fit", "PDFChi2Scan": "dragonwell-chi2scan",
          "PDFEVSet": "dragonwell-errorset", "PDFEVSetOnlydta": "dragonwell-errorset-dta"}
 FROM_RUN = {"dragonwell/errorset": "active-dw-errorset new <folder> --from-fit <fit folder>",   # made from a run
-            "dragonwell/errorset-dta": "active-dw-errorset dta <folder> --from-errorset <error-set folder>"}
+            "dragonwell/errorset-dta": "active-dw-errorset dta <folder> --from-errorset <error-set folder>",
+            "dragonwell/program": "active-dw-programs new <program> <folder> --args \"...\""}    # from the catalog
 RUNCARD_EXT = (".in", ".yml", ".yaml", ".txt", ".json")
 
 
@@ -79,7 +80,7 @@ def set_card(path, key, value):
     for i, line in enumerate(lines):
         m = re.match(r"^(\s*%s\s*=\s*)([^#\n]*?)(\s*(#.*)?)$" % key, line.rstrip("\n"), re.I)
         if m:
-            lines[i] = m.group(1) + value + (("   " + m.group(4)) if m.group(4) else "") + "\n"
+            lines[i] = m.group(1).rstrip() + " " + value + (("   " + m.group(4)) if m.group(4) else "") + "\n"
             break
     else:
         lines.append("%s = %s\n" % (key, value))
@@ -134,7 +135,17 @@ def version():
         return None
 
 
-def new(template, folder, sets=(), from_run=False):
+def kind_of(program):
+    """The memory kind of a run of `program`: its own, dragonwell-<program> for DragonWell's catalog, or
+    container-run."""
+    if program in KINDS:
+        return KINDS[program]
+    return "dragonwell-" + program.lower() if program in chk.program_catalog() else "container-run"
+
+
+def new(template, folder, sets=(), from_run=False, image=None):
+    """Copy a template into a new run folder. A DragonWell folder gets the image in use (dragonwell_images) unless
+    it is made from a run (it keeps that run's image); image=True or False decides it instead."""
     names = templates()
     if template not in names:
         raise UsageError("unknown template %r; templates: %s" % (template, ", ".join(sorted(names))))
@@ -145,7 +156,8 @@ def new(template, folder, sets=(), from_run=False):
     src = os.path.join(TEMPLATES, template)
     shutil.copytree(src, folder, ignore=shutil.ignore_patterns("TEMPLATE.md", "__pycache__"))
     origin = {"template": template, "aCtive_version": version()}
-    if template.startswith("dragonwell/") and not from_run:      # an error set keeps its fit's image
+    if template.startswith("dragonwell/") and (not from_run if image is None else image):   # an error set keeps
+                                                                                            # its fit's image
         import dragonwell_images
         sif, lines = dragonwell_images.image_for_new_folder()
         if sif:
@@ -210,7 +222,7 @@ def record(folder, status, environment, started, seconds, command):
         outputs = [memory.file_entry("result", os.path.join(folder, n)) for n in made]
         outputs += [memory.file_entry("log", os.path.join(folder, n)) for n in ("run.sh", "run.log")
                     if os.path.isfile(os.path.join(folder, n))]
-        kind = KINDS.get(card["PROGRAM"], "container-run")
+        kind = kind_of(card["PROGRAM"])
         h = memory.sha256_json([kind, card["PROGRAM"], card["ARGS"], man.get("image_sha256"),
                                 [(n, man["inputs"][n]) for n in names if n not in (rc.CARD, ORIGIN)]])
         metrics = memory.epump_metrics(folder) if kind == "epump-run" and status == "ok" else []

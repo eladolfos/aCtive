@@ -82,6 +82,7 @@ All forms below use the same building blocks:
 | 310 | dv | CT25prel | x^2.5 (after the stretch) | x^(a1-1)(1-x)^(ã2 + a6(1-x)) · [sinh a3, sinh a4, sinh a5, 1 + (a1-1)/10, 1] · B⁴ | a1–a6, a13, a14 |
 | 705 | uv | CT25prel | √x (after the stretch) | P · exp([a3, a4, a5, 0.9(a1-1), 0.4(a1-1), 0] · B⁵) | a1–a5, a13, a14 |
 | 406 | gluon | CT25prel | x^0.1 | P · e^(c(y-1)) · [sinh a3, sinh a4, 1] · B², c = 2(sinh a4 - 1) + 10(1 - a1) | a1–a4 |
+| 1406 | gluon | CT25 (Fortran `pn25`), DragonWell v1.0.3.e-beta.6 and newer | x^0.1 | the 406 form − a6 · x^a7 · (1−x)^25 (a second low-x pole, MSHT style) | a1–a4, a6, a7 |
 | 205 | dmu | CT25prel | 1 - (1 - √x)^(e^a4) (after the stretch) | tan form; d̄, ū below | a1–a14 |
 | 204 | dpu | CT25prel | as 205 | d̄ + ū of 205 | a1–a14 |
 | 3319 | str | CT25prel | x^a3 (after the stretch) | P · [1, a4, a5, a6, a7, a8] · B⁵ | a1–a8, a13, a14 |

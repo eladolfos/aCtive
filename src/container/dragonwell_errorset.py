@@ -211,11 +211,11 @@ def dta_image():
     """(SIF or None to keep the template's, lines): the chosen image, which must have PDFEVSetOnlydta."""
     import dragonwell_images
     sif, lines = dragonwell_images.image_for_new_folder()
-    first = chk.FIRST_IMAGE["PDFEVSetOnlydta"]
+    first = chk.first_image("PDFEVSetOnlydta")
     v = chk.image_version(sif) if sif else None
-    if v is not None and v < first:
-        raise ErrorSetError("the DragonWell image in use, %s, has no PDFEVSetOnlydta (v1.0.3.e-beta.3 and newer): "
-                            "ask the user to choose a newer one (active-dw-image list, active-dw-image use ...)" % sif)
+    if v is not None and first and v < chk.version_tuple(first):
+        raise ErrorSetError("the DragonWell image in use, %s, has no PDFEVSetOnlydta (v%s and newer): ask the user "
+                            "to choose a newer one (active-dw-image list, active-dw-image use ...)" % (sif, first))
     return sif, lines
 
 

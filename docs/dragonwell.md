@@ -2,7 +2,9 @@
 
 DragonWell is the CTEQ-TEA global QCD analysis code. aCtive runs it on MSU HPCC from
 templates, with the image, the experimental data, the grids and the PDF sets of the group's installation
-`/mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/`. Three tasks are available for now:
+`/mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/`. Any program of DragonWell's catalog runs from a generic
+run folder ([`dragonwell_programs.md`](dragonwell_programs.md): `active-dw-programs`, e.g. `ConvertCTfitinp`, which
+writes a `Parameters.yml` from a Fortran fit input). These have workflows of their own:
 
 | Template | Program | What it does |
 | --- | --- | --- |
@@ -15,6 +17,8 @@ normalization of each member from `pq125a_N71.txt`.
 
 ## Ask for
 
+- "What can DragonWell do?" (the catalog: `active-dw-programs list`)
+- "Make a Parameters.yml from ppb16c.new with DragonWell." (`ConvertCTfitinp`)
 - "Compute the chi2 of members 1 to 288 of pq125a with DragonWell."
 - "Run the chi2 scan for members 1–10 with the normalization fitted per member, without the jet data."
 - "Run the DragonWell fit with 10 iterations and Simplex."

@@ -1,0 +1,18 @@
+# Run card of one program of DragonWell's catalog (template dragonwell/program). Made by:
+#   active-dw-programs new <program> <folder> --args "..." [--input <file>]
+# which sets PROGRAM, ARGS, EXIT_OK and the resources from the catalog (PROGRAMS.json on HPCC), and adds the BIND
+# and ENV lines of the data for a program that reads them. Run with:
+#   active-hpcc run <this folder>          (from aCtive, on MSU HPCC)
+#   python3 run_container.py run.in        (by hand, where the image is)
+# Relative paths start at this folder. See TEMPLATE.md for what may change.
+
+PROGRAM = CHOSEN_WITH_ACTIVE_DW_PROGRAMS_NEW
+ARGS    =
+SIF     = /mnt/research/CT25NLO/software/DragonWell_v1.0.2.e/src/dragonwell_v1.0.3.e-beta.5.sif
+EXIT_OK = 0           # exit codes of a normal end, from the catalog (DragonWell's programs often return 1)
+
+# SLURM = True submits a batch job; False runs on the development node (short tests only)
+SLURM   = True
+CPUS    = 1
+MEM     = 2G
+TIME    = 00:05:00

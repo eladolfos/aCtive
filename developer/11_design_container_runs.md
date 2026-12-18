@@ -174,7 +174,16 @@ templates/
   dragonwell/                       when DragonWell is integrated (see CLAUDE.md)
     fit/                            PDFFit_Minuit2: Config.yml, DataList.yml, Parameters.yml, run.in
     chi2scan/                       PDFChi2Scan
+    program/                        any other program, filled from DragonWell's catalog (active-dw-programs new)
 ```
+
+DragonWell's programs other than the fit, the chi2 scan and the error set have no template each: DragonWell
+publishes a catalog (`PROGRAMS.json` beside `IMAGES.json` on HPCC: usage, arguments, files read and written, data,
+normal exit codes, resources, guide, what to check after). `dragonwell_programs.py` (`active-dw-programs`) finds a
+program in it and fills the generic `dragonwell/program` folder from its entry; `check_runfolder.check_catalog_program`
+checks such a folder from the entry, `runfolder.kind_of` names its memory kind and `runtimes.finished` reads its exit
+codes. The catalog is read over SSH and cached in `$ACTIVE_HOME/dragonwell_programs.json`; on HPCC the checker reads
+it there. So a new DragonWell program is an entry and a guide in DragonWell, not code here.
 
 ### `TEMPLATE.md`: the contract of a template
 

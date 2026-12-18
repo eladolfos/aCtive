@@ -32,10 +32,6 @@ def read(path, default=""):
         return default
 
 
-def skill(name):
-    return "/cteq-active:" + name if PLUGIN else name
-
-
 def skills_index():
     """[(name, description, absolute SKILL.md path)] from the skills' frontmatter."""
     out = []
@@ -88,6 +84,9 @@ elif root:
 else:
     proj_line = "Project: none yet in %s  (the agent will ask before creating .active/ here)" % WORK
 
+skills_line = ("Skills: ask in your own words, or by name (the README lists them)." if CODEX else
+               "Skills: ask in your own words, or type /cteq-active: to see them all." if PLUGIN else
+               "Skills: ask in your own words, or type / to see them all.")
 welcome = "\n".join([
     "",                       # Claude Code prefixes "SessionStart:startup says:": start the logo
     "",                       # on its own line, after a blank one
@@ -99,18 +98,11 @@ welcome = "\n".join([
     proj_line,
     env_line,
     "",
-    "Skills",
-    "  %s — Compare LHAPDF sets: ratios and uncertainty bands." % skill("plot-pdfs"),
-    "  %s — Correlation cosines or L2 from supplied member values." % skill("epump-analysis"),
-    "  %s — Correlation maps between two PDF flavors in the (x1, x2) plane." % skill("pdf-correlation"),
-    "  %s — The C++ ePump update on MSU HPCC from an analysis .in file." % skill("epump-run"),
-    "  %s — L2 sensitivities from a Hessian set's .dta/.pds files." % skill("l2-sensitivity"),
-    "",
-    "ePump runs on MSU HPCC. Open a connection in a terminal%s:" % ("" if CODEX else " (or after ! if you log in with an SSH key)"),
-    "  ssh -o ControlMaster=auto -o ControlPath=~/.ssh/cm-%r@%h:%p -o ControlPersist=8h -fN hpcc.msu.edu",
-    "",
-    "Try asking: “What inputs do I need to compare two PDF sets?”",
-    "Basic PDF plotting tutorial: https://github.com/eladolfos/Agentic_PDF_Plot_Tutorial",
+    skills_line,
+    "Update: cteq-active update  (cteq-active update beta for test versions, update stable to go back)",
+    "MSU HPCC (ePump, DragonWell): aCtive gives you the command to connect when a task needs it.",
+    "Docs: %s/README.md and docs/  ·  https://github.com/eladolfos/aCtive" % AGENT,
+    "Try asking: “What can you do?”",
 ])
 
 steps = []
@@ -146,8 +138,7 @@ if CODEX:
         lines.append("- %s: %s%s (file: %s)" % (name, desc, " [user request only]" if manual else "", path))
     instructions = context.replace("(on PATH when started with cteq-active; otherwise call them with that path)",
                                    "(on PATH: this session was started with cteq-active --codex)") + "\n".join(lines)
-    print(json.dumps({"welcome": welcome.replace("Skills\n", "Skills (Codex: ask for them by name)\n", 1),
-                      "instructions": instructions}, ensure_ascii=False))
+    print(json.dumps({"welcome": welcome, "instructions": instructions}, ensure_ascii=False))
     sys.exit(0)
 
 welcome = welcome[:9900]           # never exceed the hook limit (the message would be replaced by a file path)
